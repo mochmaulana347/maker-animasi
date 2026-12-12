@@ -6,8 +6,16 @@ mengeksekusi dan me-render MP4 di laptopmu memakai GPU sendiri.
 
 Isi: 5 panggung (jalan kampung + gang, pos ronda, warung kopi, dalam rumah, mushola),
 karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, ibu daster,
-mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural,
-narasi suara perangkat, subtitle otomatis.
+mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
+(termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
+
+**Baru di v1.1.0 — gesture, postur, ekspresi:** karakter tidak lagi cuma berdiri.
+Naskah bisa memanggil postur (duduk, duduk-lantai, bersandar, membungkuk, berlutut,
+tiduran, sedih, duduk-sedih), gesture tangan (usap-air-mata, tutup-wajah, pegang-dada,
+tepuk-bahu, menengadah, berdoa, pegang-cangkir, tangan-belakang, dll), dan ekspresi
+wajah (senyum, sedih, menangis, kaget, lelah). Beberapa aksi berurutan dalam satu
+adegan pakai `mulai`/`durasi`; postur & ekspresi berlanjut antar adegan. Contohnya
+naskah sedih **"Kursi Kosong di Pos Ronda"** (56 detik) di menu Contoh naskah.
 
 ## Install (Windows)
 

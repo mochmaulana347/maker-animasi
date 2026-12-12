@@ -1,0 +1,58 @@
+// Validasi naskah Maker Animasi: node scripts/validasi-naskah.js contoh/*.json
+const fs = require('fs');
+global.window = global;
+require('../ui/modul/gesture.js');
+const G = global.Gesture;
+const PANG = ['jalan-kampung', 'pos-ronda', 'warung-kopi', 'dalam-rumah', 'mushola'];
+const SKIN = ('pak-rt bapak-ronda bapak-warung ibu-daster ibu-kerudung mas-ojol satpam ' +
+  'petani-lokal anak-sd anak-smp mbak-kasir kakek-sarung nenek-kebaya bapak-kantor ' +
+  'pink-hoodie streetwear mekanik petani kakek baker skater-cowo skater-cewe ' +
+  'gamer-cowo gamer-cewe pemadam anak-sekolah').split(' ');
+const ANIM = ['idle', 'jalan', 'lari', 'ngobrol'];
+let gagal = 0;
+for (const berkas of process.argv.slice(2)) {
+  const salah = [];
+  let n;
+  try { n = JSON.parse(fs.readFileSync(berkas, 'utf8')); }
+  catch (e) { console.log(berkas, 'JSON RUSAK:', e.message); gagal++; continue; }
+  for (const f of ['judul', 'rasio', 'resolusi', 'fps', 'panggung', 'waktu', 'cuaca',
+    'gayaKarakter', 'musik', 'pemeran', 'adegan'])
+    if (n[f] === undefined) salah.push('field hilang: ' + f);
+  if (!PANG.includes(n.panggung)) salah.push('panggung tidak dikenal: ' + n.panggung);
+  if (!['ceria', 'tenang', 'malam', 'sedih', 'tanpa'].includes(n.musik && n.musik.jenis))
+    salah.push('musik.jenis tidak valid');
+  const ids = new Set();
+  for (const p of n.pemeran || []) {
+    if (ids.has(p.id)) salah.push('id dobel: ' + p.id);
+    ids.add(p.id);
+    if (!SKIN.includes(p.skin)) salah.push('skin tidak dikenal: ' + p.skin);
+    if (!Array.isArray(p.posisi) || p.posisi.some(v => Math.abs(v) > 8))
+      salah.push('posisi di luar -8..8: ' + p.id);
+  }
+  let total = 0;
+  (n.adegan || []).forEach((a, i) => {
+    total += a.durasi || 0;
+    for (const aksi of a.aksi || []) {
+      if (!ids.has(aksi.pemeran)) salah.push(`adegan ${i + 1}: pemeran tak dikenal ${aksi.pemeran}`);
+      if (aksi.animasi && !ANIM.includes(aksi.animasi) && !G.POSTUR.includes(aksi.animasi) &&
+          !G.GESTURE[aksi.animasi] && !G.TAHAN.includes(aksi.animasi))
+        salah.push(`adegan ${i + 1}: animasi tak dikenal ${aksi.animasi}`);
+      if (aksi.postur && !G.POSTUR.includes(aksi.postur)) salah.push(`adegan ${i + 1}: postur ${aksi.postur}`);
+      if (aksi.gesture && !G.GESTURE[aksi.gesture] && !G.TAHAN.includes(aksi.gesture))
+        salah.push(`adegan ${i + 1}: gesture ${aksi.gesture}`);
+      if (aksi.ekspresi && !G.EKSPRESI.includes(aksi.ekspresi)) salah.push(`adegan ${i + 1}: ekspresi ${aksi.ekspresi}`);
+      if ((aksi.animasi === 'jalan' || aksi.animasi === 'lari') && !aksi.ke)
+        salah.push(`adegan ${i + 1}: jalan tanpa ke`);
+      if (aksi.ke && aksi.ke.some(v => Math.abs(v) > 8)) salah.push(`adegan ${i + 1}: ke di luar -8..8`);
+      if (aksi.target && !ids.has(aksi.target)) salah.push(`adegan ${i + 1}: target ${aksi.target}`);
+      if ((aksi.mulai || 0) >= a.durasi) salah.push(`adegan ${i + 1}: mulai melewati durasi`);
+    }
+    for (const d of a.dialog || [])
+      if (!ids.has(d.pemeran)) salah.push(`adegan ${i + 1}: dialog pemeran ${d.pemeran}`);
+    if (a.kamera && a.kamera.target && !ids.has(a.kamera.target))
+      salah.push(`adegan ${i + 1}: kamera.target ${a.kamera.target}`);
+  });
+  if (salah.length) { gagal++; console.log(berkas, 'TIDAK VALID:\n -', salah.join('\n -')); }
+  else console.log(berkas, 'valid •', n.adegan.length, 'adegan •', total.toFixed(0), 'detik •', n.judul);
+}
+process.exit(gagal ? 1 : 0);

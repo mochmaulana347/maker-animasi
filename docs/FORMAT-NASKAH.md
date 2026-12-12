@@ -10,6 +10,7 @@ Contoh naskah utuh yang siap dipakai ada di folder `contoh/`:
 - [`contoh/01-pos-ronda-malam.json`](../contoh/01-pos-ronda-malam.json) — pos ronda, malam, 40 detik
 - [`contoh/02-warung-kopi-pagi.json`](../contoh/02-warung-kopi-pagi.json) — warung kopi, siang, 38 detik
 - [`contoh/03-dalam-rumah.json`](../contoh/03-dalam-rumah.json) — dalam rumah, malam hujan, 42 detik
+- [`contoh/04-kursi-kosong.json`](../contoh/04-kursi-kosong.json) — sedih, pos ronda malam, 56 detik (contoh gesture/postur/ekspresi)
 
 ## Contoh minimal
 
@@ -112,7 +113,7 @@ luar daftar tidak valid.
 
 | Field | Tipe | Nilai valid | Keterangan |
 | --- | --- | --- | --- |
-| `jenis` | string | `"ceria"`, `"tenang"`, `"malam"`, `"tanpa"` | Jenis musik latar. `"tanpa"` berarti tanpa musik. |
+| `jenis` | string | `"ceria"`, `"tenang"`, `"malam"`, `"sedih"`, `"tanpa"` | Jenis musik latar. `"tanpa"` berarti tanpa musik. |
 | `volume` | angka | `0.0` – `1.0` | Volume musik. Untuk video berdialog, pakai sekitar `0.3`–`0.5` agar tidak menenggelamkan suara. |
 
 ## Pemeran
@@ -129,6 +130,11 @@ Setiap pemeran adalah satu karakter yang tampil di panggung:
 | `skin` | string | Penampilan karakter, dari daftar skin di bawah. |
 | `posisi` | `[x, z]` | Posisi awal pemeran di panggung (lihat "Posisi dan arah hadap"). |
 | `hadap` | angka | Arah hadap awal dalam derajat, `0`–`359` (lihat "Posisi dan arah hadap"). |
+
+Field opsional pemeran: `nama` (nama tampil di subtitle dialog) dan `y`
+(ketinggian awal, mis. `0.98` untuk duduk di bangku pos ronda, `0.88` di
+atas panggung kayunya). Field opsional tingkat atas: `"figuran": false`
+untuk mematikan warga latar bawaan panggung (cocok untuk adegan sepi/sedih).
 
 Sebaiknya satu naskah memakai 2–4 pemeran agar panggung tidak penuh dan
 cerita mudah diikuti.
@@ -251,33 +257,74 @@ Setiap aksi memberi satu animasi ke satu pemeran selama adegan:
 | `animasi` | Salah satu animasi dari daftar di bawah. |
 | `ke` | Posisi tujuan `[x, z]`. **Wajib** untuk animasi `jalan` dan `lari`; untuk animasi lain field ini tidak ditulis. |
 
-Animasi yang tersedia:
+Animasi dasar yang tersedia:
 
 | Animasi | Keterangan |
 | --- | --- |
-| `idle` | Berdiri diam |
+| `idle` | Berdiri hidup: napas, berat badan bergeser, tangan bergerak halus |
 | `jalan` | Berjalan ke posisi `ke` |
 | `lari` | Berlari ke posisi `ke` |
-| `duduk` | Duduk |
-| `lambai` | Melambai |
-| `angguk` | Mengangguk |
-| `geleng` | Menggeleng |
-| `lompat` | Melompat |
-| `ngobrol` | Berdiri sambil mengangguk berkala, seperti sedang ngobrol. Maker yang menangani gerakan angguknya; penulis naskah cukup menulis `ngobrol`. |
+| `ngobrol` | Tangan ikut bicara, kepala mengangguk berkala. Cocok untuk yang sedang dialog |
+
+#### Postur, gesture, ekspresi (field aksi tambahan)
+
+Satu aksi boleh menggabungkan `postur` + `gesture` + `ekspresi` sekaligus,
+dan satu pemeran boleh punya **beberapa aksi dalam satu adegan** yang
+berurutan memakai field `mulai` (detik sejak awal adegan) dan `durasi`
+(lama gesture/langkah jalan). Postur dan ekspresi **berlanjut antar
+adegan** sampai diganti — pemeran yang duduk tetap duduk di adegan
+berikutnya. Transisi antar postur/gesture melebur halus, tidak patah.
+
+```json
+"aksi": [
+  { "pemeran": "kakek", "postur": "duduk-sedih", "ekspresi": "sedih",
+    "gesture": "pegang-cangkir" },
+  { "pemeran": "kakek", "gesture": "usap-air-mata", "mulai": 4.4, "durasi": 2.4 }
+]
+```
+
+| Field | Nilai | Keterangan |
+| --- | --- | --- |
+| `postur` | `berdiri`, `duduk`, `duduk-lantai`, `bersandar`, `membungkuk`, `berlutut`, `tiduran`, `sedih`, `duduk-sedih` | Pose badan yang ditahan. `duduk` = di bangku (atur `y` pemeran), `duduk-lantai` = bersila, `sedih` = berdiri bahu turun kepala menunduk, `duduk-sedih` = duduk membungkuk menunduk |
+| `gesture` | lihat daftar di bawah | Gerakan tangan/badan. `null` untuk melepas gesture yang ditahan |
+| `ekspresi` | `netral`, `senyum`, `sedih`, `menangis`, `kaget`, `lelah` | Wajah + bahasa tubuh. Sedih/menangis/lelah membuat bahu turun dan napas berat |
+| `mulai` | angka detik | Kapan aksi ini mulai di dalam adegan (bawaan `0`) |
+| `durasi` | angka detik | Lama gesture atau lama langkah `jalan`/`lari` (bawaan: durasi alami gesture / sisa adegan) |
+| `target` | `id` pemeran | Pemeran menghadap ke pemeran ini (mis. untuk `tepuk-bahu`) |
+| `y` | angka | Ketinggian tujuan saat `ke`, mis. naik ke panggung pos ronda `0.88` |
+
+Gesture sekali jalan (main sekali lalu kembali ke postur):
+
+`lambai`, `lambai-pelan` (dadah perpisahan), `menunjuk`, `usap-air-mata`,
+`tutup-wajah`, `pegang-dada`, `usap-dada`, `angkat-bahu`, `tepuk-bahu`,
+`serahkan`, `garuk-kepala`, `menengadah`, `tunduk`, `tangan-di-pipi`,
+`angguk`, `angguk-lemah`, `geleng`, `geleng-pelan`, `lompat`,
+`acung-jempol`, `tepuk-tangan`.
+
+Gesture ditahan (terus sampai diganti gesture lain atau `gesture: null`):
+
+`tangan-belakang`, `tangan-saku`, `pegang-cangkir`, `berdoa`,
+`silang-tangan`, `tangan-di-lutut`, `pegang-kentongan`.
+
+Nilai lama `animasi: "duduk"`, `"lambai"`, `"angguk"`, `"geleng"`,
+`"lompat"` tetap diterima (dianggap postur/gesture yang sama).
 
 Aturan penulisan aksi:
 
-- Satu pemeran sebaiknya hanya punya satu aksi per adegan.
 - Tulis aksi untuk semua pemeran yang tampil di adegan itu, supaya jelas
-  siapa melakukan apa. Pemeran yang hanya diam ditulis `idle` (atau
-  `duduk` bila sedang duduk).
-- Pemeran yang sedang bicara cocok memakai `ngobrol`; lawan bicaranya
-  `idle`/`duduk`/`angguk`.
-- Jarak `jalan`/`lari` harus masuk akal dengan `durasi` adegan: jangan
+  siapa melakukan apa. Pemeran yang hanya diam cukup dibiarkan — idle-nya
+  hidup, dan postur/ekspresi terakhirnya berlanjut sendiri.
+- Pemeran yang sedang bicara cocok memakai `ngobrol` atau gesture tangan;
+  lawan bicaranya `angguk`/`geleng-pelan`/postur mendengarkan.
+- Jarak `jalan`/`lari` harus masuk akal dengan `durasi` langkahnya: jangan
   menyuruh pemeran menyeberangi seluruh panggung (dari `-7` ke `7`) dalam
-  adegan 3 detik.
+  3 detik.
 - Posisi tujuan `ke` juga harus di dalam rentang aman -8 sampai 8 dan
   tidak menabrak posisi pemeran lain.
+- Untuk adegan sedih: postur `duduk-sedih`/`sedih`, ekspresi `sedih`,
+  gesture pelan (`usap-air-mata`, `tunduk`, `pegang-dada`, `menengadah`,
+  `berdoa`), kamera `dekat` dengan `target` pemeran + `zoom-in` pelan,
+  musik `sedih`, dan `"figuran": false` supaya panggung sepi.
 
 ### Dialog
 
@@ -392,7 +439,7 @@ STRUKTUR JSON (semua field wajib ada):
   "waktu": "siang" | "sore" | "malam",
   "cuaca": "cerah" | "hujan" | "salju",
   "gayaKarakter": "blok" | "stickman",
-  "musik": { "jenis": "ceria" | "tenang" | "malam" | "tanpa",
+  "musik": { "jenis": "ceria" | "tenang" | "malam" | "sedih" | "tanpa",
              "volume": angka 0.0-1.0 },
   "pemeran": [
     { "id": "idunik", "skin": "nama-skin",
@@ -408,9 +455,20 @@ STRUKTUR JSON (semua field wajib ada):
                   "target": "idPemeran" },
       "aksi": [
         { "pemeran": "idPemeran",
-          "animasi": "idle" | "jalan" | "lari" | "duduk" | "lambai" |
-                     "angguk" | "geleng" | "lompat" | "ngobrol",
-          "ke": [x, z] }
+          "animasi": "idle" | "jalan" | "lari" | "ngobrol",
+          "postur": "berdiri" | "duduk" | "duduk-lantai" | "bersandar" |
+                    "membungkuk" | "berlutut" | "tiduran" | "sedih" | "duduk-sedih",
+          "gesture": "lambai" | "lambai-pelan" | "menunjuk" | "usap-air-mata" |
+                     "tutup-wajah" | "pegang-dada" | "usap-dada" | "angkat-bahu" |
+                     "tepuk-bahu" | "serahkan" | "garuk-kepala" | "menengadah" |
+                     "tunduk" | "tangan-di-pipi" | "angguk" | "angguk-lemah" |
+                     "geleng" | "geleng-pelan" | "lompat" | "acung-jempol" |
+                     "tepuk-tangan" | "tangan-belakang" | "tangan-saku" |
+                     "pegang-cangkir" | "berdoa" | "silang-tangan" |
+                     "tangan-di-lutut" | "pegang-kentongan",
+          "ekspresi": "netral" | "senyum" | "sedih" | "menangis" | "kaget" | "lelah",
+          "mulai": detik, "durasi": detik, "target": "idPemeran",
+          "ke": [x, z], "y": ketinggian }
       ],
       "dialog": [ { "pemeran": "idPemeran", "teks": "ucapan" } ],
       "narasi": "teks narasi yang dibacakan TTS, atau string kosong",
@@ -447,8 +505,13 @@ ATURAN:
    pemeran, dan keduanya WAJIB punya "ke". Animasi lain tidak memakai
    "ke". Animasi "ngobrol" berarti berdiri sambil mengangguk berkala,
    cocok untuk pemeran yang sedang bicara.
-7. Satu pemeran maksimal satu aksi per adegan. Tulis aksi untuk semua
-   pemeran yang tampil (yang diam ditulis "idle" atau "duduk").
+7. Satu pemeran boleh punya beberapa aksi per adegan berurutan pakai
+   "mulai"/"durasi". Postur dan ekspresi berlanjut antar adegan sampai
+   diganti. Gesture sekali jalan main selama "durasi"-nya; gesture
+   ditahan (tangan-belakang, tangan-saku, pegang-cangkir, berdoa,
+   silang-tangan, tangan-di-lutut, pegang-kentongan) terus sampai diganti.
+   Jangan biarkan pemeran cuma berdiri diam: beri postur, gesture, dan
+   ekspresi yang sesuai emosi adegan.
 8. Kamera: "target" HANYA ditulis bila gerakan "follow", isinya id
    pemeran yang diikuti. Variasikan preset dan gerakan antar adegan:
    pembuka/penutup "lebar", dialog "mata" + "diam", punchline

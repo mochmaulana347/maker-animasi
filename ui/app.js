@@ -57,7 +57,7 @@ function normalisasi(o) {
   const n = Object.assign({
     judul: 'Tanpa Judul', rasio: '9:16', resolusi: 720, fps: 30,
     panggung: 'pos-ronda', waktu: 'malam', cuaca: 'cerah', gayaKarakter: 'blok',
-    musik: { jenis: 'ceria', volume: 0.5 }, pemeran: [], adegan: [],
+    musik: { jenis: 'ceria', volume: 0.5 }, figuran: true, pemeran: [], adegan: [],
   }, o);
   if (!n.adegan.length) n.adegan = [{ durasi: 5, kamera: { preset: 'lebar', gerakan: 'dolly-maju' }, aksi: [], dialog: [], narasi: '', subtitle: n.judul }];
   n.adegan = n.adegan.map(a => Object.assign({ durasi: 4, kamera: {}, aksi: [], dialog: [], narasi: '', subtitle: '' }, a));
@@ -70,7 +70,7 @@ async function bangunDunia() {
   pemeran.clear();
   if (efekCuaca) { efekCuaca.dispose(); efekCuaca = null; }
   aturUkuran();
-  panggung = Panggung.bangun(scene, naskah.panggung, { waktu: naskah.waktu, basePath: 'models/packs/' });
+  panggung = Panggung.bangun(scene, naskah.panggung, { waktu: naskah.waktu, basePath: 'models/packs/', figuran: naskah.figuran !== false });
   panggung.setWaktu(naskah.waktu);
   terapkanBayangan();
   // pemeran
@@ -83,7 +83,7 @@ async function bangunDunia() {
     } else {
       karakter = await Blokman.muat(def.skin || 'pak-rt', { tinggi: 2.6, basePath: 'models/skins/' });
     }
-    karakter.grup.position.set(def.posisi ? def.posisi[0] : 0, 0, def.posisi ? def.posisi[1] : 0);
+    karakter.grup.position.set(def.posisi ? def.posisi[0] : 0, def.y || 0, def.posisi ? def.posisi[1] : 0);
     karakter.grup.rotation.y = (def.hadap || 0) * Math.PI / 180;
     scene.add(karakter.grup);
     pemeran.set(def.id, { def, karakter, awal: karakter.grup.position.clone(), hadapAwal: karakter.grup.rotation.y });
@@ -119,37 +119,111 @@ function adeganPada(t) {
   while (i > 0 && t < adeganMulai[i]) i--;
   return { i, a: naskah.adegan[i], lokal: jepit((t - adeganMulai[i]) / naskah.adegan[i].durasi, 0, 1) };
 }
-// posisi pemeran = hasil akumulasi aksi "ke" dari adegan-adegan sebelumnya
+// Keadaan pemeran pada waktu t = akumulasi semua aksi sampai t.
+// Postur & ekspresi BERLANJUT antar adegan sampai diganti; gesture sekali
+// jalan aktif selama durasinya; beberapa aksi per pemeran per adegan
+// diurutkan pakai field "mulai" (detik relatif awal adegan).
 function posisiPemeran(id, t) {
   const p = pemeran.get(id); if (!p) return null;
-  let pos = p.awal.clone(), hadap = p.hadapAwal, anim = 'idle', bergerak = false;
+  const G = window.Gesture;
+  let pos = p.awal.clone(), hadap = p.hadapAwal;
+  let postur = 'berdiri', ekspresi = 'netral', anim = 'idle', animAdegan = -1;
+  let gestureTahan = null, gestureAktif = null, bergerak = false;
   for (let i = 0; i < naskah.adegan.length; i++) {
-    const a = naskah.adegan[i], mulai = adeganMulai[i];
-    if (t < mulai) break;
-    const lokal = jepit((t - mulai) / a.durasi, 0, 1);
-    for (const aksi of a.aksi) {
-      if (aksi.pemeran !== id) continue;
+    const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
+    if (t < mulaiAdegan) break;
+    const aksiSaya = a.aksi.filter(x => x.pemeran === id)
+      .slice().sort((x, y) => (x.mulai || 0) - (y.mulai || 0));
+    for (const aksi of aksiSaya) {
+      const mulai = mulaiAdegan + (aksi.mulai || 0);
+      if (t < mulai) break;
       if (aksi.ke) {
-        const tujuan = new THREE.Vector3(aksi.ke[0], 0, aksi.ke[1]);
+        const segDur = Math.max(0.1, aksi.durasi || (a.durasi - (aksi.mulai || 0)));
+        const prog = jepit((t - mulai) / segDur, 0, 1);
+        const tujuan = new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1]);
         const dari = pos.clone();
-        pos.lerpVectors(dari, tujuan, halus(lokal));
-        if (lokal < 1 && dari.distanceTo(tujuan) > 0.05) {
+        pos.lerpVectors(dari, tujuan, halus(prog));
+        postur = 'berdiri'; gestureTahan = null;
+        if (prog < 1 && dari.distanceTo(tujuan) > 0.05) {
           hadap = Math.atan2(tujuan.x - dari.x, tujuan.z - dari.z);
-          anim = aksi.animasi === 'lari' ? 'lari' : 'jalan'; bergerak = true;
-        } else if (lokal >= 1) { pos = tujuan; }
-      } else if (lokal < 1) {
-        anim = aksi.animasi || 'idle';
-        if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
+          anim = aksi.animasi === 'lari' ? 'lari' : 'jalan';
+          animAdegan = i; bergerak = true;
+        } else { pos = tujuan; if (animAdegan === i) anim = 'idle'; bergerak = false; }
+        continue;
+      }
+      if (aksi.postur) postur = aksi.postur;
+      if (aksi.ekspresi) ekspresi = aksi.ekspresi;
+      if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
+      if (aksi.y !== undefined) pos.y = aksi.y;
+      const namaAnim = aksi.animasi;
+      if (namaAnim) {
+        if (G && G.POSTUR.includes(namaAnim)) postur = namaAnim;
+        else if (G && G.TAHAN.includes(namaAnim)) gestureTahan = namaAnim;
+        else if (G && G.GESTURE[namaAnim]) {
+          gestureAktif = { nama: namaAnim, mulai, durasi: aksi.durasi || G.GESTURE[namaAnim] };
+        } else { anim = namaAnim; animAdegan = i; }
+      }
+      if (aksi.gesture !== undefined) {
+        if (!aksi.gesture) { gestureAktif = null; gestureTahan = null; }
+        else if (G && G.TAHAN.includes(aksi.gesture)) gestureTahan = aksi.gesture;
+        else gestureAktif = { nama: aksi.gesture, mulai,
+          durasi: aksi.durasi || (G && G.GESTURE[aksi.gesture]) || 2 };
+      }
+      if (aksi.target && pemeran.get(aksi.target)) {
+        const tp = posisiPemeranDasar(aksi.target, t);
+        if (tp) hadap = Math.atan2(tp.x - pos.x, tp.z - pos.z);
       }
     }
   }
-  return { pos, hadap, anim, bergerak };
+  if (animAdegan >= 0 && adeganPada(t).i > animAdegan && anim !== 'idle') anim = 'idle';
+  let gesture = gestureTahan, gestureT = null, gestureDurasi = 0;
+  if (gestureAktif && t >= gestureAktif.mulai && t <= gestureAktif.mulai + gestureAktif.durasi) {
+    gesture = gestureAktif.nama;
+    gestureT = t - gestureAktif.mulai;
+    gestureDurasi = gestureAktif.durasi;
+  }
+  return { pos, hadap, anim, bergerak, postur, ekspresi, gesture, gestureT, gestureDurasi };
+}
+// posisi kasar pemeran lain (untuk hadap target) tanpa rekursi gesture
+function posisiPemeranDasar(id, t) {
+  const p = pemeran.get(id); if (!p) return null;
+  let pos = p.awal.clone();
+  for (let i = 0; i < naskah.adegan.length; i++) {
+    const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
+    if (t < mulaiAdegan) break;
+    for (const aksi of a.aksi) {
+      if (aksi.pemeran !== id || !aksi.ke) continue;
+      const mulai = mulaiAdegan + (aksi.mulai || 0);
+      if (t < mulai) continue;
+      const segDur = Math.max(0.1, aksi.durasi || (a.durasi - (aksi.mulai || 0)));
+      const prog = jepit((t - mulai) / segDur, 0, 1);
+      const tujuan = new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1]);
+      pos.lerpVectors(pos.clone(), tujuan, halus(prog));
+    }
+  }
+  return pos;
 }
 function aturKamera(t) {
   const { a, lokal } = adeganPada(t);
   const titik = panggung.kameraTitik[a.kamera.preset] || panggung.kameraTitik.mata;
   const pos = titik.posisi.clone(), target = titik.target.clone();
   camera.fov = titik.fov || 52;
+  // kamera.target + preset dekat/mata: kamera di depan pemeran itu,
+  // setinggi wajahnya (untuk shot sedih/dialog dekat)
+  if (a.kamera.target && a.kamera.gerakan !== 'follow' &&
+      (a.kamera.preset === 'dekat' || a.kamera.preset === 'mata')) {
+    const st = posisiPemeran(a.kamera.target, t);
+    if (st) {
+      const jauh = a.kamera.preset === 'dekat' ? 5.9 : 8.2;
+      const arahHadap = new THREE.Vector3(Math.sin(st.hadap), 0, Math.cos(st.hadap));
+      const samping = new THREE.Vector3(arahHadap.z, 0, -arahHadap.x);
+      const tinggiKepala = st.pos.y + (st.postur.startsWith('duduk') ? 1.95 : 2.3);
+      target.set(st.pos.x, tinggiKepala - 0.25, st.pos.z);
+      pos.copy(target).addScaledVector(arahHadap, jauh)
+        .addScaledVector(samping, jauh * 0.32);
+      pos.y = tinggiKepala + 0.35;
+    }
+  }
   const kec = +$('kecKamera').value, g = halus(jepit(lokal * kec, 0, 1));
   const arah = target.clone().sub(pos).normalize();
   const samping = new THREE.Vector3().crossVectors(arah, new THREE.Vector3(0, 1, 0)).normalize();
@@ -177,9 +251,10 @@ function gambarFrame(t, dtAnim) {
     const st = posisiPemeran(id, t);
     p.karakter.grup.position.copy(st.pos);
     p.karakter.grup.rotation.y = st.hadap;
-    let anim = st.anim;
-    if (anim === 'ngobrol') anim = (Math.floor(t * 0.7) % 3 === 0) ? 'angguk' : 'idle';
-    if (p.animTerakhir !== anim) { p.karakter.setAnimasi(anim); p.animTerakhir = anim; }
+    p.karakter.setKeadaan({
+      animasi: st.anim, postur: st.postur, ekspresi: st.ekspresi,
+      gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
+    });
     p.karakter.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   }
   panggung.update(dtAnim !== undefined ? dtAnim : 1 / 30);
@@ -194,7 +269,12 @@ function gambarFrame(t, dtAnim) {
 }
 function gambarTeks(a, idx, t) {
   const W = layar.width, H = layar.height, skala = +$('ukuranTeks').value;
-  const dialog = a.dialog && a.dialog.length ? a.dialog[Math.min(a.dialog.length - 1, Math.floor((t - adeganMulai[idx]) / a.durasi * a.dialog.length))] : null;
+  const tLokal = t - adeganMulai[idx];
+  const dialog = a.dialog && a.dialog.length
+    ? (a.dialog.find(d => d.mulai !== undefined && tLokal >= d.mulai && tLokal < d.mulai + (d.durasi || 3))
+       || (a.dialog.some(d => d.mulai !== undefined) ? null
+           : a.dialog[Math.min(a.dialog.length - 1, Math.floor(tLokal / a.durasi * a.dialog.length))]))
+    : null;
   const teks = (dialog && dialog.teks) || a.subtitle || '';
   if (!teks) return;
   const nama = dialog ? (pemeran.get(dialog.pemeran)?.def.nama || dialog.pemeran) : '';
@@ -235,6 +315,7 @@ function polaMusik(jenis) {
     ceria: { tempo: 132, nada: [523, 587, 659, 784, 659, 587, 523, 587], bass: [131, 196, 175, 196] },
     tenang: { tempo: 84, nada: [392, 440, 494, 587, 494, 440], bass: [98, 147, 131, 147] },
     malam: { tempo: 72, nada: [330, 392, 440, 392, 330, 294], bass: [82, 110, 98, 110] },
+    sedih: { tempo: 54, nada: [440, 523, 659, 587, 523, 494, 440, 392], bass: [110, 87, 98, 82], pad: true },
   }[jenis];
 }
 function jadwalMusik(ctx, tujuan, jenis, volume, durasi) {
@@ -243,10 +324,22 @@ function jadwalMusik(ctx, tujuan, jenis, volume, durasi) {
   const langkah = 60 / p.tempo / 2;
   for (let t = 0, i = 0; t < durasi; t += langkah, i++) {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'triangle'; o.frequency.value = p.nada[i % p.nada.length];
+    o.type = jenis === 'sedih' ? 'sine' : 'triangle'; o.frequency.value = p.nada[i % p.nada.length];
     g.gain.setValueAtTime(0.9, ctx.currentTime + t);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + langkah * 0.95);
-    o.connect(g); g.connect(gain); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + langkah);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + langkah * (jenis === 'sedih' ? 1.9 : 0.95));
+    o.connect(g); g.connect(gain); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + langkah * 2);
+    if (p.pad && i % 8 === 0) {
+      const akar = p.bass[(i / 8 | 0) % p.bass.length] * 2;
+      for (const rasio of [1, 1.189, 1.498]) {
+        const po = ctx.createOscillator(), pg = ctx.createGain();
+        po.type = 'sine'; po.frequency.value = akar * rasio;
+        pg.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        pg.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + t + langkah * 3);
+        pg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + langkah * 8);
+        po.connect(pg); pg.connect(gain);
+        po.start(ctx.currentTime + t); po.stop(ctx.currentTime + t + langkah * 8);
+      }
+    }
     if (i % 4 === 0) {
       const b = ctx.createOscillator(), bg = ctx.createGain();
       b.type = 'sine'; b.frequency.value = p.bass[(i / 4 | 0) % p.bass.length];
@@ -429,6 +522,7 @@ function sinkronPanel() {
   $('cuaca').value = naskah.cuaca; $('gaya').value = naskah.gayaKarakter;
   $('musik').value = (naskah.musik && naskah.musik.jenis) || 'ceria';
   $('volMusik').value = (naskah.musik && naskah.musik.volume) ?? 0.5;
+  $('figuranOn').checked = naskah.figuran !== false;
 }
 async function ubahDariPanel() {
   naskah.judul = $('judul').value;
@@ -437,6 +531,7 @@ async function ubahDariPanel() {
   naskah.panggung = $('panggung').value; naskah.waktu = $('waktuHari').value;
   naskah.cuaca = $('cuaca').value; naskah.gayaKarakter = $('gaya').value;
   naskah.musik = { jenis: $('musik').value, volume: +$('volMusik').value };
+  naskah.figuran = $('figuranOn').checked;
   $('editor').value = JSON.stringify(naskah, null, 2);
   await bangunDunia(); gambarFrame(tSekarang);
 }
@@ -444,7 +539,7 @@ document.querySelectorAll('#rasio button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#rasio button').forEach(x => x.classList.remove('on'));
   b.classList.add('on'); ubahDariPanel();
 });
-['judul', 'resolusi', 'fps', 'panggung', 'waktuHari', 'cuaca', 'gaya', 'musik'].forEach(id => $(id).onchange = ubahDariPanel);
+['judul', 'resolusi', 'fps', 'panggung', 'waktuHari', 'cuaca', 'gaya', 'musik', 'figuranOn'].forEach(id => $(id).onchange = ubahDariPanel);
 $('bayangan').onchange = () => { terapkanBayangan(); gambarFrame(tSekarang); };
 $('subtitleOn').onchange = $('ukuranTeks').oninput = () => gambarFrame(tSekarang);
 
@@ -465,6 +560,10 @@ $('btnSimpanNaskah').onclick = () => {
   a.download = naskah.judul.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.json';
   a.click();
 };
+
+window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran,
+  get naskah() { return naskah; }, get totalDurasi() { return totalDurasi; },
+  setWaktu(t) { tSekarang = t; gambarFrame(t); } };
 
 // ---------- mulai ----------
 (async () => {

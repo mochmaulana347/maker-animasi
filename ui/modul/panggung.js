@@ -266,11 +266,13 @@
   // figuran warga lokal
   function figuran(ctx, skin, x, z, rotY, animasi, o) {
     o = o || {};
-    if (!global.Blokman) return;
+    if (!global.Blokman || ctx.opsi.figuran === false) return;
     const janji = global.Blokman.muat(skin, { tinggi: o.tinggi || 2.6 }).then(k => {
       k.grup.position.set(x, o.y || 0, z);
       k.grup.rotation.y = rotY || 0;
       k.setAnimasi(animasi || 'idle');
+      if (o.ekspresi) k.setEkspresi(o.ekspresi);
+      if (o.gesture) k.setAnimasi(o.gesture);
       ctx.grup.add(k.grup);
       k.userDataPanggung = o;
       ctx.figuran.push(k);

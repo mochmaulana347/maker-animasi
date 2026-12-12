@@ -44,13 +44,12 @@
   };
   const ALIAS = {
     idle: 'idle', diam: 'idle', walk: 'jalan', jalan: 'jalan',
-    sprint: 'lari', run: 'lari', lari: 'lari',
+    sprint: 'lari', run: 'lari', lari: 'lari', ngobrol: 'ngobrol',
     jump: 'lompat', lompat: 'lompat', sit: 'duduk', duduk: 'duduk',
     'interact-right': 'lambai', lambai: 'lambai', wave: 'lambai',
     'emote-yes': 'angguk', angguk: 'angguk',
     'emote-no': 'geleng', geleng: 'geleng',
   };
-  const SEKALI = { lompat: .9, lambai: 1.6, angguk: 1.1, geleng: 1.1 };
 
   class StickmanKarakter {
     constructor(opsi) {
@@ -91,6 +90,17 @@
       bola(.045, garis, .12, .05, .315, kepala);
       const senyum = new THREE.Mesh(new THREE.TorusGeometry(.13, .028, 8, 16, Math.PI * .8), MAT(garis));
       senyum.position.set(0, -.06, .31); senyum.rotation.z = Math.PI * 1.1; kepala.add(senyum);
+      this.mulut = senyum;
+      const buatAlis = sisi => {
+        const alis = new THREE.Mesh(new THREE.BoxGeometry(.15, .032, .02), MAT(garis));
+        alis.position.set(sisi * .12, .17, .325); kepala.add(alis); return alis;
+      };
+      this.alisKiri = buatAlis(1); this.alisKanan = buatAlis(-1);
+      const buatAirMata = sisi => {
+        const am = bola(.035, 0x78bef0, sisi * .12, -.08, .32, kepala);
+        am.scale.set(.035, .09, .02); am.visible = false; return am;
+      };
+      this.airMataKiri = buatAirMata(1); this.airMataKanan = buatAirMata(-1);
       bola(.07, 0xffa8b8, -.2, -.08, .27, kepala).scale.set(.07, .05, .03); // pipi
       bola(.07, 0xffa8b8, .2, -.08, .27, kepala).scale.set(.07, .05, .03);
       this.kepala = kepala; this.leher = leher;
@@ -123,8 +133,9 @@
         const siku = new THREE.Group(); siku.position.y = -.42; bahu.add(siku);
         bola(.08, kulit, 0, 0, 0, siku);
         tabung(.065, .4, kulit, siku);
-        bola(.1, kulit, 0, -.44, 0, siku);                    // tangan
-        return { bahu, siku };
+        const pergelangan = new THREE.Group(); pergelangan.position.y = -.42; siku.add(pergelangan);
+        bola(.1, kulit, 0, -.05, 0, pergelangan);             // tangan
+        return { bahu, siku, pergelangan };
       };
       this.lenganKiri = buatLengan(-1);
       this.lenganKanan = buatLengan(1);
@@ -136,9 +147,10 @@
         const lutut = new THREE.Group(); lutut.position.y = -.58; pangkal.add(lutut);
         bola(.09, this.celana, 0, 0, 0, lutut);
         tabung(.08, .56, kulit, lutut);
-        const sepatu = bola(.13, garis, 0, -.6, .07, lutut);
+        const pergelangan = new THREE.Group(); pergelangan.position.y = -.58; lutut.add(pergelangan);
+        const sepatu = bola(.13, garis, 0, -.03, .07, pergelangan);
         sepatu.scale.set(.12, .09, .2);
-        return { pangkal, lutut };
+        return { pangkal, lutut, pergelangan };
       };
       this.kakiKiri = buatKaki(-1);
       this.kakiKanan = buatKaki(1);
@@ -146,11 +158,12 @@
 
       this.saatIni = 'idle';
       this.animasi = 'idle';
+      this.keadaan = { animasi: 'idle', postur: 'berdiri', gesture: null,
+        gestureT: 0, gestureDurasi: 0, ekspresi: 'netral' };
+      this.pose = global.Gesture ? global.Gesture.poseKosong() : {};
       this.fase = Math.random() * 6.28;      // fase langkah
       this.waktu = Math.random() * 10;       // jam lokal (idle beda-beda)
       this.amp = 0;                          // amplitudo gerak 0..1 (easing)
-      this.condong = 0;                      // condong badan ke depan
-      this.dudukAmt = 0;
       this.aksiT = 0;                        // timer aksi sekali jalan
       this.kepalaLag = { x: 0, z: 0, vx: 0, vz: 0 }; // pegas follow-through kepala
       this.tujuan = null;
@@ -158,23 +171,61 @@
     }
 
     setAnimasi(nama) {
+      const G = global.Gesture;
+      if (G && G.POSTUR.includes(nama)) return this.setKeadaan({ postur: nama, animasi: 'idle' });
+      if (G && (G.GESTURE[nama] || G.TAHAN.includes(nama))) {
+        if (this.keadaan.gesture !== nama) this.aksiT = 0;
+        return this.setKeadaan({ gesture: nama });
+      }
       const a = ALIAS[nama] || 'idle';
+      if (a === 'duduk') return this.setKeadaan({ postur: 'duduk', animasi: 'idle' });
       if (a !== this.animasi) { this.animasi = a; this.aksiT = 0; }
+      this.keadaan.animasi = a;
+      if (a === 'jalan' || a === 'lari') this.keadaan.postur = 'berdiri';
       this.saatIni = nama;
+      return true;
+    }
+    setKeadaan(k) {
+      Object.assign(this.keadaan, k || {});
+      this.animasi = this.keadaan.animasi || 'idle';
+      this.saatIni = this.keadaan.gesture || this.keadaan.postur || this.animasi;
+      if (k && k.ekspresi !== undefined) this.setEkspresi(k.ekspresi);
+      return true;
+    }
+    setEkspresi(nama) {
+      if (this.keadaan.ekspresi === (nama || 'netral') && this._ekspresiTerpasang) return true;
+      this._ekspresiTerpasang = true;
+      this.keadaan.ekspresi = nama || 'netral';
+      const sedih = nama === 'sedih' || nama === 'menangis' || nama === 'lelah';
+      // mulut: senyum melengkung ke atas, sedih terbalik, kaget mengecil bulat
+      this.mulut.rotation.z = sedih ? Math.PI * 0.1 : Math.PI * 1.1;
+      this.mulut.position.y = sedih ? -.17 : -.06;
+      this.mulut.scale.setScalar(nama === 'kaget' ? .45 : 1);
+      this.alisKiri.rotation.z = sedih ? -0.55 : nama === 'kaget' ? 0.15 : 0.08;
+      this.alisKanan.rotation.z = sedih ? 0.55 : nama === 'kaget' ? -0.15 : -0.08;
+      this.alisKiri.position.y = this.alisKanan.position.y = nama === 'kaget' ? .22 : .17;
+      const am = nama === 'sedih' || nama === 'menangis';
+      this.airMataKiri.visible = this.airMataKanan.visible = am;
+      const panjang = nama === 'menangis' ? .16 : .09;
+      this.airMataKiri.scale.y = this.airMataKanan.scale.y = panjang;
       return true;
     }
     mainkan(nama) { return this.setAnimasi(nama); }
     daftarAnimasi() {
-      return Object.keys(ALIAS).map(nama => ({ nama, label: nama }));
+      const G = global.Gesture;
+      const daftar = Object.keys(ALIAS);
+      if (G) daftar.push(...G.POSTUR, ...Object.keys(G.GESTURE), ...G.TAHAN);
+      return [...new Set(daftar)].map(nama => ({ nama, label: nama }));
     }
     jalanKe(x, z, opsi) {
       opsi = opsi || {};
       this.tujuan = { x, z, lari: !!opsi.lari,
         kecepatan: opsi.kecepatan || (opsi.lari ? 7 : 3.2), selesai: opsi.selesai || null };
+      this.setKeadaan({ postur: 'berdiri', gesture: null });
       this.setAnimasi(this.tujuan.lari ? 'lari' : 'jalan');
       return this;
     }
-    berhenti() { this.tujuan = null; this.setAnimasi('idle'); return this; }
+    berhenti() { this.tujuan = null; this.setKeadaan({ animasi: 'idle', postur: 'berdiri', gesture: null }); return this; }
 
     update(dt) {
       dt = Math.min(dt || 0, .05);
@@ -203,86 +254,78 @@
         }
       }
 
-      // target parameter per animasi, di-easing supaya transisi lentur
       const a = this.animasi;
       const bergerak = a === 'jalan' || a === 'lari';
-      const lari = a === 'lari';
-      const k = 1 - Math.pow(.002, dt);            // easing cepat tapi halus
+      const k = 1 - Math.pow(.002, dt);
       this.amp += ((bergerak ? 1 : 0) - this.amp) * k;
-      this.condong += ((lari ? .34 : a === 'jalan' ? .13 : a === 'duduk' ? .06 : .02) - this.condong) * k;
-      this.dudukAmt += ((a === 'duduk' ? 1 : 0) - this.dudukAmt) * k;
-      if (bergerak) this.fase += dt * (lari ? 13.5 : 8.6);
-      const f = this.fase, amp = this.amp;
-      const ayun = Math.sin(f), ayun2 = Math.sin(f + Math.PI);
+      if (bergerak) this.fase += dt * (a === 'lari' ? 13.5 : 8.6);
 
-      // aksi sekali jalan
-      let lompatY = 0, squash = 0, lenganAngkat = 0, angguk = 0, geleng = 0;
-      if (SEKALI[a]) {
+      const G = global.Gesture;
+      const keadaan = Object.assign({}, this.keadaan, { animasi: a });
+      if (keadaan.gesture && keadaan.gestureT == null) {
         this.aksiT += dt;
-        const p = Math.min(1, this.aksiT / SEKALI[a]);
-        if (a === 'lompat') {
-          if (p < .22) squash = Math.sin(p / .22 * Math.PI) * .16;                    // ancang-ancang
-          else if (p < .78) { const q = (p - .22) / .56; lompatY = Math.sin(q * Math.PI) * .85; squash = -Math.sin(q * Math.PI) * .1; lenganAngkat = Math.sin(q * Math.PI); }
-          else squash = Math.sin((p - .78) / .22 * Math.PI) * .18;                    // mendarat
-        } else if (a === 'lambai') lenganAngkat = Math.min(1, p * 5) * Math.min(1, (1 - p) * 5);
-        else if (a === 'angguk') angguk = Math.sin(p * Math.PI * 3) * .3 * (1 - p * .4);
-        else if (a === 'geleng') geleng = Math.sin(p * Math.PI * 4) * .45 * (1 - p * .4);
-        if (p >= 1 && !this.tujuan) this.setAnimasi('idle');
+        keadaan.gestureT = this.aksiT;
+        const dur = keadaan.gestureDurasi || (G && G.GESTURE[keadaan.gesture]);
+        if (dur && this.aksiT >= dur && !this.tujuan) {
+          this.keadaan.gesture = null; keadaan.gesture = null; this.aksiT = 0;
+        }
       }
-
-      // badan: pantulan langkah + napas idle + squash & stretch
-      const pantul = Math.abs(Math.cos(f)) * .09 * amp;
-      const napas = Math.sin(t * 2.1) * .018;
-      this.akar.position.y = pantul + lompatY - this.dudukAmt * .62;
-      const sy = 1 - squash + pantul * .35 + napas;
+      const target = G ? G.hitung(keadaan, t, this.fase, this.amp)
+        : { akarY: 0, akarX: 0, akarRotX: 0, akarRotZ: 0, squash: 0 };
+      const laju = bergerak ? 26 : 7.5;
+      const b = 1 - Math.exp(-laju * dt);
+      for (const kunci of Object.keys(target)) {
+        if (this.pose[kunci] == null) this.pose[kunci] = 0;
+        this.pose[kunci] += (target[kunci] - this.pose[kunci]) * b;
+      }
+      const P = this.pose;
+      const lompatY = Math.max(0, P.akarY) * (keadaan.gesture === 'lompat' ? 1 : 0);
       const dasarSkala = this.group.userData.skalaDasar || (this.group.userData.skalaDasar = this.akar.scale.x);
-      this.akar.scale.set(dasarSkala * (1 + squash * .55), dasarSkala * sy, dasarSkala * (1 + squash * .55));
+      this.akar.position.y = P.akarY;
+      this.akar.position.x = P.akarX;
+      this.akar.rotation.x = P.akarRotX;
+      this.akar.rotation.z = P.akarRotZ;
+      this.akar.scale.set(dasarSkala * (1 + P.squash * .55),
+        dasarSkala * (1 - P.squash), dasarSkala * (1 + P.squash * .55));
       this.blob.scale.setScalar(1 - lompatY * .35);
       this.blob.material.opacity = .22 - lompatY * .1;
+      this.blob.position.x = P.akarX;
 
-      // pinggul & dada berlawanan (counter-rotation), miring mengikuti langkah
-      this.pinggul.rotation.y = ayun * .16 * amp;
-      this.pinggul.rotation.z = Math.sin(f) * .07 * amp + Math.sin(t * .9) * .02 * (1 - amp);
-      this.dada.rotation.y = -ayun * .2 * amp;
-      this.dada.rotation.x = this.condong + Math.sin(f * 2) * .03 * amp;
-      this.dada.rotation.z = -Math.sin(f) * .05 * amp;
+      this.pinggul.rotation.y = -P.badanY * .8;
+      this.pinggul.rotation.z = P.badanZ * .7;
+      this.dada.rotation.y = P.badanY;
+      this.dada.rotation.x = P.badanX;
+      this.dada.rotation.z = P.badanZ;
+      const napas = Math.sin(t * 2.1) * .018;
       this.torso.scale.set(1 + napas * 1.6, 1, 1 + napas * 1.6);
 
-      // kepala: pegas follow-through mengejar gerakan badan + goyang idle
-      const targetX = -this.condong * .55 + angguk + Math.sin(f * 2 + .7) * .05 * amp;
-      const targetZ = Math.sin(f + .6) * .08 * amp + Math.sin(t * 1.3) * .045 * (1 - amp);
       const pegas = 90, redam = 11;
-      this.kepalaLag.vx += ((targetX - this.kepalaLag.x) * pegas - this.kepalaLag.vx * redam) * dt;
-      this.kepalaLag.vz += ((targetZ - this.kepalaLag.z) * pegas - this.kepalaLag.vz * redam) * dt;
+      this.kepalaLag.vx += ((P.kepalaX - this.kepalaLag.x) * pegas - this.kepalaLag.vx * redam) * dt;
+      this.kepalaLag.vz += ((P.kepalaZ - this.kepalaLag.z) * pegas - this.kepalaLag.vz * redam) * dt;
       this.kepalaLag.x += this.kepalaLag.vx * dt;
       this.kepalaLag.z += this.kepalaLag.vz * dt;
       this.leher.rotation.x = this.kepalaLag.x;
       this.leher.rotation.z = this.kepalaLag.z;
-      this.leher.rotation.y = geleng + Math.sin(t * .55) * .14 * (1 - amp) * (a === 'idle' ? 1 : 0);
+      this.leher.rotation.y = P.kepalaY;
 
-      // lengan: ayun berlawanan kaki, siku menekuk dengan lag (follow-through)
-      const ayunLengan = (lari ? .95 : .62) * amp;
-      const idleAyun = Math.sin(t * 2.1) * .06;
-      const duduk = this.dudukAmt;
-      this.lenganKiri.bahu.rotation.x = ayun2 * ayunLengan + idleAyun - duduk * .55;
-      this.lenganKanan.bahu.rotation.x = ayun * ayunLengan - idleAyun - duduk * .55
-        - lenganAngkat * 2.75;
-      this.lenganKiri.bahu.rotation.z = .16 + Math.sin(f) * .05 * amp;
-      this.lenganKanan.bahu.rotation.z = -.16 - Math.sin(f) * .05 * amp - lenganAngkat * .35;
-      const sikuDasar = lari ? .95 : .38;
-      this.lenganKiri.siku.rotation.x = -(sikuDasar * amp + .14 + Math.max(0, Math.sin(f + Math.PI - .8)) * .4 * amp) - duduk * .3;
-      this.lenganKanan.siku.rotation.x = -(sikuDasar * amp + .14 + Math.max(0, Math.sin(f - .8)) * .4 * amp) - duduk * .3
-        + (a === 'lambai' ? Math.sin(t * 11) * .55 * lenganAngkat - lenganAngkat * .25 : 0);
+      // stickman: lenganKanan/kakiKanan di +X (kiri karakter), sebaliknya -X
+      this.lenganKanan.bahu.rotation.x = P.bahuKiriX;
+      this.lenganKanan.bahu.rotation.z = P.bahuKiriZ + .07;
+      this.lenganKanan.siku.rotation.x = P.sikuKiriX;
+      this.lenganKanan.pergelangan.rotation.x = P.pergelanganKiriX;
+      this.lenganKiri.bahu.rotation.x = P.bahuKananX;
+      this.lenganKiri.bahu.rotation.z = -P.bahuKananZ - .07;
+      this.lenganKiri.siku.rotation.x = P.sikuKananX;
+      this.lenganKiri.pergelangan.rotation.x = P.pergelanganKananX;
 
-      // kaki: ayun + lutut menekuk saat kaki mengayun ke depan
-      const ayunKaki = (lari ? 1.05 : .68) * amp;
-      const tekuk = (faseKaki) => Math.max(0, Math.sin(faseKaki - 2.2)) * (lari ? 1.5 : .85) * amp;
-      this.kakiKiri.pangkal.rotation.x = ayun * ayunKaki - duduk * 1.45 - lompatY * .35;
-      this.kakiKanan.pangkal.rotation.x = ayun2 * ayunKaki - duduk * 1.45 - lompatY * .15;
-      this.kakiKiri.pangkal.rotation.z = .05;
-      this.kakiKanan.pangkal.rotation.z = -.05;
-      this.kakiKiri.lutut.rotation.x = tekuk(f) + duduk * 1.5 + lompatY * .8;
-      this.kakiKanan.lutut.rotation.x = tekuk(f + Math.PI) + duduk * 1.5 + lompatY * .55;
+      this.kakiKanan.pangkal.rotation.x = P.kakiKiriX;
+      this.kakiKanan.pangkal.rotation.z = P.kakiKiriZ;
+      this.kakiKanan.lutut.rotation.x = P.lututKiriX;
+      this.kakiKanan.pergelangan.rotation.x = P.pergelanganKakiKiriX;
+      this.kakiKiri.pangkal.rotation.x = P.kakiKananX;
+      this.kakiKiri.pangkal.rotation.z = -P.kakiKananZ;
+      this.kakiKiri.lutut.rotation.x = P.lututKananX;
+      this.kakiKiri.pergelangan.rotation.x = P.pergelanganKakiKananX;
     }
   }
 

@@ -4,7 +4,8 @@ global.window = global;
 require('../ui/modul/gesture.js');
 const Fisik = require('../ui/modul/fisik.js');
 const G = global.Gesture;
-const PANG = ['jalan-kampung', 'pos-ronda', 'warung-kopi', 'dalam-rumah', 'mushola'];
+const PANG = ['jalan-kampung', 'pos-ronda', 'warung-kopi', 'dalam-rumah', 'mushola',
+  'bengkel', 'minimarket', 'lapangan', 'puskesmas', 'balai-desa'];
 const SKIN = ('pak-rt bapak-ronda bapak-warung ibu-daster ibu-kerudung mas-ojol satpam ' +
   'ibu-warung-hijab petani-lokal anak-sd anak-smp mbak-kasir kakek-sarung nenek-kebaya bapak-kantor ' +
   'pink-hoodie streetwear mekanik petani kakek baker skater-cowo skater-cewe ' +
@@ -89,7 +90,7 @@ for (const berkas of process.argv.slice(2)) {
     if (a.kamera && a.kamera.target && !ids.has(a.kamera.target))
       salah.push(`adegan ${i + 1}: kamera.target ${a.kamera.target}`);
     const PRESET = ['lebar','mata','dekat','atas','establishing','wide','medium',
-      'two-shot','close-up','over-shoulder','shot-reverse','low-angle','high-angle','static'];
+      'two-shot','close-up','over-shoulder','shot-reverse','low-angle','high-angle','static','auto'];
     if (a.mood && !['otomatis','netral','hangat','dingin','sedih','tegang','pagi','malam'].includes(a.mood))
       salah.push(`adegan ${i + 1}: mood ${a.mood}`);
     for (const sh of (a.kamera && a.kamera.shots) || []) {

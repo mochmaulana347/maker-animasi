@@ -133,6 +133,25 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
 
+## v2.2.0 — Render lebih cepat, 5 panggung baru, editor visual, suara lebih kaya
+
+- **Render Kualitas lebih cepat**: encode JPEG async (`toBlob`+FileReader)
+  dengan pipeline maks 3 frame dalam penerbangan; terukur encode 13,6 →
+  4,0 ms/frame (−71%) dan total jalur 114,1 → 93,8 ms/frame (−18%,
+  headless SwiftShader). Preset render **Seimbang** (bawaan, persis lama) /
+  **Cepat** (JPEG 0,85, bayangan tiap 2 frame, tanpa grain/motion blur) /
+  **Tajam** (JPEG 0,96).
+- **5 panggung baru**: `bengkel`, `minimarket`, `lapangan`, `puskesmas`,
+  `balai-desa` — collider terukur, kamera 4 titik, siang/sore/malam,
+  figuran lokal; masuk pilihan panggung, validator, dan dokumentasi.
+- **Editor naskah visual**: panel "✏️ Editor visual" menyusun judul,
+  pemeran, adegan, kamera, aksi, ekspresi, dan dialog dari form, lalu
+  menghasilkan JSON valid dan menerapkannya — tanpa menulis JSON manual.
+  Bisa unduh JSON dan memuat naskah yang sedang dibuka ke form.
+- **Musik/ambience lebih kaya**: tiap mood 3 variasi melodi berganti tiap
+  4 bar; ambience khusus bengkel/minimarket/lapangan/puskesmas/balai-desa;
+  hujan ringan/deras dan angin berlapis; crossfade halus anti-restart.
+
 ## v2.1.0 — ffmpeg bawaan (tanpa winget)
 
 - Installer kini membawa **ffmpeg minimal** (build sendiri di CI dari sumber

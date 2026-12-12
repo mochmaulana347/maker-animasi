@@ -107,6 +107,11 @@ luar daftar tidak valid.
 | `"warung-kopi"` | Warung kopi |
 | `"dalam-rumah"` | Interior rumah |
 | `"mushola"` | Mushola |
+| `"bengkel"` | Bengkel / tambal ban |
+| `"minimarket"` | Minimarket |
+| `"lapangan"` | Lapangan desa |
+| `"puskesmas"` | Puskesmas |
+| `"balai-desa"` | Balai desa / pendopo |
 
 ### Musik
 
@@ -538,7 +543,8 @@ STRUKTUR JSON (semua field wajib ada):
   "resolusi": 720 | 1080,
   "fps": 30,
   "panggung": "jalan-kampung" | "pos-ronda" | "warung-kopi" |
-              "dalam-rumah" | "mushola",
+              "dalam-rumah" | "mushola" | "bengkel" | "minimarket" |
+              "lapangan" | "puskesmas" | "balai-desa",
   "waktu": "siang" | "sore" | "malam",
   "cuaca": "cerah" | "hujan" | "salju",
   "gayaKarakter": "blok" | "stickman",

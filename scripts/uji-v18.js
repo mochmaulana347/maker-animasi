@@ -24,6 +24,11 @@ const ujiTembok = [
   ['pos-ronda', { x: 0, z: 3 }, { x: 0, z: -5 }, 'bangku/dinding pos'],
   ['mushola', { x: -3.4, z: 6 }, { x: -3.4, z: -6 }, 'bangunan mushola'],
   ['jalan-kampung', { x: 0, z: 0 }, { x: -14, z: 0 }, 'rumah kiri'],
+  ['bengkel', { x: 0, z: 6 }, { x: 0, z: -8 }, 'meja kerja/dinding bengkel'],
+  ['minimarket', { x: -2.2, z: 6 }, { x: -2.2, z: -6 }, 'etalase kaca minimarket'],
+  ['lapangan', { x: -6.5, z: -4 }, { x: -6.5, z: -12 }, 'tiang bendera lapangan'],
+  ['puskesmas', { x: 9, z: -1.6 }, { x: 0, z: -1.6 }, 'dinding samping puskesmas'],
+  ['balai-desa', { x: 0, z: 7 }, { x: 0, z: -8 }, 'meja rapat balai desa'],
 ];
 for (const [panggung, dari, ke, nama] of ujiTembok) {
   const penghalang = F.daftarColliderLingkungan({}, panggung);
@@ -35,6 +40,28 @@ for (const [panggung, dari, ke, nama] of ujiTembok) {
   ok(`${panggung}: pathfinding tidak menembus`, jalur.status !== 'ok' ||
     jalur.jalur.every((t, i, a) => i === 0 || F.segmenBebas(a[i - 1], t, penghalang, F.RADIUS_KAPSUL * 0.8)),
     jalur.status);
+}
+// panggung baru: collider terdaftar & jalur jalan utama tetap terbuka
+const ujiJalurUtama = [
+  ['bengkel', { x: 0, z: 7.5 }, { x: 0, z: -2 }],
+  ['minimarket', { x: 0, z: 7.5 }, { x: 0, z: -1 }],
+  ['lapangan', { x: 0, z: 12 }, { x: 0, z: -6 }],
+  ['puskesmas', { x: 0, z: 8.5 }, { x: 0, z: 0 }],
+  ['balai-desa', { x: 0, z: 9.5 }, { x: 0, z: -1.8 }],
+];
+for (const [panggung, dari, ke] of ujiJalurUtama) {
+  const penghalang = F.daftarColliderLingkungan({}, panggung);
+  ok(`${panggung}: collider terdaftar`, penghalang.length >= 10, penghalang.length + ' collider');
+  const jalur = F.cariJalur(dari, ke, penghalang, {});
+  ok(`${panggung}: jalur utama terbuka`, jalur.status === 'ok', jalur.status);
+}
+{ // bangku penonton lapangan: gerak lurus berhenti di tribun
+  const penghalang = F.daftarColliderLingkungan({}, 'lapangan');
+  const hasil = F.sweptAABB({ x: 4.2, z: 4 }, { x: 4.2, z: 12 },
+    { x: F.RADIUS_KAPSUL, z: F.RADIUS_KAPSUL }, penghalang);
+  ok('lapangan: tidak tembus bangku penonton',
+    hasil.tabrak.includes('bangku penonton') && hasil.pos.z < 8.6,
+    `berhenti z=${hasil.pos.z.toFixed(1)}`);
 }
 // interaksi: ambil gelas mengikuti tangan, fisika jatuh tidak tembus lantai
 {

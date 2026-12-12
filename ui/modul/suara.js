@@ -27,11 +27,15 @@
  *            sapu | laci (opsi.aksi buka|tutup) | guntur | tetes
  *     opsi: {sumber, volume, material, aksi, pukulan}
  *   suara.ambience(lokasi, waktu?, cuaca?)  // ganti lapisan latar (fade)
- *     lokasi: kampung|pos-ronda|warung|dalam-rumah|mushola|jalan
+ *     lokasi: kampung|pos-ronda|warung|dalam-rumah|mushola|jalan|
+ *             bengkel|minimarket|lapangan|puskesmas|balai-desa
  *     waktu:  pagi|siang|sore|malam
  *     cuaca:  cerah|hujan-ringan|hujan-deras|angin|badai
- *     ambience(null) mematikan ambience.
- *   suara.musik(jenis, volume?)  // ceria|hangat|sedih|tegang|tenang|lucu
+ *     ambience(null) mematikan ambience. Panggilan dengan lokasi/waktu/
+ *     cuaca yang sama tidak me-restart lapisan (anti-tumpuk).
+ *   suara.musik(jenis, volume?)  // ceria|hangat|sedih|tegang|tenang|malam|lucu
+ *     Tiap mood punya beberapa variasi pola melodi yang berganti tiap
+ *     4 bar, pola bass sendiri, dan kerapatan nada sendiri.
  *     musik('tanpa-musik'|'hening'|'mati'|null) = tanpa musik / hening.
  *   suara.ducking(aktif)         // turunkan musik (mis. saat dialog)
  *   suara.dialog(url, pos?, opsi?) -> Promise<boolean>
@@ -59,7 +63,12 @@
   const KEJADIAN = ['gelas-meja', 'pintu-buka', 'pintu-tutup', 'pintu',
     'kursi-geser', 'kardus', 'jatuh', 'hujan-atap', 'payung', 'kentongan',
     'sapu', 'laci', 'guntur', 'tetes'];
-  const MOOD = ['ceria', 'hangat', 'sedih', 'tegang', 'tenang', 'lucu'];
+  const MOOD = ['ceria', 'hangat', 'sedih', 'tegang', 'tenang', 'malam', 'lucu'];
+  const LOKASI = ['kampung', 'pos-ronda', 'warung', 'dalam-rumah', 'mushola',
+    'jalan', 'bengkel', 'minimarket', 'lapangan', 'puskesmas', 'balai-desa'];
+  // alias nama panggung -> lokasi ambience
+  const ALIAS_LOKASI = { 'jalan-kampung': 'kampung', 'warung-kopi': 'warung',
+    rumah: 'dalam-rumah', balai: 'balai-desa', klinik: 'puskesmas' };
 
   // Cooldown (ms) per jenis: bunyi yang sama dari sumber yang sama tidak
   // boleh berulang lebih cepat dari ini.
@@ -75,6 +84,55 @@
     if (Array.isArray(pos)) return { x: pos[0] || 0, y: pos[1] || 0, z: pos[2] || 0 };
     return { x: pos.x || 0, y: pos.y || 0, z: pos.z || 0 };
   }
+
+  // Tiap mood: progresi akor, 3 variasi pola melodi (berganti tiap
+  // 4 bar supaya tidak monoton), pola bass per bar, kerapatan melodi
+  // (peluang nada bunyi per langkah 1/8), dan warna tambahan:
+  // harmoni (nada kelima samar), arpeggio akor, denyut bass (tegang).
+  const PROGRESI_MOOD = {
+    ceria:  { akar: 261.63, tempo: 132, jenis: 'triangle', rapat: 0.9,
+      akor: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]],
+      pola: [[12, 16, 19, 16, 17, 16, 14, 12],
+             [19, 16, 17, 19, 21, 19, 16, 14],
+             [12, 12, 16, 19, 17, 14, 12, 14]],
+      bass: [0, 7, 0, 7], harmoni: 0.35 },
+    hangat: { akar: 220, tempo: 84, jenis: 'sine', rapat: 0.75,
+      akor: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]],
+      pola: [[12, 14, 16, 14, 12, 9, 12, 7],
+             [16, 14, 12, 14, 9, 12, 14, 12],
+             [12, 9, 12, 16, 14, 12, 9, 7]],
+      bass: [0, 0, 7, 7], arpeggio: 0.3 },
+    sedih:  { akar: 196, tempo: 66, jenis: 'sine', rapat: 0.55,
+      akor: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]],
+      pola: [[12, 10, 8, 10, 7, 8, 3, 7],
+             [15, 12, 10, 12, 8, 10, 7, 8],
+             [12, 12, 10, 8, 10, 7, 8, 3]],
+      bass: [0, 0, 0, 7], padPanjang: true },
+    tegang: { akar: 146.83, tempo: 96, jenis: 'triangle', rapat: 0.7,
+      akor: [[0, 3, 6], [0, 3, 6], [1, 4, 7], [0, 3, 6]],
+      pola: [[12, 12, 13, 12, 6, 6, 12, 13],
+             [18, 18, 13, 12, 18, 13, 12, 12],
+             [12, 13, 12, 13, 6, 13, 12, 6]],
+      bass: [0, 0, 0, 0], denyut: true },
+    tenang: { akar: 246.94, tempo: 60, jenis: 'sine', rapat: 0.6,
+      akor: [[0, 4, 7, 11], [5, 9, 12, 16], [9, 12, 16], [7, 11, 14]],
+      pola: [[16, 14, 12, 14, 11, 12, 7, 11],
+             [12, 16, 19, 16, 14, 12, 11, 12],
+             [11, 12, 14, 12, 16, 14, 12, 11]],
+      bass: [0, 7, 0, 7], arpeggio: 0.45 },
+    malam:  { akar: 220, tempo: 58, jenis: 'sine', rapat: 0.42,
+      akor: [[0, 3, 7, 10], [8, 12, 15], [5, 8, 12], [7, 10, 14]],
+      pola: [[19, 15, 12, 15, 10, 12, 7, 10],
+             [12, 15, 19, 15, 17, 15, 12, 10],
+             [15, 12, 10, 12, 15, 10, 7, 12]],
+      bass: [0, 0, 7, 0], padPanjang: true, lonceng: true },
+    lucu:   { akar: 293.66, tempo: 148, jenis: 'square', rapat: 0.92,
+      akor: [[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]],
+      pola: [[12, 19, 16, 19, 21, 19, 16, 14],
+             [24, 19, 21, 19, 16, 19, 14, 16],
+             [12, 16, 19, 16, 14, 17, 19, 16]],
+      bass: [0, 7, 5, 7], harmoni: 0.25 },
+  };
 
   function buatSuara(opsi) {
     opsi = opsi || {};
@@ -458,11 +516,39 @@
         if (id.unref) id.unref();
       } else lama.henti.forEach(h => h());
     }
+    // Dengung nada kontinu (kompresor, AC/kulkas, kipas): oscillator +
+    // gain + LFO amplitudo pelan. Kembalikan fungsi stop.
+    function lapisanNada(gainTujuan, o) {
+      if (!ctx) return () => {};
+      const osc = ctx.createOscillator();
+      osc.type = o.jenis || 'sine';
+      osc.frequency.value = o.freq;
+      const g = ctx.createGain();
+      g.gain.value = o.volume;
+      osc.connect(g); g.connect(gainTujuan);
+      let lfo = null;
+      if (o.lfoHz) {
+        lfo = ctx.createOscillator();
+        lfo.frequency.value = o.lfoHz;
+        const lg = ctx.createGain();
+        lg.gain.value = o.volume * (o.lfoDalam || 0.5);
+        lfo.connect(lg); lg.connect(g.gain);
+        lfo.start();
+      }
+      osc.start();
+      return () => { try { osc.stop(); } catch (e) {} if (lfo) try { lfo.stop(); } catch (e) {} };
+    }
     function ambience(lokasi, waktu, cuaca) {
-      hentikanAmbience(900);
-      if (!lokasi) return false;
+      lokasi = ALIAS_LOKASI[lokasi] || lokasi;
       waktu = waktu || 'siang';
       cuaca = cuaca || 'cerah';
+      // anti-tumpuk: lapisan yang sama persis tidak di-restart (fade ulang
+      // tiap adegan yang sama hanya membuat ambience berdenyut)
+      if (lokasi && ambienceAktif && ambienceAktif.lokasi === lokasi &&
+          ambienceAktif.waktu === waktu && ambienceAktif.cuaca === cuaca)
+        return true;
+      hentikanAmbience(1100);
+      if (!lokasi) return false;
       const malam = waktu === 'malam';
       const hujan = cuaca === 'hujan-ringan' || cuaca === 'hujan-deras' || cuaca === 'badai';
       const deras = cuaca === 'hujan-deras' || cuaca === 'badai';
@@ -472,7 +558,8 @@
       const g = ctx.createGain();
       g.gain.value = 0.0001;
       g.connect(bus.ambience);
-      g.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.6);
+      // crossfade halus: lapisan lama memudar 1,1 dtk, baru naik 1,8 dtk
+      g.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.8);
       lapisan.gain = g;
       const tambah = h => lapisan.henti.push(h);
       const berkala = (min, maks, fn) => lapisan.timer.push(timerAcak(min, maks, fn));
@@ -480,28 +567,33 @@
         if (bolehJadwal(jenis, 'ambience', 400, 0))
           sintesisKejadian(jenis, null, { volume: vol });
       };
+      // --- potongan latar yang dipakai beberapa lokasi ---
+      const burung = () => {
+        const dasar = 2400 + acak() * 1400;
+        for (let i = 0; i < 2 + Math.floor(acak() * 3); i++)
+          nada({ freq: dasar * (1 + acak() * 0.25),
+            freqAkhir: dasar * (0.8 + acak() * 0.4), durasi: 0.11,
+            volume: 0.045, tunda: i * 0.16, tujuan: g });
+      };
+      const kendaraanJauh = () =>
+        derau({ filter: 'bandpass', freq: 320, freqAkhir: 180, q: 0.8,
+          durasi: 3.2, volume: 0.07, tujuan: g, cokelat: 1, serang: 1.2 });
+      const jangkrik = () => {
+        for (let i = 0; i < 4; i++)
+          nada({ freq: 4300 + acak() * 500, durasi: 0.05, volume: 0.022,
+            tunda: i * 0.09, tujuan: g });
+      };
+      const udaraDesa = vol => tambah(lapisanDerau(g, { freq: 380,
+        volume: vol, cokelat: 1, lfoHz: 0.07, lfoDalam: 0.5 }));
 
       if (lokasi === 'kampung' || lokasi === 'jalan') {
-        tambah(lapisanDerau(g, { freq: 380, volume: 0.028, cokelat: 1,
-          lfoHz: 0.07, lfoDalam: 0.5 }));                    // udara / desa jauh
-        if (!malam && !hujan) berkala(1800, 5200, () => {    // burung
-          const dasar = 2400 + acak() * 1400;
-          for (let i = 0; i < 2 + Math.floor(acak() * 3); i++)
-            nada({ freq: dasar * (1 + acak() * 0.25),
-              freqAkhir: dasar * (0.8 + acak() * 0.4), durasi: 0.11,
-              volume: 0.045, tunda: i * 0.16, tujuan: g });
-        });
-        berkala(9000, 22000, () =>                           // kendaraan jauh lewat
-          derau({ filter: 'bandpass', freq: 320, freqAkhir: 180, q: 0.8,
-            durasi: 3.2, volume: 0.07, tujuan: g, cokelat: 1, serang: 1.2 }));
+        udaraDesa(0.028);
+        if (!malam && !hujan) berkala(1800, 5200, burung);
+        berkala(9000, 22000, kendaraanJauh);
       }
       if (lokasi === 'pos-ronda' || (malam && lokasi === 'kampung')) {
         tambah(lapisanDerau(g, { freq: 300, volume: 0.02, cokelat: 1 }));
-        berkala(500, 1100, () => {                           // jangkrik malam
-          for (let i = 0; i < 4; i++)
-            nada({ freq: 4300 + acak() * 500, durasi: 0.05, volume: 0.022,
-              tunda: i * 0.09, tujuan: g });
-        });
+        berkala(500, 1100, jangkrik);
       }
       if (lokasi === 'warung') {
         tambah(lapisanDerau(g, { freq: 520, volume: 0.035, cokelat: 1,
@@ -509,7 +601,7 @@
         berkala(3500, 9000, () => bunyiLatar('gelas-meja', 0.35)); // gelas samar
         berkala(7000, 16000, () => bunyiLatar('kursi-geser', 0.3));
       }
-      if (lokasi === 'dalam-rumah' || lokasi === 'rumah') {
+      if (lokasi === 'dalam-rumah') {
         tambah(lapisanDerau(g, { filter: 'bandpass', freq: 240, q: 1.1,
           volume: 0.05, cokelat: 1, lfoHz: 0.9, lfoDalam: 0.25 })); // kipas
         berkala(950, 1050, () =>                             // jam dinding
@@ -520,44 +612,117 @@
         berkala(14000, 30000, () =>                          // nada tenang sangat samar
           nada({ freq: 392, durasi: 2.4, volume: 0.016, tujuan: g, serang: 0.8 }));
       }
+      if (lokasi === 'bengkel') {
+        // dengung kompresor: nada dasar + harmonik, berdenyut pelan
+        tambah(lapisanNada(g, { freq: 55, jenis: 'triangle', volume: 0.05,
+          lfoHz: 0.35, lfoDalam: 0.45 }));
+        tambah(lapisanNada(g, { freq: 110, volume: 0.022, lfoHz: 0.35, lfoDalam: 0.4 }));
+        tambah(lapisanDerau(g, { freq: 420, volume: 0.03, cokelat: 1,
+          lfoHz: 0.2, lfoDalam: 0.4 }));                    // udara bengkel
+        berkala(4000, 11000, () => {                         // ketukan jauh (palu/kunci)
+          const n = 2 + Math.floor(acak() * 3);
+          for (let i = 0; i < n; i++) {
+            nada({ freq: goyang(950, 0.15), jenis: 'triangle', durasi: 0.09,
+              volume: 0.05, tunda: i * (0.28 + acak() * 0.2), tujuan: g });
+            nada({ freq: goyang(2100, 0.1), durasi: 0.05, volume: 0.02,
+              tunda: i * 0.3, tujuan: g });
+          }
+        });
+        berkala(9000, 20000, () =>                           // desis udara bertekanan
+          derau({ filter: 'highpass', freq: 3800, durasi: 0.7,
+            volume: 0.045, tujuan: g, serang: 0.08 }));
+        berkala(14000, 30000, () => bunyiLatar('jatuh', 0.25)); // alat jatuh samar
+      }
+      if (lokasi === 'minimarket') {
+        // dengung AC + kulkas minuman
+        tambah(lapisanNada(g, { freq: 100, volume: 0.028, lfoHz: 0.12, lfoDalam: 0.3 }));
+        tambah(lapisanNada(g, { freq: 200, volume: 0.01 }));
+        tambah(lapisanDerau(g, { freq: 700, volume: 0.02, cokelat: 1,
+          lfoHz: 0.1, lfoDalam: 0.35 }));                   // hembusan AC
+        berkala(8000, 20000, () => {                         // bel pintu dua nada
+          nada({ freq: 1568, durasi: 0.5, volume: 0.05, tujuan: g });
+          nada({ freq: 1175, durasi: 0.7, volume: 0.045, tunda: 0.22, tujuan: g });
+        });
+        berkala(6000, 15000, () =>                           // bunyi kasir "tit"
+          nada({ freq: 2093, jenis: 'square', durasi: 0.07, volume: 0.02, tujuan: g }));
+        berkala(5000, 12000, () => bunyiLatar('kardus', 0.18)); // rak/stok samar
+      }
+      if (lokasi === 'lapangan') {
+        udaraDesa(0.03);
+        tambah(lapisanDerau(g, { filter: 'bandpass', freq: 520, q: 0.6,
+          volume: 0.035, cokelat: 1, lfoHz: 0.09, lfoDalam: 0.7 })); // angin rumput
+        if (!malam && !hujan) berkala(2200, 6000, burung);
+        if (!malam) berkala(6000, 14000, () => {             // anak jauh: seruan samar
+          const dasar = 700 + acak() * 500;
+          for (let i = 0; i < 3 + Math.floor(acak() * 3); i++)
+            nada({ freq: dasar * (1 + acak() * 0.35),
+              freqAkhir: dasar * (0.85 + acak() * 0.3), jenis: 'triangle',
+              durasi: 0.16, volume: 0.02, tunda: i * (0.22 + acak() * 0.25),
+              tujuan: g, serang: 0.05 });
+        });
+        berkala(7000, 18000, () =>                           // bola memantul jauh
+          nada({ freq: goyang(150, 0.1), freqAkhir: 90, durasi: 0.12,
+            volume: 0.06, tujuan: g }));
+        if (malam) berkala(600, 1300, jangkrik);
+      }
+      if (lokasi === 'puskesmas') {
+        tambah(lapisanDerau(g, { freq: 340, volume: 0.012, cokelat: 1 })); // ruangan tenang
+        tambah(lapisanNada(g, { freq: 100, volume: 0.012, lfoHz: 0.08, lfoDalam: 0.25 })); // AC jauh
+        berkala(7000, 16000, () => {                         // langkah koridor menjauh
+          const n = 4 + Math.floor(acak() * 3);
+          for (let i = 0; i < n; i++)
+            derau({ filter: 'bandpass', freq: 1300, q: 1.2, durasi: 0.06,
+              volume: 0.05 * (1 - i / (n + 1)), tunda: i * 0.52, tujuan: g });
+        });
+        berkala(12000, 28000, () =>                          // bunyi alat jauh "tit"
+          nada({ freq: 1568, durasi: 0.18, volume: 0.014, tujuan: g, serang: 0.03 }));
+        berkala(10000, 24000, () => bunyiLatar('pintu-buka', 0.16)); // pintu samar
+      }
+      if (lokasi === 'balai-desa') {
+        udaraDesa(0.026);
+        tambah(lapisanDerau(g, { freq: 460, volume: 0.02, cokelat: 1,
+          lfoHz: 0.11, lfoDalam: 0.45 }));                   // aktivitas jauh
+        if (!malam && !hujan) berkala(2000, 5600, burung);
+        berkala(6000, 15000, () => bunyiLatar('kursi-geser', 0.2)); // bangku digeser
+        berkala(8000, 18000, () => {                         // ketukan kayu samar
+          for (let i = 0; i < 2; i++)
+            nada({ freq: goyang(420, 0.08), jenis: 'triangle', durasi: 0.1,
+              volume: 0.04, tunda: i * 0.34, tujuan: g });
+        });
+        berkala(11000, 24000, kendaraanJauh);
+        if (malam) berkala(550, 1200, jangkrik);
+      }
       // cuaca menimpa / menambah lapisan lokasi
+      const diDalam = ['dalam-rumah', 'warung', 'minimarket', 'puskesmas',
+        'bengkel', 'balai-desa', 'mushola'].includes(lokasi);
       if (hujan) {
         tambah(lapisanDerau(g, { filter: 'bandpass', freq: deras ? 2100 : 2600,
-          q: 0.35, volume: deras ? 0.3 : 0.13 }));           // hujan
+          q: 0.35, volume: (deras ? 0.3 : 0.13) * (diDalam ? 0.45 : 1) })); // hujan
         tambah(lapisanDerau(g, { filter: 'highpass', freq: 5600,
-          volume: deras ? 0.07 : 0.03 }));
+          volume: (deras ? 0.07 : 0.03) * (diDalam ? 0.4 : 1) }));
+        if (diDalam)                                         // hujan di atap
+          tambah(lapisanDerau(g, { filter: 'bandpass', freq: 1500, q: 0.5,
+            volume: deras ? 0.09 : 0.04, lfoHz: 0.16, lfoDalam: 0.35 }));
         berkala(deras ? 900 : 2600, deras ? 2400 : 6000,
           () => bunyiLatar('tetes', 0.6));                   // tetes dari atap
       }
-      if (cuaca === 'angin' || cuaca === 'badai')
+      if (cuaca === 'angin' || cuaca === 'badai') {
         tambah(lapisanDerau(g, { filter: 'bandpass', freq: 480, q: 0.7,
           volume: 0.12, cokelat: 1, lfoHz: 0.11, lfoDalam: 0.75 })); // angin
+        berkala(5000, 12000, () =>                           // hembusan lewat
+          derau({ filter: 'bandpass', freq: 380, freqAkhir: 900, q: 1.1,
+            durasi: 2.6, volume: 0.09, tujuan: g, cokelat: 1, serang: 0.9 }));
+        if (!diDalam) berkala(3500, 9000, () =>              // daun bergesek
+          derau({ filter: 'bandpass', freq: 3200, q: 0.5, durasi: 1.1,
+            volume: 0.035, tujuan: g, serang: 0.35 }));
+      }
       if (cuaca === 'badai')
         berkala(9000, 24000, () => bunyiLatar('guntur', 0.8)); // guntur sesekali
       return true;
     }
 
     // --- musik mood prosedural + fade + ducking ---
-    const PROGRESI = {  // akor (semitone dari akar) + tempo + timbre melodi
-      ceria:  { akar: 261.63, tempo: 132, jenis: 'triangle',
-        akor: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]],
-        melodi: [12, 16, 19, 16, 17, 16, 14, 12] },
-      hangat: { akar: 220, tempo: 84, jenis: 'sine',
-        akor: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]],
-        melodi: [12, 14, 16, 14, 12, 9, 12, 7] },
-      sedih:  { akar: 196, tempo: 66, jenis: 'sine',
-        akor: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]],
-        melodi: [12, 10, 8, 10, 7, 8, 3, 7] },
-      tegang: { akar: 146.83, tempo: 96, jenis: 'triangle',
-        akor: [[0, 3, 6], [0, 3, 6], [1, 4, 7], [0, 3, 6]],
-        melodi: [12, 12, 13, 12, 6, 6, 12, 13] },
-      tenang: { akar: 246.94, tempo: 60, jenis: 'sine',
-        akor: [[0, 4, 7, 11], [5, 9, 12, 16], [9, 12, 16], [7, 11, 14]],
-        melodi: [16, 14, 12, 14, 11, 12, 7, 11] },
-      lucu:   { akar: 293.66, tempo: 148, jenis: 'square',
-        akor: [[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]],
-        melodi: [12, 19, 16, 19, 21, 19, 16, 14] },
-    };
+    const PROGRESI = PROGRESI_MOOD;
     let musikAktif = null;      // {jenis, gain, timer, langkah}
     let duckManual = false, duckDialog = false;
     function terapkanDucking() {
@@ -602,17 +767,44 @@
         if (musikAktif !== keadaan) return;
         const i = keadaan.langkah++;
         const bar = Math.floor(i / 8) % def.akor.length;
+        const barTotal = Math.floor(i / 8);
+        // variasi pola berganti tiap 4 bar (satu putaran progresi)
+        keadaan.variasi = Math.floor(barTotal / def.akor.length) % def.pola.length;
+        const melodi = def.pola[keadaan.variasi];
         if (i % 8 === 0) {                                   // akor + bass tiap bar
           def.akor[bar].forEach(n =>
-            nada({ freq: semi(n), jenis: 'sine', durasi: ketukanMs * 8 / 1000,
-              volume: 0.055, tujuan: g, serang: 0.25 }));
-          nada({ freq: semi(def.akor[bar][0] - 12), jenis: 'triangle',
-            durasi: ketukanMs * 4 / 1000, volume: 0.09, tujuan: g, serang: 0.02 });
+            nada({ freq: semi(n), jenis: 'sine',
+              durasi: ketukanMs * (def.padPanjang ? 11 : 8) / 1000,
+              volume: def.padPanjang ? 0.045 : 0.055, tujuan: g, serang: 0.25 }));
+          nada({ freq: semi(def.akor[bar][0] - 12),
+            jenis: 'triangle', durasi: ketukanMs * 4 / 1000,
+            volume: 0.09, tujuan: g, serang: 0.02 });
         }
-        if (acak() < 0.82)                                   // melodi pentatonik-ish
-          nada({ freq: semi(def.melodi[i % def.melodi.length]),
-            jenis: def.jenis, durasi: ketukanMs / 1000 * 1.7,
-            volume: nama === 'lucu' ? 0.045 : 0.075, tujuan: g, serang: 0.015 });
+        if (i % 8 === 4 && def.bass[bar % def.bass.length])  // bass kedua (jalan)
+          nada({ freq: semi(def.akor[bar][0] - 12 + def.bass[bar % def.bass.length]),
+            jenis: 'triangle', durasi: ketukanMs * 3.5 / 1000,
+            volume: 0.07, tujuan: g, serang: 0.02 });
+        if (def.denyut && i % 2 === 0)                       // denyut tegang
+          nada({ freq: semi(def.akor[bar][0] - 12), jenis: 'sine',
+            durasi: ketukanMs / 1000 * 0.9, volume: 0.075, tujuan: g, serang: 0.008 });
+        if (def.arpeggio && i % 2 === 0 && acak() < def.arpeggio) {
+          const n = def.akor[bar][(i / 2) % def.akor[bar].length] + 12;
+          nada({ freq: semi(n), jenis: 'sine', durasi: ketukanMs / 1000 * 2.2,
+            volume: 0.032, tujuan: g, serang: 0.02 });
+        }
+        if (acak() < def.rapat) {                            // melodi pola variasi
+          const n = melodi[i % melodi.length];
+          nada({ freq: semi(n), jenis: def.jenis,
+            durasi: ketukanMs / 1000 * (def.lonceng ? 3.2 : 1.7),
+            volume: nama === 'lucu' ? 0.045 : def.lonceng ? 0.055 : 0.075,
+            tujuan: g, serang: def.lonceng ? 0.004 : 0.015 });
+          if (def.harmoni && acak() < def.harmoni)           // harmoni kelima samar
+            nada({ freq: semi(n + 7), jenis: 'sine',
+              durasi: ketukanMs / 1000 * 1.4, volume: 0.028, tujuan: g, serang: 0.02 });
+          if (def.lonceng)                                   // kilau lonceng malam
+            nada({ freq: semi(n + 12), jenis: 'sine',
+              durasi: ketukanMs / 1000 * 2.4, volume: 0.016, tujuan: g, serang: 0.003 });
+        }
       };
       mainkanLangkah();
       keadaan.timer = setInterval(mainkanLangkah, ketukanMs);
@@ -748,6 +940,7 @@
         ambience: ambienceAktif ? { lokasi: ambienceAktif.lokasi,
           waktu: ambienceAktif.waktu, cuaca: ambienceAktif.cuaca } : null,
         musik: musikAktif ? musikAktif.jenis : null,
+        musikVariasi: musikAktif ? (musikAktif.variasi || 0) : null,
         ducking: duckManual || duckDialog,
         dialogBerbunyi: !!dialogSumber,
       };
@@ -765,7 +958,9 @@
       berhentiSemua, status, lanjutkan };
   }
 
-  const Suara = { buatSuara, PERMUKAAN, KEJADIAN, MOOD, COOLDOWN };
+  const Suara = { buatSuara, PERMUKAAN, KEJADIAN, MOOD, LOKASI, COOLDOWN,
+    POLA_MUSIK: Object.fromEntries(Object.entries(PROGRESI_MOOD).map(
+      ([k, v]) => [k, { tempo: v.tempo, variasi: v.pola.length }])) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Suara;
   global.Suara = Suara;
 })(typeof window !== 'undefined' ? window : globalThis);

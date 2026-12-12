@@ -62,7 +62,12 @@ const debuGeo = new THREE.BufferGeometry();
 const debu = new THREE.Points(debuGeo, new THREE.PointsMaterial({
   color: 0xfff3d8, size: 0.045, transparent: true, opacity: 0.12, depthWrite: false }));
 scene.add(debu);
-function cine(id, bawaan) { const el = $(id); return el ? +el.value : bawaan; }
+const cacheElCine = new Map();
+function cine(id, bawaan) {
+  let el = cacheElCine.get(id);
+  if (el === undefined) { el = $(id); cacheElCine.set(id, el); }
+  return el ? +el.value : bawaan;
+}
 // Volumetric light shaft: bidang miring aditif bergradasi (cahaya masuk
 // dari celah/jendela) + debu yang lebih terang di dalamnya. Sederhana
 // dan ringan, bukan raymarching — cukup untuk atmosfer T480.
@@ -716,7 +721,8 @@ function aturKamera(t) {
   fokusInfo = { titik: fokusA.clone().lerp(fokusB, rack),
     jarak: pos.distanceTo(fokusA), jarakB: pos.distanceTo(fokusB), rack };
 }
-let kanvasPrev = null, polaGrain = null;
+let kanvasPrev = null, polaGrain = null, polaGrainIsi = null;
+let renderRingan = false; // preset render Cepat: lewati grain + motion blur
 // Post-processing WebGL: DOF berdasarkan kedalaman sungguhan (depth
 // texture), fokus ke focus target, foreground & background blur,
 // subjek tajam. Sekalian color grading warm highlights / cool shadows
@@ -782,7 +788,7 @@ const MOOD_GRADE = { // hangat, dingin
   pagi: [1.0, 0.3], malam: [0.65, 0.75] };
 function kompositCinematic(t, cineTotal) {
   const W = layar.width, H = layar.height;
-  const blurGerak = cine('cineBlur', 0.12) * cineTotal;
+  const blurGerak = renderRingan ? 0 : cine('cineBlur', 0.12) * cineTotal;
   ctx2d.save();
   ctx2d.globalCompositeOperation = 'source-over';
   ctx2d.globalAlpha = 1; ctx2d.filter = 'none';
@@ -793,12 +799,16 @@ function kompositCinematic(t, cineTotal) {
     ctx2d.drawImage(kanvasPrev, 0, 0);
     ctx2d.globalAlpha = 1;
   }
-  if (!kanvasPrev) kanvasPrev = document.createElement('canvas');
-  if (kanvasPrev.width !== W || kanvasPrev.height !== H) { kanvasPrev.width = W; kanvasPrev.height = H; }
-  kanvasPrev.getContext('2d').drawImage(layar, 0, 0);
+  // salinan frame sebelumnya hanya bila motion blur benar-benar dipakai
+  // (sebelumnya disalin penuh tiap frame walau blur mati)
+  if (blurGerak > 0.03 && !renderRingan) {
+    if (!kanvasPrev) kanvasPrev = document.createElement('canvas');
+    if (kanvasPrev.width !== W || kanvasPrev.height !== H) { kanvasPrev.width = W; kanvasPrev.height = H; }
+    kanvasPrev.getContext('2d').drawImage(layar, 0, 0);
+  }
   // grading + vignette di shader post (lihat siapkanPost)
   // film grain halus (deterministik mengikuti t agar render stabil)
-  const grain = cine('cineGrain', 0.18) * cineTotal;
+  const grain = renderRingan ? 0 : cine('cineGrain', 0.18) * cineTotal;
   if (grain > 0.03) {
     if (!polaGrain) {
       polaGrain = document.createElement('canvas'); polaGrain.width = polaGrain.height = 140;
@@ -814,8 +824,13 @@ function kompositCinematic(t, cineTotal) {
     const ox = (bingkai * 47) % 140, oy = (bingkai * 83) % 140;
     ctx2d.globalAlpha = grain * 0.13;
     ctx2d.globalCompositeOperation = 'overlay';
-    for (let x = -ox; x < W; x += 140)
-      for (let y = -oy; y < H; y += 140) ctx2d.drawImage(polaGrain, x, y);
+    // satu fill pola berulang, bukan puluhan drawImage ubin (hasil sama)
+    if (!polaGrainIsi) polaGrainIsi = ctx2d.createPattern(polaGrain, 'repeat');
+    ctx2d.save();
+    ctx2d.translate(-ox, -oy);
+    ctx2d.fillStyle = polaGrainIsi;
+    ctx2d.fillRect(ox, oy, W, H);
+    ctx2d.restore();
     ctx2d.globalAlpha = 1; ctx2d.globalCompositeOperation = 'source-over';
   }
   ctx2d.restore();
@@ -1038,7 +1053,7 @@ function gambarFrame(t, dtAnim) {
     if (ds) { ds.position.y = Math.sin(t * 0.13) * 0.3; ds.position.x = Math.sin(t * 0.09 + 1) * 0.4 * (0.4 + angin); }
   }
   gambarVizFisik(keadaanSemua, penghalang);
-  const elStatusFisik = $('statusFisik');
+  const elStatusFisik = renderAktif ? null : $('statusFisik');
   if (elStatusFisik) {
     const baris = [...keadaanSemua.entries()].map(([id, st]) =>
       id + ': ' + (st.statusJalur || '-') +
@@ -1080,8 +1095,10 @@ function gambarFrame(t, dtAnim) {
   kompositCinematic(t, cineTotal);
   // komposit + teks
   if ($('subtitleOn').checked) gambarTeks(a, i, t);
-  $('seek').value = totalDurasi ? Math.round(t / totalDurasi * 1000) : 0;
-  $('waktu').textContent = fmt(t) + ' / ' + fmt(totalDurasi);
+  if (!renderAktif) {
+    $('seek').value = totalDurasi ? Math.round(t / totalDurasi * 1000) : 0;
+    $('waktu').textContent = fmt(t) + ' / ' + fmt(totalDurasi);
+  }
 }
 function gambarTeks(a, idx, t) {
   const W = layar.width, H = layar.height, skala = +$('ukuranTeks').value;
@@ -1154,7 +1171,13 @@ function pastikanSuara() {
   }
 }
 const PERMUKAAN_PANGGUNG = { 'jalan-kampung':'aspal', 'pos-ronda':'kayu',
-  'warung-kopi':'keramik', 'dalam-rumah':'keramik', 'mushola':'beton' };
+  'warung-kopi':'keramik', 'dalam-rumah':'keramik', 'mushola':'beton',
+  'bengkel':'beton', 'minimarket':'keramik', 'lapangan':'rumput',
+  'puskesmas':'keramik', 'balai-desa':'beton' };
+const LOKASI_AMBIENCE_PANGGUNG = { 'jalan-kampung':'kampung',
+  'warung-kopi':'warung', 'pos-ronda':'pos-ronda', 'dalam-rumah':'dalam-rumah',
+  'mushola':'mushola', 'bengkel':'bengkel', 'minimarket':'minimarket',
+  'lapangan':'lapangan', 'puskesmas':'puskesmas', 'balai-desa':'balai-desa' };
 function suaraFrame(t, i, a, dialogAktif, keadaanSemua) {
   if (!main) return;
   try { suaraFrameDalam(t, i, a, dialogAktif, keadaanSemua); }
@@ -1169,13 +1192,14 @@ function suaraFrameDalam(t, i, a, dialogAktif, keadaanSemua) {
   const suasana = suasanaAdegan(i);
   if (i !== adeganSuaraTerakhir) {
     adeganSuaraTerakhir = i;
-    const lokasi = { 'jalan-kampung':'kampung', 'warung-kopi':'warung' }[suasana.panggung] || suasana.panggung;
+    const lokasi = LOKASI_AMBIENCE_PANGGUNG[suasana.panggung] || suasana.panggung;
     S.ambience(lokasi, suasana.waktu,
-      suasana.cuaca === 'hujan' ? 'hujan-deras' : 'cerah');
+      suasana.cuaca === 'hujan' ? 'hujan-deras'
+        : suasana.cuaca === 'salju' ? 'angin' : suasana.cuaca || 'cerah');
     // musik mood mengikuti adegan; panel tanpa = hening, ruang hening dihormati
     const jenisMusik = $('musik').value === 'tanpa' ? 'hening'
       : ((suasana.musik && suasana.musik.jenis) || $('musik').value);
-    S.musik(jenisMusik === 'malam' ? 'tenang' : jenisMusik,
+    S.musik(jenisMusik,
       (suasana.musik && suasana.musik.volume) ?? +$('volMusik').value);
   }
   S.ducking(!!dialogAktif);
@@ -1208,6 +1232,9 @@ function polaMusik(jenis) {
     tenang: { tempo: 84, nada: [392, 440, 494, 587, 494, 440], bass: [98, 147, 131, 147] },
     malam: { tempo: 72, nada: [330, 392, 440, 392, 330, 294], bass: [82, 110, 98, 110] },
     sedih: { tempo: 54, nada: [440, 523, 659, 587, 523, 494, 440, 392], bass: [110, 87, 98, 82], pad: true },
+    tegang: { tempo: 96, nada: [220, 220, 233, 220, 311, 311, 220, 233], bass: [73, 73, 78, 73], denyut: true },
+    hangat: { tempo: 84, nada: [440, 494, 523, 494, 440, 370, 440, 330], bass: [110, 147, 131, 147], pad: true },
+    lucu: { tempo: 148, nada: [587, 880, 740, 880, 988, 880, 740, 659], bass: [147, 196, 175, 196] },
   }[jenis];
 }
 function jadwalMusik(ctx, tujuan, jenis, volume, durasi, offset) {
@@ -1217,7 +1244,12 @@ function jadwalMusik(ctx, tujuan, jenis, volume, durasi, offset) {
   const langkah = 60 / p.tempo / 2;
   for (let t = 0, i = 0; t < durasi; t += langkah, i++) {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = jenis === 'sedih' ? 'sine' : 'triangle'; o.frequency.value = p.nada[i % p.nada.length];
+    o.type = jenis === 'sedih' || jenis === 'malam' ? 'sine' : 'triangle';
+    // variasi: bar ke-5..8 pola melodi dibalik urutannya, tidak monoton
+    const variasi = Math.floor(i / (p.nada.length * 4)) % 2;
+    o.frequency.value = variasi
+      ? p.nada[p.nada.length - 1 - (i % p.nada.length)]
+      : p.nada[i % p.nada.length];
     g.gain.setValueAtTime(0.9, ctx.currentTime + offset + t);
     g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + t + langkah * (jenis === 'sedih' ? 1.9 : 0.95));
     o.connect(g); g.connect(gain); o.start(ctx.currentTime + offset + t); o.stop(ctx.currentTime + offset + t + langkah * 2);
@@ -1232,6 +1264,13 @@ function jadwalMusik(ctx, tujuan, jenis, volume, durasi, offset) {
         po.connect(pg); pg.connect(gain);
         po.start(ctx.currentTime + offset + t); po.stop(ctx.currentTime + offset + t + langkah * 8);
       }
+    }
+    if (p.denyut && i % 2 === 0) { // denyut bass tegang
+      const b = ctx.createOscillator(), bg = ctx.createGain();
+      b.type = 'sine'; b.frequency.value = p.bass[(i / 8 | 0) % p.bass.length];
+      bg.gain.setValueAtTime(0.55, ctx.currentTime + offset + t);
+      bg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + t + langkah * 0.9);
+      b.connect(bg); bg.connect(gain); b.start(ctx.currentTime + offset + t); b.stop(ctx.currentTime + offset + t + langkah);
     }
     if (i % 4 === 0) {
       const b = ctx.createOscillator(), bg = ctx.createGain();
@@ -2154,7 +2193,30 @@ function resetPengaturanSemua() {
   }
 }
 let pengaturanSiap = false;
+function bangunPresetRender() {
+  if ($('presetRender') || !$('modeRender')) return;
+  const baris = document.createElement('div');
+  baris.className = 'baris';
+  const label = document.createElement('label');
+  label.textContent = 'Preset render';
+  const sel = document.createElement('select');
+  sel.id = 'presetRender';
+  for (const [v, teks] of [['cepat', 'Cepat (JPEG 0,85, bayangan 2 frame, tanpa grain)'],
+      ['seimbang', 'Seimbang (bawaan, sama seperti sebelumnya)'],
+      ['tajam', 'Tajam (JPEG 0,96, paling lambat)']]) {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = teks; sel.appendChild(o);
+  }
+  sel.value = presetRender();
+  sel.onchange = () => {
+    if (pengaturan) pengaturan.atur('presetRender', sel.value);
+    status('Preset render: ' + sel.options[sel.selectedIndex].textContent);
+  };
+  baris.append(label, sel);
+  $('modeRender').closest('.baris').after(baris);
+}
 function initPengaturan() {
+  bangunPresetRender();
   if (!pengaturan || pengaturanSiap) return;
   pengaturanSiap = true;
   bangunPengaturanSimple();
@@ -2230,7 +2292,7 @@ async function render() {
     if ($('modeRender').value === 'kualitas') await renderKualitas();
     else await renderCepat();
   } catch (e) {
-    status('Render gagal: ' + e.message + ' — coba Mode Cepat, atau pasang ffmpeg (lihat README).');
+    status('Render gagal: ' + e.message + ' — coba Mode Cepat.');
   } finally {
     renderAktif = false; $('btnRender').disabled = false; $('btnBatal').disabled = true;
     progres(null); gambarFrame(tSekarang);
@@ -2239,21 +2301,79 @@ async function render() {
 $('btnRender').onclick = render;
 $('btnBatal').onclick = () => { batalRender = true; };
 
+// Preset render Kualitas. 'seimbang' = persis perilaku lama (JPEG 0,92,
+// bayangan tiap frame, grain+motion blur sesuai panel). 'cepat' menukar
+// sedikit ketajaman demi kecepatan secara eksplisit; 'tajam' JPEG 0,96.
+const PRESET_RENDER = {
+  cepat: { jpeg: 0.85, bayanganTiap: 2, ringan: true },
+  seimbang: { jpeg: 0.92, bayanganTiap: 1, ringan: false },
+  tajam: { jpeg: 0.96, bayanganTiap: 1, ringan: false },
+};
+function presetRender() {
+  const v = (pengaturan && pengaturan.nilai('presetRender')) ||
+    ($('presetRender') && $('presetRender').value) || 'seimbang';
+  return PRESET_RENDER[v] ? v : 'seimbang';
+}
+// Encode satu frame ke base64 JPEG tanpa memblokir thread utama:
+// toBlob mengambil snapshot canvas saat dipanggil lalu meng-encode async,
+// FileReader mengubah blob jadi data-URL (base64 native) juga async.
+// Jalur Tauri simpan_frame tetap menerima string base64 yang sama persis.
+function encodeFrameJpeg(kualitas) {
+  return new Promise((resolve, reject) => {
+    const cadangan = () => {
+      try { resolve(layar.toDataURL('image/jpeg', kualitas).split(',')[1]); }
+      catch (e) { reject(e); }
+    };
+    if (!layar.toBlob) return cadangan();
+    layar.toBlob(blob => {
+      if (!blob) return cadangan();
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(',')[1]);
+      fr.onerror = () => reject(fr.error || new Error('gagal membaca frame'));
+      fr.readAsDataURL(blob);
+    }, 'image/jpeg', kualitas);
+  });
+}
 async function renderKualitas() {
   if (!tauri) throw new Error('Mode Kualitas hanya di aplikasi desktop. Di browser pakai Mode Cepat.');
   const fps = +$('fps').value, totalFrame = Math.ceil(totalDurasi * fps);
+  const preset = PRESET_RENDER[presetRender()];
   const folder = await tauri('siapkan_folder_render', { folder: $('folderHasil').value || null, judul: naskah.judul });
   const t0 = performance.now();
-  for (let f = 0; f < totalFrame; f++) {
-    if (batalRender) throw new Error('Dibatalkan user');
-    gambarFrame(f / fps, 1 / fps);
-    const data = layar.toDataURL('image/jpeg', 0.92).split(',')[1];
-    await tauri('simpan_frame', { folder, indeks: f, data });
-    if (f % 5 === 0) {
-      const p = f / totalFrame, sisa = (performance.now() - t0) / Math.max(1, f) * (totalFrame - f) / 1000;
-      progres(p, `Render frame ${f}/${totalFrame} • sisa ±${Math.ceil(sisa)} detik`);
-      await new Promise(r => setTimeout(r, 0));
+  // Pipeline terbatas: encode + kirim frame f berjalan di latar selagi
+  // frame f+1 digambar (maks 3 frame dalam penerbangan = backpressure,
+  // memori tetap kecil). Dulu: gambar -> toDataURL sinkron -> tunggu
+  // invoke selesai, semua serial di thread utama.
+  const MAKS_TERBANG = 3;
+  const antre = [];
+  let gagal = null;
+  const shadowAutoLama = renderer.shadowMap.autoUpdate;
+  if (preset.bayanganTiap > 1) renderer.shadowMap.autoUpdate = false;
+  renderRingan = preset.ringan;
+  try {
+    for (let f = 0; f < totalFrame; f++) {
+      if (batalRender) throw new Error('Dibatalkan user');
+      if (gagal) throw gagal;
+      if (preset.bayanganTiap > 1 && f % preset.bayanganTiap === 0)
+        renderer.shadowMap.needsUpdate = true;
+      gambarFrame(f / fps, 1 / fps);
+      const indeks = f;
+      antre.push(encodeFrameJpeg(preset.jpeg)
+        .then(data => tauri('simpan_frame', { folder, indeks, data }))
+        .catch(e => { if (!gagal) gagal = e; }));
+      if (antre.length >= MAKS_TERBANG) await antre.shift();
+      if (f % 5 === 0) {
+        const p = f / totalFrame, sisa = (performance.now() - t0) / Math.max(1, f) * (totalFrame - f) / 1000;
+        progres(p, `Render frame ${f}/${totalFrame} • sisa ±${Math.ceil(sisa)} detik`);
+        await new Promise(r => setTimeout(r, 0));
+      }
     }
+    await Promise.all(antre);
+    if (gagal) throw gagal;
+  } finally {
+    renderRingan = false;
+    renderer.shadowMap.autoUpdate = shadowAutoLama;
+    renderer.shadowMap.needsUpdate = true;
   }
   // audio campuran sebagai WAV: musik + dialog ElevenLabs + ambience + SFX
   progres(0.97, 'Membuat audio campuran (musik, dialog, ambience, SFX)…');
@@ -2311,10 +2431,13 @@ async function buatWavCampuran() {
       const src = off.createBufferSource();
       src.buffer = bufNoise; src.loop = true;
       const f = off.createBiquadFilter(); f.type = 'lowpass';
-      f.frequency.value = suasana.cuaca === 'hujan' ? 2400
-        : suasana.panggung === 'dalam-rumah' ? 320 : 480;
+      const bedLokasi = { 'dalam-rumah': [320, 0.024], 'warung-kopi': [520, 0.032],
+        'bengkel': [420, 0.04], 'minimarket': [700, 0.026], 'lapangan': [520, 0.034],
+        'puskesmas': [340, 0.014], 'balai-desa': [460, 0.028], 'mushola': [260, 0.016],
+        'pos-ronda': [300, 0.022] }[suasana.panggung] || [480, 0.028];
+      f.frequency.value = suasana.cuaca === 'hujan' ? 2400 : bedLokasi[0];
       const g = off.createGain();
-      const dasar = (suasana.cuaca === 'hujan' ? 0.075 : 0.028) * volAmb;
+      const dasar = (suasana.cuaca === 'hujan' ? 0.075 : bedLokasi[1]) * volAmb;
       const mulai = adeganMulai[i], akhir = mulai + naskah.adegan[i].durasi;
       g.gain.setValueAtTime(0.0001, mulai);
       g.gain.linearRampToValueAtTime(dasar, Math.min(akhir, mulai + 0.8));
@@ -2579,6 +2702,7 @@ window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator
   get tSekarang() { return tSekarang; }, get main() { return main; }, putar, pause,
   setWaktu(t) { tSekarang = t; gambarFrame(t); },
   elAudio, elBarisDialog, elGenerateDialog, buatWavCampuran,
+  renderKualitas, presetRender, PRESET_RENDER, encodeFrameJpeg,
   get elDaftarSuara() { return elDaftarSuara; } };
 
 // ---------- mulai ----------

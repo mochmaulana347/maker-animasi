@@ -1,6 +1,7 @@
 /*
  * Panggung latar untuk naskah animasi: jalan kampung + gang, pos ronda,
- * warung kopi, dalam rumah lokal, mushola kecil.
+ * warung kopi, dalam rumah lokal, mushola kecil, bengkel tambal ban,
+ * minimarket, lapangan desa, puskesmas, balai desa.
  * Gaya Kota Nyata (semi-natural), karakter blok skin lokal Indonesia,
  * varian waktu siang/sore/malam, titik kamera sinematik per panggung.
  *
@@ -417,6 +418,110 @@
     const n = Math.max(2, Math.round(panjang / .55));
     for (let i = 0; i <= n; i++) B(g, .07, .98, .07, -panjang / 2 + i * panjang / n, .49, 0, m);
     return g;
+  }
+
+  // Papan teks: bidang teks canvas + papan belakang.
+  function papan(grup, w, h, x, y, z, baris, o) {
+    o = o || {};
+    const rotY = o.rotY || 0;
+    if (o.belakang !== false)
+      B(grup, w + .14, h + .14, .08, x - Math.sin(rotY) * .06, y, z - Math.cos(rotY) * .06,
+        MAT(o.warnaBelakang || 0x5d4a33, .9), { rotY });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ roughness: .9, map: teksturTeks(baris, o.tekstur || {}) }));
+    p.position.set(x, y, z);
+    if (rotY) p.rotation.y = rotY;
+    grup.add(p);
+    return p;
+  }
+  // Bangku panjang bersandaran; menghadap +z lokal (sandaran di -z).
+  function bangkuPanjang(grup, x, z, rotY, panjang, warna, y) {
+    const g = new THREE.Group();
+    g.position.set(x, y || 0, z); g.rotation.y = rotY || 0;
+    grup.add(g);
+    const m = MAT(warna || 0x8a6544, .9);
+    B(g, panjang, .14, .82, 0, .92, 0, m);
+    B(g, panjang, .72, .11, 0, 1.42, -.4, m);
+    for (const sx of [-1, 0, 1]) B(g, .15, .88, .7, sx * (panjang / 2 - .35), .45, 0, MAT(0x6f5136, .9));
+    return g;
+  }
+  // Kursi plastik hajatan; menghadap +z lokal.
+  function kursiPlastik(grup, x, z, rotY, warna, y) {
+    const g = new THREE.Group();
+    g.position.set(x, y || 0, z); g.rotation.y = rotY || 0;
+    grup.add(g);
+    const m = MAT(warna || 0x3a7db8, .65);
+    B(g, .78, .09, .74, 0, .78, 0, m);
+    const sandaran = B(g, .78, .95, .09, 0, 1.32, -.38, m);
+    sandaran.rotation.x = -.1;
+    for (const [sx, sz] of [[-.32, -.3], [.32, -.3], [-.32, .3], [.32, .3]])
+      B(g, .09, .78, .09, sx, .39, sz, m);
+    return g;
+  }
+  // Tiang bendera merah-putih berkibar pelan.
+  function tiangBendera(ctx, x, z, tinggi) {
+    const g = ctx.grup;
+    tinggi = tinggi || 8;
+    CYL(g, .55, .7, .5, x, .25, z, matBeton(), { segmen: 14 });
+    CYL(g, .055, .075, tinggi, x, tinggi / 2 + .4, z, MAT(0xb9bec4, .4), { segmen: 10 });
+    BOLA(g, .13, x, tinggi + .52, z, MAT(0xc9a227, .4), { segmen: 12 });
+    const bendera = new THREE.Group();
+    bendera.position.set(x, tinggi + .32, z);
+    g.add(bendera);
+    B(bendera, 1.85, .44, .035, .96, -.24, 0, MAT(0xc22e2e, .95), { bayang: false });
+    B(bendera, 1.85, .44, .035, .96, -.68, 0, MAT(0xf5f2e8, .95), { bayang: false });
+    ctx.animasi.push((dt, t) => {
+      bendera.rotation.y = Math.sin(t * 1.25 + x) * .22;
+      bendera.rotation.z = Math.sin(t * 2.1 + z) * .045;
+    });
+    return bendera;
+  }
+  // Tumpukan ban bekas.
+  function tumpukBan(grup, x, z, jumlah) {
+    const hitam = MAT(0x22242a, .95);
+    for (let i = 0; i < (jumlah || 3); i++) {
+      const ban = new THREE.Mesh(new THREE.TorusGeometry(.4, .18, 10, 22), hitam);
+      ban.rotation.x = Math.PI / 2;
+      ban.position.set(x + (i % 2 ? .05 : -.04), .19 + i * .35, z);
+      ban.castShadow = true; ban.receiveShadow = true;
+      grup.add(ban);
+    }
+    CYL(grup, .3, .3, .07, x, .19 + (jumlah || 3) * .35 - .12, z, MAT(0x9aa0a6, .45), { segmen: 16 });
+  }
+  // Rak gondola minimarket: rangka + 3 tingkat produk warna-warni dua sisi.
+  // Memanjang sumbu x lokal; rotY untuk orientasi lorong.
+  function rakGondola(grup, x, z, rotY, panjang) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z); g.rotation.y = rotY || 0;
+    grup.add(g);
+    const rangka = MAT(0xd8dcd8, .55);
+    B(g, panjang, 2.05, .16, 0, 1.18, 0, rangka);
+    B(g, panjang + .1, .14, 1.0, 0, .12, 0, MAT(0x2456a6, .7));
+    const warnaProduk = [0xc94f3c, 0xe8a13c, 0x3a7db8, 0x4a9a5c, 0xe8d95a, 0x9a5ab8, 0xf0e6d2, 0x3aa8a0];
+    for (let tingkat = 0; tingkat < 3; tingkat++) {
+      const y = .62 + tingkat * .58;
+      B(g, panjang, .06, .98, 0, y - .24, 0, rangka, { bayang: false });
+      const n = Math.floor(panjang / .42);
+      for (let i = 0; i < n; i++) {
+        for (const sisi of [-1, 1]) {
+          const px = -panjang / 2 + .28 + i * .42;
+          const h = .34 + ((i + tingkat) % 3) * .07;
+          B(g, .32, h, .3, px, y + h / 2 - .22, sisi * .3,
+            MAT(warnaProduk[(i * 2 + tingkat * 3 + (sisi > 0 ? 1 : 0)) % warnaProduk.length], .85),
+            { bayang: false });
+        }
+      }
+    }
+    B(g, panjang, .1, 1.0, 0, 2.28, 0, MAT(0x2456a6, .7));
+    return g;
+  }
+  // Palang hijau kesehatan di papan putih; menghadap +z lokal.
+  function palangHijau(grup, x, y, z, skala) {
+    skala = skala || 1;
+    B(grup, 1.15 * skala, 1.15 * skala, .09, x, y, z, MAT(0xf5f7f2, .8));
+    const hijau = MAT(0x1f9a4d, .7);
+    B(grup, .34 * skala, .92 * skala, .06, x, y, z + .07, hijau, { bayang: false });
+    B(grup, .92 * skala, .34 * skala, .06, x, y, z + .07, hijau, { bayang: false });
   }
 
   // Rumah kampung lokal: dinding noise, atap genteng, teras, pagar, pot.
@@ -1158,6 +1263,620 @@
     };
   }
 
+  // ---------- 6. Bengkel / tambal ban ----------
+  function bangunBengkel(ctx) {
+    tanahDasar(ctx, 150);
+    jalanAspal(ctx, 6.4, 76, 0, 10.5, Math.PI / 2);
+    rumahKampung(ctx, -14.5, -12, .55, { dinding: '#e8d9b8', atap: '#a8542f', aksen: 0x7a4a32 });
+    rumahKampung(ctx, 14.5, -12.5, -.5, { dinding: '#d8e2ea', atap: '#7d4630', aksen: 0x4a5f74, parabola: true });
+    pohon(ctx.grup, -9.8, -2, 1.2);
+    pohon(ctx.grup, 10, 1, 1.0, 'palem');
+
+    const g = new THREE.Group(); ctx.grup.add(g);
+    const baja = MAT(0x3c4652, .55);
+    // lantai beton bengkel (bercak oli) + dinding belakang & samping separuh
+    B(g, 13, .24, 9, 0, .12, -.5, matBeton(), { bayang: false });
+    for (const [x, z, r] of [[-2.2, 1.9, .85], [3.1, .4, .65], [.4, -2.6, .55]]) {
+      const oli = CYL(g, r, r, .03, x, .26, z, MAT(0x24262a, .35), { segmen: 18, bayang: false });
+      oli.scale.z = .72;
+    }
+    B(g, 13, 4.4, .3, 0, 2.2, -4.85, matDinding('#d9cdb2'));
+    B(g, 13.06, 1.0, .34, 0, .75, -4.85, matDinding('#8a9a8a'));
+    for (const sisi of [-1, 1]) B(g, .3, 4.4, 4.6, sisi * 6.35, 2.2, -2.7, matDinding('#d9cdb2'));
+    for (const x of [-4.2, 4.2]) { // ventilasi/jendela tinggi dinding belakang
+      B(g, 1.7, 1.0, .1, x, 3.55, -4.66, MAT(0xf2ead8, .85));
+      jendelaKaca(ctx, g, 1.5, .82, x, 3.55, -4.6);
+    }
+    // tiang baja depan terbuka + balok + atap seng miring
+    for (const x of [-6.1, -2.05, 2.05, 6.1])
+      B(g, .24, 4.6, .24, x, 2.3, 3.7, baja);
+    B(g, 13, .34, .28, 0, 4.62, 3.7, baja);
+    const atap = B(g, 13.9, .12, 10.3, 0, 5.08, -.4, matSeng());
+    atap.rotation.x = .1;
+    for (const x of [-5.4, -2.7, 0, 2.7, 5.4]) {
+      const rangka = B(g, .13, .13, 9.6, x, 4.86, -.4, baja, { bayang: false });
+      rangka.rotation.x = .1;
+    }
+    // papan nama utama di atas atap depan
+    for (const x of [-3.4, 3.4]) B(g, .14, 1.1, .14, x, 4.95, 4.35, baja);
+    papan(g, 8.8, 1.4, 0, 5.85, 4.42, [
+      { teks: 'TAMBAL BAN', ukuran: 118 },
+      { teks: 'BENGKEL MOTOR • SERVIS • GANTI OLI • TUBELESS', ukuran: 44, tebal: false },
+    ], { tekstur: { latar: '#f7f2df', warna: '#a83226', bingkai: '#2e4a6b', lebar: 1024, tinggi: 168 },
+      warnaBelakang: 0x2e4a6b });
+    papan(g, 1.9, 1.35, -5.15, 2.25, 3.86, [
+      { teks: 'SERVIS 35RB', ukuran: 52 }, { teks: 'TAMBAL 15RB', ukuran: 52 },
+      { teks: 'GANTI OLI', ukuran: 52 },
+    ], { tekstur: { latar: '#fdfaf0', warna: '#33302a', bingkai: '#a83226', lebar: 380, tinggi: 270 } });
+    // motor sedang diservis di tengah-kiri + dongkrak, toolbox, roda lepas
+    motor(g, -2.3, .6, .5, 0x8c2f2f);
+    B(g, .55, .42, .55, -2.45, .45, .35, MAT(0xc94f3c, .6));
+    B(g, .85, .42, .45, -1.15, .45, 1.55, MAT(0xc22e2e, .55));
+    B(g, .7, .1, .34, -1.15, .71, 1.55, MAT(0x8c1f1f, .55));
+    const rodaLepas = new THREE.Mesh(new THREE.TorusGeometry(.36, .13, 10, 22), MAT(0x22242a, .95));
+    rodaLepas.position.set(-3.65, .55, 1.7); rodaLepas.rotation.y = .5;
+    rodaLepas.castShadow = true; g.add(rodaLepas);
+    CYL(g, .3, .34, .5, -.5, .49, .1, MAT(0x2a2c30, .7), { segmen: 14 }); // ember oli bekas
+    motor(g, 3.2, -.8, -.35, 0x2e4a6b); // motor kedua menunggu dibongkar
+    // tumpukan ban + kompresor angin + selang
+    tumpukBan(g, -5.35, -3.55, 4);
+    tumpukBan(g, -4.25, -3.85, 3);
+    tumpukBan(g, 5.6, 2.55, 3);
+    const kompresor = new THREE.Group(); kompresor.position.set(4.6, 0, -3.5); g.add(kompresor);
+    const tangki = CYL(kompresor, .42, .42, 1.7, 0, .68, 0, MAT(0x2456a6, .45), { segmen: 18 });
+    tangki.rotation.z = Math.PI / 2;
+    B(kompresor, .72, .5, .55, -.25, 1.32, 0, MAT(0x3c4046, .55));
+    CYL(kompresor, .2, .2, .16, .45, 1.28, 0, MAT(0x22242a, .7), { segmen: 14 }).rotation.x = Math.PI / 2;
+    for (const sx of [-.62, .62]) {
+      const rodaK = CYL(kompresor, .21, .21, .1, sx, .21, .3, MAT(0x22242a, .85), { segmen: 14 });
+      rodaK.rotation.x = Math.PI / 2;
+      B(kompresor, .12, .42, .12, sx, .42, -.28, baja);
+    }
+    const selang = new THREE.Mesh(new THREE.TorusGeometry(.42, .045, 8, 26), MAT(0xc94f3c, .7));
+    selang.position.set(5.95, 2.5, -4.55); selang.castShadow = true; g.add(selang);
+    kabel(g, new THREE.Vector3(4.9, 1.35, -3.5), new THREE.Vector3(5.95, 2.15, -4.5), .35);
+    // meja kerja belakang + ragum + perkakas
+    B(g, 3.3, .14, 1.0, 1.8, 1.32, -4.15, matKayu('#7a5a3c'));
+    for (const [x, z] of [[.35, -4.5], [3.25, -4.5], [.35, -3.8], [3.25, -3.8]])
+      B(g, .13, 1.1, .13, x, .79, z, baja);
+    B(g, .5, .42, .4, .85, 1.6, -4.2, MAT(0x2e6b4a, .5)); // ragum
+    for (let i = 0; i < 5; i++)
+      B(g, .5, .06, .1, 1.6 + i * .38, 1.43, -4.05 + (i % 2) * .22, MAT(0xb9bec4, .35), { bayang: false, rotY: i * .5 });
+    CYL(g, .16, .2, .55, 3.15, 1.67, -4.3, MAT(0xe8a13c, .6), { segmen: 12 }); // jeriken
+    // rak oli dinding belakang kiri
+    const rakOli = new THREE.Group(); rakOli.position.set(-2.8, 0, -4.35); g.add(rakOli);
+    for (let tingkat = 0; tingkat < 3; tingkat++) {
+      const y = .75 + tingkat * .72;
+      B(rakOli, 3.0, .08, .62, 0, y, 0, baja);
+      for (let i = 0; i < 7; i++)
+        B(rakOli, .3, .52, .34, -1.28 + i * .43, y + .3, 0,
+          MAT([0xe8a13c, 0x2456a6, 0xc22e2e, 0x2e7d5c][(i + tingkat) % 4], .6), { bayang: false });
+    }
+    for (const sx of [-1.48, 1.48]) B(rakOli, .09, 2.3, .62, sx, 1.35, 0, baja);
+    // drum oli samping kiri + bangku tunggu pelanggan
+    for (const [x, z, w] of [[-5.75, -.95, 0x2e6b8c], [-5.7, .15, 0x8c5a2e]]) {
+      CYL(g, .42, .42, 1.15, x, .82, z, MAT(w, .6), { segmen: 16 });
+      CYL(g, .44, .44, .09, x, 1.18, z, MAT(0x3c4046, .6), { segmen: 16, bayang: false });
+    }
+    bangkuPanjang(g, -4.3, 2.9, 0, 2.7, 0x7a5a3c, .24);
+    B(g, .8, .09, .6, -2.65, 1.0, 2.9, matKayu('#8a6544'));
+    CYL(g, .1, .08, .16, -2.65, 1.13, 2.9, MAT(0xf2ead8, .5), { segmen: 12, bayang: false });
+    // lampu kerja gantung + lampu depan
+    CYL(g, .025, .025, .75, -2.3, 4.55, .6, MAT(0x333, .7), { segmen: 6 });
+    bohlam(ctx, g, -2.3, 4.1, .6, 1.2, 16);
+    CYL(g, .025, .025, .75, 3.0, 4.55, -1.5, MAT(0x333, .7), { segmen: 6 });
+    bohlam(ctx, g, 3.0, 4.1, -1.5, 1.0, 15);
+    bohlam(ctx, g, 0, 4.32, 4.05, .85, 14);
+    potTanaman(ctx.grup, -6.9, 4.7, 1);
+    potTanaman(ctx.grup, 6.9, 4.6, .9);
+    motor(ctx.grup, 4.9, 5.7, .2, 0x3a7d3a);
+    motor(ctx.grup, -5.7, 6.0, -.15, 0x3c3c40);
+
+    figuran(ctx, 'mekanik', -1.15, 1.85, -2.35, 'idle');
+    figuran(ctx, 'mas-ojol', -4.5, 2.9, .15, 'duduk', { y: .79 });
+    figuran(ctx, 'bapak-ronda', 1.7, 3.3, -.55, 'idle');
+    figuran(ctx, 'anak-smp', -6.5, 7.7, Math.PI / 2, 'jalan',
+      { jalan: { awal: [-6.5, 7.7], akhir: [6.5, 7.7], kecepatan: 1.9 } });
+
+    return {
+      lebar: { label: '🎬 Lebar', posisi: [11, 8, 19], target: [0, 2.2, 0], fov: 50 },
+      mata: { label: '🚶 Setinggi mata', posisi: [.6, 3.0, 15.5], target: [-.4, 2.4, -2], fov: 64 },
+      dekat: { label: '👤 Dekat motor servis', posisi: [.8, 2.9, 6.4], target: [-2.3, 1.6, .4], fov: 52 },
+      atas: { label: '🦅 Dari atas', posisi: [0, 36, 17], target: [0, 0, 0], fov: 48 },
+    };
+  }
+
+  // ---------- 7. Minimarket ----------
+  function bangunMinimarket(ctx) {
+    tanahDasar(ctx, 150);
+    jalanAspal(ctx, 6.4, 76, 0, 10.5, Math.PI / 2);
+    rumahKampung(ctx, -14.5, -12, .55, { dinding: '#eed9c4', atap: '#b05a30', aksen: 0x96603a });
+    rumahKampung(ctx, 14.5, -12.5, -.5, { dinding: '#cfe0d2', atap: '#8c4a34', aksen: 0x4a6b52, parabola: true });
+    pohon(ctx.grup, -9.8, -2, 1.15);
+    pohon(ctx.grup, 10, 0, 1.0, 'palem');
+
+    const g = new THREE.Group(); ctx.grup.add(g);
+    const biru = MAT(0x2456a6, .7), kuning = MAT(0xf2c230, .7);
+    const aluminium = MAT(0x9aa4ac, .4);
+    const kacaMat = new THREE.MeshStandardMaterial({
+      color: 0xcfe4ea, roughness: .12, metalness: 0, transparent: true, opacity: .3 });
+    // area parkir beton + garis parkir motor
+    B(g, 14.5, .16, 5.4, 0, .08, 5.0, matBeton(), { bayang: false });
+    for (const x of [-5.6, -3.85, 3.55, 5.3])
+      B(g, .14, .03, 2.6, x, .18, 5.9, MAT(0xf2ead8, .85), { bayang: false });
+    // badan bangunan: lantai, dinding belakang & samping, header depan
+    B(g, 12.4, .3, 7.4, 0, .15, -1.2, matBeton());
+    B(g, 12.4, 4.6, .3, 0, 2.45, -4.75, matDinding('#eef0ea'));
+    for (const sisi of [-1, 1]) B(g, .3, 4.6, 7.4, sisi * 6.05, 2.45, -1.2, matDinding('#eef0ea'));
+    B(g, 12.4, 1.5, .3, 0, 3.98, 2.35, biru);
+    B(g, 12.46, .3, .34, 0, 3.18, 2.35, kuning);
+    B(g, 13.1, .28, 8.3, 0, 4.88, -1.2, matSeng());
+    papan(g, 10.6, 1.28, 0, 4.02, 2.56, [
+      { teks: 'MINIMARKET BERKAH', ukuran: 104 },
+      { teks: 'Kebutuhan Harian • Buka Setiap Hari 07.00–22.00', ukuran: 42, tebal: false },
+    ], { tekstur: { latar: '#2456a6', warna: '#ffffff', lebar: 1024, tinggi: 140 },
+      warnaBelakang: 0x1a3f7a });
+    // etalase kaca depan kiri-kanan, pintu geser kaca di tengah
+    for (const sisi of [-1, 1]) {
+      const kaca = B(g, 4.8, 2.75, .07, sisi * 3.5, 1.72, 2.35, kacaMat, { bayang: false });
+      kaca.receiveShadow = false;
+      B(g, 4.9, .16, .14, sisi * 3.5, .38, 2.35, aluminium);
+      B(g, 4.9, .14, .14, sisi * 3.5, 3.06, 2.35, aluminium);
+      for (let i = 0; i <= 3; i++)
+        B(g, .11, 2.75, .12, sisi * (1.15 + i * 1.58), 1.72, 2.35, aluminium, { bayang: false });
+    }
+    for (const sisi of [-1, 1]) { // daun pintu geser
+      B(g, 1.08, 2.72, .06, sisi * .56, 1.7, 2.35 + sisi * .07, kacaMat, { bayang: false });
+      B(g, .09, 2.72, .1, sisi * 1.08, 1.7, 2.35 + sisi * .07, aluminium, { bayang: false });
+      B(g, .07, .85, .09, sisi * .14, 1.55, 2.48, aluminium, { bayang: false });
+    }
+    papan(g, 1.75, 1.5, -4.35, 1.95, 2.47, [
+      { teks: 'PROMO', ukuran: 84, warna: '#c22e2e' },
+      { teks: 'BELI 2', ukuran: 72 }, { teks: 'GRATIS 1', ukuran: 72 },
+    ], { tekstur: { latar: '#fdf6d8', warna: '#2456a6', bingkai: '#c22e2e', lebar: 360, tinggi: 310 },
+      belakang: false });
+    papan(g, 1.75, 1.1, 4.5, 2.15, 2.47, [
+      { teks: 'BUKA', ukuran: 76 }, { teks: '07.00–22.00', ukuran: 58 },
+    ], { tekstur: { latar: '#ffffff', warna: '#2456a6', bingkai: '#2456a6', lebar: 380, tinggi: 240 },
+      belakang: false });
+    // interior: rak gondola lorong + rak dinding belakang
+    rakGondola(g, -3.7, -1.6, Math.PI / 2, 4.6);
+    rakGondola(g, 3.7, -2.2, Math.PI / 2, 3.4);
+    rakGondola(g, 0, -2.8, Math.PI / 2, 2.2);
+    rakGondola(g, -2.5, -4.3, 0, 5.0);
+    // kulkas minuman dinding kiri (kaca menyala malam) + freezer kanan
+    B(g, .95, 2.5, 2.7, -5.5, 1.55, -.5, MAT(0xd8e2e8, .45));
+    jendelaKaca(ctx, g, 2.3, 1.95, -5.0, 1.7, -.5, Math.PI / 2);
+    for (let i = 0; i < 6; i++)
+      CYL(g, .11, .11, .5, -5.06, 1.05 + (i % 2) * .85, -1.45 + Math.floor(i / 2) * .95,
+        MAT([0xc94f3c, 0x3a7db8, 0xe8a13c][i % 3], .5), { segmen: 10, bayang: false });
+    B(g, 1.05, 1.15, 2.1, 5.45, .88, -.8, MAT(0xe8eef2, .45));
+    B(g, 1.1, .12, 2.15, 5.45, 1.5, -.8, kacaMat, { bayang: false });
+    papan(g, 1.7, .55, 5.45, 1.05, .32, [{ teks: 'ES KRIM', ukuran: 64 }],
+      { tekstur: { latar: '#cfe8f5', warna: '#2456a6', lebar: 340, tinggi: 110 }, belakang: false });
+    // kasir kanan depan: counter, monitor, rak permen, keranjang belanja
+    B(g, 2.7, 1.12, 1.05, 4.1, .86, 1.35, MAT(0xeef0ea, .7));
+    B(g, 2.8, .1, 1.15, 4.1, 1.47, 1.35, biru);
+    B(g, .85, .62, .08, 3.55, 2.0, 1.05, MAT(0x1c1e22, .5)).rotation.x = -.12;
+    B(g, .5, .32, .42, 4.65, 1.68, 1.3, MAT(0x3c4046, .55));
+    B(g, 1.5, .75, .4, 4.1, .68, 2.05, MAT(0xf2c230, .7)); // rak permen depan kasir
+    for (let i = 0; i < 4; i++)
+      B(g, .28, .3, .12, 3.6 + i * .34, .95, 2.28, MAT([0xc94f3c, 0x4a9a5c, 0xe8a13c, 0x9a5ab8][i], .8),
+        { bayang: false });
+    for (let i = 0; i < 3; i++) { // tumpukan keranjang belanja dekat pintu
+      B(g, .78, .34, .58, 1.75, .5 + i * .3, 1.85, MAT(0x2456a6, .65));
+      B(g, .84, .07, .64, 1.75, .68 + i * .3, 1.85, MAT(0x1a3f7a, .65), { bayang: false });
+    }
+    // AC outdoor samping + lampu interior & parkir
+    B(g, .4, .95, 1.25, 6.45, 2.6, -3.2, MAT(0xd8dcd8, .6));
+    CYL(g, .36, .36, .06, 6.68, 2.6, -3.2, MAT(0x9aa0a0, .6), { segmen: 16 }).rotation.z = Math.PI / 2;
+    bohlam(ctx, g, -3.0, 3.95, -1.4, 1.1, 15);
+    bohlam(ctx, g, 3.0, 3.95, -1.4, 1.1, 15);
+    CYL(ctx.grup, .07, .09, 4.6, -6.9, 2.3, 6.6, MAT(0x4a5058, .6), { segmen: 10 });
+    B(ctx.grup, 1.25, .09, .09, -6.35, 4.58, 6.6, MAT(0x4a5058, .6));
+    bohlam(ctx, ctx.grup, -5.85, 4.42, 6.6, .95, 16);
+    // papan parkir + pot + motor pelanggan
+    CYL(g, .05, .05, 1.9, 6.45, .95, 6.9, MAT(0x4a5058, .6), { segmen: 8 });
+    papan(g, 1.7, .62, 6.45, 2.15, 6.9, [{ teks: 'PARKIR MOTOR', ukuran: 54 }],
+      { tekstur: { latar: '#2456a6', warna: '#ffffff', lebar: 420, tinggi: 150 } });
+    potTanaman(ctx.grup, -6.7, 3.3, 1);
+    potTanaman(ctx.grup, 6.7, 3.3, .9);
+    motor(ctx.grup, -4.65, 5.85, .1, 0x8c2f2f);
+    motor(ctx.grup, -3.05, 5.95, -.05, 0x2e4a6b);
+    motor(ctx.grup, 4.45, 5.85, .15, 0x3a7d3a);
+    motor(ctx.grup, 5.95, 6.0, -.1, 0x3c3c40);
+
+    figuran(ctx, 'mbak-kasir', 4.1, .3, .1, 'idle');
+    figuran(ctx, 'ibu-kerudung', -1.85, -.7, 1.25, 'idle');
+    figuran(ctx, 'anak-smp', -1.7, 4.3, .45, 'idle');
+    figuran(ctx, 'mas-ojol', 3.1, 4.7, -.5, 'lambai');
+
+    return {
+      lebar: { label: '🎬 Lebar', posisi: [11, 8, 19], target: [0, 2.2, 0], fov: 50 },
+      mata: { label: '🚶 Setinggi mata', posisi: [.6, 3.0, 15.5], target: [-.3, 2.3, -2], fov: 64 },
+      dekat: { label: '👤 Dekat pintu & kasir', posisi: [-.6, 2.9, 7.2], target: [2.6, 1.9, .8], fov: 52 },
+      atas: { label: '🦅 Dari atas', posisi: [0, 36, 17], target: [0, 0, 0], fov: 48 },
+    };
+  }
+
+  // ---------- 8. Lapangan desa ----------
+  function bangunLapangan(ctx) {
+    tanahDasar(ctx, 170);
+    rumahKampung(ctx, -13.5, -17.5, .4, { dinding: '#e8d9b8', atap: '#a8542f', aksen: 0x7a4a32 });
+    rumahKampung(ctx, 13.5, -17.5, -.4, { dinding: '#cfe0d2', atap: '#8c4a34', aksen: 0x4a6b52, parabola: true });
+    rumahKampung(ctx, 0, -21, 0, { dinding: '#f0e2cc', atap: '#96502e', aksen: 0x8a5a3a });
+
+    const g = new THREE.Group(); ctx.grup.add(g);
+    // lapangan rumput + tanah gundul tengah + garis lapangan
+    const rumputLapangan = new THREE.Mesh(new THREE.PlaneGeometry(31, 19.5),
+      MAT(0xffffff, 1, teksturNoise('#66854a', ['#55753d', '#75955a', '#5d7d43'], 30)));
+    rumputLapangan.rotation.x = -Math.PI / 2;
+    rumputLapangan.position.set(0, .01, -1);
+    rumputLapangan.receiveShadow = true; g.add(rumputLapangan);
+    const tanahTengah = new THREE.Mesh(new THREE.CircleGeometry(4.6, 28), matTanah());
+    tanahTengah.rotation.x = -Math.PI / 2;
+    tanahTengah.position.set(0, .025, -1);
+    tanahTengah.scale.y = .72; tanahTengah.receiveShadow = true; g.add(tanahTengah);
+    const garisMat = MAT(0xf2f0e4, .9);
+    function garis(w, d, x, z) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), garisMat);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, .04, z);
+      m.receiveShadow = true; g.add(m);
+    }
+    garis(27.4, .2, 0, -9.6); garis(27.4, .2, 0, 7.6);       // garis tepi panjang
+    garis(.2, 17.2, -13.7, -1); garis(.2, 17.2, 13.7, -1);   // garis gawang
+    garis(.2, 17.2, 0, -1);                                   // garis tengah
+    const lingkaran = new THREE.Mesh(new THREE.RingGeometry(2.55, 2.75, 40), garisMat);
+    lingkaran.rotation.x = -Math.PI / 2; lingkaran.position.set(0, .04, -1);
+    lingkaran.receiveShadow = true; g.add(lingkaran);
+    for (const sisi of [-1, 1]) { // kotak penalti
+      garis(.18, 8.6, sisi * 10.4, -1);
+      garis(3.3, .18, sisi * 12.05, -5.3);
+      garis(3.3, .18, sisi * 12.05, 3.3);
+    }
+    // gawang dua ujung: tiang putih + jaring samar
+    function gawang(x, arah) {
+      const putih = MAT(0xf2f2ea, .5);
+      for (const z of [-3.6, 1.6]) CYL(g, .09, .09, 3.2, x, 1.6, z, putih, { segmen: 12 });
+      const mistar = CYL(g, .09, .09, 5.4, x, 3.2, -1, putih, { segmen: 12 });
+      mistar.rotation.x = Math.PI / 2;
+      const jaringMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 1, transparent: true, opacity: .16, side: THREE.DoubleSide });
+      const belakang = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.1), jaringMat);
+      belakang.rotation.y = Math.PI / 2;
+      belakang.position.set(x + arah * 1.25, 1.55, -1); g.add(belakang);
+      const atas = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 5.2), jaringMat);
+      atas.rotation.x = -Math.PI / 2; atas.rotation.z = Math.PI / 2;
+      atas.position.set(x + arah * .62, 3.12, -1); g.add(atas);
+      for (const z of [-3.6, 1.6]) {
+        const penopang = CYL(g, .05, .05, 1.7, x + arah * .62, 2.6, z, putih, { segmen: 8 });
+        penopang.rotation.z = arah * .85;
+      }
+    }
+    gawang(-12.8, -1);
+    gawang(12.8, 1);
+    // tiang bendera + papan nama + meja wasit di sisi utara
+    tiangBendera(ctx, -6.5, -8.6, 8);
+    for (const x of [5.4, 8.2]) CYL(g, .07, .08, 2.2, x, 1.1, -8.8, matKayu('#6f5136'), { segmen: 9 });
+    papan(g, 3.6, 1.05, 6.8, 2.35, -8.8, [
+      { teks: 'LAPANGAN DESA', ukuran: 78 },
+      { teks: 'Jaga Kebersihan • Dilarang Buang Sampah', ukuran: 38, tebal: false },
+    ], { tekstur: { latar: '#2e6b4a', warna: '#f5efe0', lebar: 640, tinggi: 190 } });
+    B(g, 2.2, .12, .95, 0, 1.28, -8.8, matKayu('#8a6544'));
+    for (const [x, z] of [[-.95, -9.15], [.95, -9.15], [-.95, -8.45], [.95, -8.45]])
+      B(g, .11, 1.22, .11, x, .61, z, matKayu('#6f5136'));
+    kursiPlastik(g, -.6, -9.55, 0, 0x3a7db8);
+    kursiPlastik(g, .65, -9.55, 0, 0xc94f3c);
+    // bangku penonton bertingkat sisi selatan + atap seng, celah jalan tengah
+    for (const sisi of [-1, 1]) {
+      const bx = sisi * 4.2;
+      for (let tingkat = 0; tingkat < 3; tingkat++)
+        B(g, 6.4, .42 + tingkat * .45, .85, bx, .21 + tingkat * .225, 9.15 + tingkat * .82,
+          tingkat % 2 ? matKayu('#96714c') : matBeton());
+      for (const x of [bx - 3.0, bx + 3.0])
+        CYL(g, .08, .09, 3.9, x, 1.95, 11.15, MAT(0x4a5058, .6), { segmen: 9 });
+      const atapTribun = B(g, 6.9, .09, 3.3, bx, 4.0, 10.05, matSeng());
+      atapTribun.rotation.x = -.14;
+    }
+    B(g, 3.0, .1, 6.5, 0, .05, 11.2, matBeton(), { bayang: false }); // jalan paving masuk
+    // pohon keliling + pagar bambu sisi utara
+    pohon(g, -14.5, -8, 1.3);
+    pohon(g, 14.5, -8, 1.2);
+    pohon(g, -14.5, 6, 1.1, 'palem');
+    pohon(g, 14.5, 6, 1.25);
+    pohon(g, -9.5, -11.5, 1.15);
+    pohon(g, 9.5, -11.5, 1.0);
+    pagar(g, -8.5, -10.9, 12, 0, 0x8a9a7a);
+    pagar(g, 8.5, -10.9, 12, 0, 0x8a9a7a);
+    // bola sepak + cone latihan
+    const bola = BOLA(g, .34, 1.6, .36, .5, MAT(0xf5f2e8, .6), { segmen: 18 });
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.13;
+      BOLA(g, .11, 1.6 + Math.cos(a) * .3, .36 + Math.sin(a * 2) * .16, .5 + Math.sin(a) * .3,
+        MAT(0x22242a, .7), { bayang: false });
+    }
+    for (let i = 0; i < 4; i++) {
+      CYL(g, .05, .24, .55, -5.4 + i * 1.5, .28, 4.2, MAT(0xe8722a, .8), { segmen: 12 });
+      B(g, .5, .06, .5, -5.4 + i * 1.5, .03, 4.2, MAT(0xe8722a, .8), { bayang: false });
+    }
+    // lampu sorot sudut selatan untuk malam
+    for (const sisi of [-1, 1]) {
+      CYL(g, .09, .12, 7.2, sisi * 13.5, 3.6, 7.9, MAT(0x4a5058, .6), { segmen: 10 });
+      B(g, 1.15, .5, .22, sisi * 13.5, 7.35, 7.9, MAT(0x33383f, .6));
+      bohlam(ctx, g, sisi * 13.5 - .3, 7.15, 8.05, 1.35, 24);
+      bohlam(ctx, g, sisi * 13.5 + .3, 7.15, 8.05, 1.35, 24);
+    }
+    potTanaman(g, -2.2, 8.6, .95);
+    potTanaman(g, 2.2, 8.6, .95);
+
+    figuran(ctx, 'anak-sd', -2.6, -.6, 1.25, 'jalan',
+      { jalan: { awal: [-2.6, -.6], akhir: [.9, .3], kecepatan: 2.0 } });
+    figuran(ctx, 'anak-smp', 3.6, 1.9, -1.85, 'idle');
+    figuran(ctx, 'bapak-ronda', -4.4, 9.15, Math.PI, 'duduk', { y: .45 });
+    figuran(ctx, 'ibu-daster', 4.8, 9.15, Math.PI - .2, 'duduk', { y: .45 });
+    figuran(ctx, 'pak-rt', 0, -7.5, .1, 'lambai');
+
+    return {
+      lebar: { label: '🎬 Lebar', posisi: [13, 10, 23], target: [0, 1.6, -2], fov: 50 },
+      mata: { label: '🚶 Setinggi mata', posisi: [.5, 3.1, 13.5], target: [0, 2.0, -8], fov: 64 },
+      dekat: { label: '👤 Dekat lingkaran tengah', posisi: [5.6, 3.2, 6.2], target: [.6, 1.4, -.4], fov: 52 },
+      atas: { label: '🦅 Dari atas', posisi: [0, 40, 17], target: [0, 0, -1], fov: 48 },
+    };
+  }
+
+  // ---------- 9. Puskesmas ----------
+  function bangunPuskesmas(ctx) {
+    tanahDasar(ctx, 150);
+    jalanAspal(ctx, 6.4, 76, 0, 11.5, Math.PI / 2);
+    rumahKampung(ctx, -14.5, -12, .55, { dinding: '#e8d9b8', atap: '#a8542f', aksen: 0x7a4a32 });
+    rumahKampung(ctx, 14.5, -12.5, -.5, { dinding: '#eed9c4', atap: '#b05a30', aksen: 0x96603a, parabola: true });
+    pohon(ctx.grup, -9.8, -2, 1.25);
+    pohon(ctx.grup, 10, 0, 1.05, 'palem');
+
+    const g = new THREE.Group(); ctx.grup.add(g);
+    const putih = matDinding('#f4f6f0');
+    const hijau = MAT(0x2e8a5c, .8), hijauTua = MAT(0x1f6b45, .8);
+    // halaman paving + taman samping
+    B(g, 15.5, .14, 6.2, 0, .07, 5.4, matBeton(), { bayang: false });
+    for (const sisi of [-1, 1]) {
+      B(g, 3.4, .3, 4.6, sisi * 7.6, .15, 4.6, matTanah(), { bayang: false });
+      for (let i = 0; i < 7; i++)
+        BOLA(g, .16, sisi * 7.6 + Math.cos(i * 2.4) * 1.15, .42, 4.6 + Math.sin(i * 2.4) * 1.7,
+          MAT([0xd95763, 0xe8a13c, 0xf2e9c9][i % 3], .85), { bayang: false });
+      potTanaman(g, sisi * 6.6, 7.9, 1);
+    }
+    // badan bangunan putih-hijau: dinding, fasad segmen, pintu tengah
+    B(g, 12.6, .4, 7.6, 0, .2, -1.6, matBeton());
+    B(g, 12.6, 4.4, .3, 0, 2.6, -5.25, putih);
+    for (const sisi of [-1, 1]) B(g, .3, 4.4, 7.6, sisi * 6.15, 2.6, -1.6, putih);
+    for (const sisi of [-1, 1]) B(g, 4.6, 4.4, .3, sisi * 4.0, 2.6, 2.05, putih);
+    B(g, 3.4, 1.35, .3, 0, 4.12, 2.05, putih);
+    B(g, 12.66, .55, .36, 0, 1.02, 2.05, hijau);
+    B(g, 12.66, .3, .36, 0, 4.72, 2.05, hijau);
+    const kacaMat = new THREE.MeshStandardMaterial({
+      color: 0xcfe4ea, roughness: .12, metalness: 0, transparent: true, opacity: .35 });
+    for (const sisi of [-1, 1]) { // pintu kaca + jendela fasad
+      B(g, 1.55, 3.05, .07, sisi * .8, 1.92, 2.05, kacaMat, { bayang: false });
+      B(g, .1, 3.05, .12, sisi * 1.6, 1.92, 2.05, hijauTua, { bayang: false });
+      B(g, 2.75, 1.85, .12, sisi * 4.0, 2.95, 2.22, MAT(0xf2f7f2, .85));
+      jendelaKaca(ctx, g, 2.5, 1.62, sisi * 4.0, 2.95, 2.3);
+      for (let i = -1; i <= 1; i++)
+        B(g, .06, 1.62, .06, sisi * 4.0 + i * .82, 2.95, 2.36, hijauTua, { bayang: false });
+    }
+    atapPelana(g, 14.2, 9.4, 2.0, 0, 4.85, -1.6,
+      MAT(0xffffff, .9, teksturGenteng('#3a7d5c', '#2c6347')), { matBubungan: hijauTua });
+    papan(g, 7.8, 1.05, 0, 4.18, 2.34, [
+      { teks: 'PUSKESMAS', ukuran: 96 },
+      { teks: 'Pusat Kesehatan Masyarakat • Sehat Bersama', ukuran: 40, tebal: false },
+    ], { tekstur: { latar: '#ffffff', warna: '#1f6b45', bingkai: '#2e8a5c', lebar: 900, tinggi: 150 } });
+    palangHijau(g, 5.55, 4.05, 2.28, .85);
+    palangHijau(g, -5.55, 4.05, 2.28, .85);
+    // poster kesehatan di fasad
+    papan(g, 1.35, 1.7, -2.25, 2.5, 2.26, [
+      { teks: 'CUCI TANGAN', ukuran: 52 }, { teks: 'PAKAI SABUN', ukuran: 52 },
+      { teks: 'Sebelum makan', ukuran: 40, tebal: false }, { teks: '& sesudah BAB', ukuran: 40, tebal: false },
+    ], { tekstur: { latar: '#eaf5ee', warna: '#1f6b45', bingkai: '#2e8a5c', lebar: 330, tinggi: 420 },
+      belakang: false });
+    papan(g, 1.35, 1.7, 2.25, 2.5, 2.26, [
+      { teks: 'POSYANDU', ukuran: 56 }, { teks: 'Tiap Rabu', ukuran: 48 },
+      { teks: 'Balita & Lansia', ukuran: 40, tebal: false }, { teks: 'Jam 08.00', ukuran: 40, tebal: false },
+    ], { tekstur: { latar: '#fdf6e0', warna: '#8a5a1f', bingkai: '#e8a13c', lebar: 330, tinggi: 420 },
+      belakang: false });
+    // teras ruang tunggu beratap + tiang hijau
+    B(g, 13.2, .34, 3.9, 0, .17, 3.95, matBeton());
+    for (const x of [-5.9, -2.0, 2.0, 5.9])
+      CYL(g, .11, .13, 3.35, x, 2.0, 5.55, hijauTua, { segmen: 10 });
+    const atapTeras = B(g, 13.8, .12, 4.3, 0, 3.82, 3.95, matSeng());
+    atapTeras.rotation.x = .11;
+    B(g, 13.8, .3, .1, 0, 3.58, 6.02, hijau);
+    // bangku ruang tunggu (menghadap fasad/loket) + loket pendaftaran
+    bangkuPanjang(g, -3.6, 3.45, Math.PI, 4.3, 0x2e8a5c, .34);
+    bangkuPanjang(g, -3.6, 4.95, Math.PI, 4.3, 0x2e8a5c, .34);
+    bangkuPanjang(g, 3.9, 5.35, Math.PI, 3.5, 0x2e8a5c, .34);
+    B(g, 3.1, 1.18, 1.05, 4.3, .93, 3.15, MAT(0xf4f6f0, .8));
+    B(g, 3.2, .1, 1.15, 4.3, 1.57, 3.15, hijau);
+    B(g, 2.7, 1.05, .07, 4.3, 2.28, 2.72, kacaMat, { bayang: false });
+    B(g, 2.85, .1, .12, 4.3, 2.84, 2.72, hijauTua, { bayang: false });
+    papan(g, 2.9, .58, 4.3, 3.22, 2.3, [{ teks: 'LOKET PENDAFTARAN', ukuran: 58 }],
+      { tekstur: { latar: '#1f6b45', warna: '#ffffff', lebar: 640, tinggi: 120 } });
+    B(g, .7, .08, .5, 3.6, 1.66, 3.15, MAT(0xfdfaf0, .9), { bayang: false }); // berkas
+    B(g, .55, .42, .08, 5.05, 1.9, 2.95, MAT(0x1c1e22, .5)).rotation.x = -.1;  // monitor loket
+    // kursi roda samping teras
+    const kursiRoda = new THREE.Group();
+    kursiRoda.position.set(6.95, 0, 4.3); kursiRoda.rotation.y = -.45; g.add(kursiRoda);
+    B(kursiRoda, .72, .09, .68, 0, .82, 0, MAT(0x2e4a6b, .85));
+    B(kursiRoda, .72, .85, .09, 0, 1.3, -.36, MAT(0x2e4a6b, .85));
+    for (const sisi of [-1, 1]) {
+      const rodaBesar = new THREE.Mesh(new THREE.TorusGeometry(.42, .045, 8, 24), MAT(0x33383f, .6));
+      rodaBesar.position.set(sisi * .42, .45, -.12);
+      rodaBesar.rotation.y = Math.PI / 2;
+      rodaBesar.castShadow = true; kursiRoda.add(rodaBesar);
+      CYL(kursiRoda, .13, .13, .07, sisi * .34, .14, .42, MAT(0x33383f, .7), { segmen: 12 })
+        .rotation.z = Math.PI / 2;
+      B(kursiRoda, .07, .07, .62, sisi * .4, 1.12, .02, MAT(0x9aa4ac, .45));
+    }
+    // papan palang hijau berdiri di halaman
+    CYL(g, .06, .07, 2.1, 5.6, 1.05, 6.9, hijauTua, { segmen: 9 });
+    palangHijau(g, 5.6, 2.55, 6.9, 1.05);
+    papan(g, 1.85, .5, 5.6, 1.72, 6.94, [{ teks: 'PUSKESMAS', ukuran: 60 }],
+      { tekstur: { latar: '#ffffff', warna: '#1f6b45', bingkai: '#2e8a5c', lebar: 420, tinggi: 110 } });
+    // lampu teras + dalam + halaman
+    bohlam(ctx, g, -3.5, 3.42, 4.3, 1.05, 15);
+    bohlam(ctx, g, 3.5, 3.42, 4.3, 1.05, 15);
+    bohlam(ctx, g, 0, 3.5, 1.1, .9, 13);
+    CYL(ctx.grup, .07, .09, 4.6, -6.9, 2.3, 8.1, MAT(0x4a5058, .6), { segmen: 10 });
+    B(ctx.grup, 1.25, .09, .09, -6.35, 4.58, 8.1, MAT(0x4a5058, .6));
+    bohlam(ctx, ctx.grup, -5.85, 4.42, 8.1, .9, 15);
+    motor(ctx.grup, -5.3, 7.9, .15, 0x2e4a6b);
+    motor(ctx.grup, -3.85, 8.0, -.1, 0x8c2f2f);
+
+    figuran(ctx, 'ibu-kerudung', -4.3, 3.45, Math.PI + .15, 'duduk', { y: .74 });
+    figuran(ctx, 'nenek-kebaya', -2.7, 4.95, Math.PI - .2, 'duduk', { y: .74 });
+    figuran(ctx, 'mbak-kasir', 4.3, 2.42, .05, 'idle', { y: .34 });
+    figuran(ctx, 'anak-sd', 1.8, 6.6, -.6, 'idle');
+    figuran(ctx, 'bapak-kantor', -6.2, 8.8, Math.PI / 2, 'jalan',
+      { jalan: { awal: [-6.2, 8.8], akhir: [2.2, 8.8], kecepatan: 1.7 } });
+
+    return {
+      lebar: { label: '🎬 Lebar', posisi: [11, 8, 20], target: [0, 2.2, 0], fov: 50 },
+      mata: { label: '🚶 Setinggi mata', posisi: [.6, 3.0, 16], target: [-.3, 2.4, -2], fov: 64 },
+      dekat: { label: '👤 Dekat ruang tunggu', posisi: [-.8, 2.9, 8.6], target: [-3.2, 1.9, 3.2], fov: 52 },
+      atas: { label: '🦅 Dari atas', posisi: [0, 36, 17], target: [0, 0, 0], fov: 48 },
+    };
+  }
+
+  // ---------- 10. Balai desa / pendopo ----------
+  function bangunBalaiDesa(ctx) {
+    tanahDasar(ctx, 150);
+    jalanAspal(ctx, 6.4, 76, 0, 11.5, Math.PI / 2);
+    rumahKampung(ctx, -14.5, -12, .55, { dinding: '#e8d9b8', atap: '#a8542f', aksen: 0x7a4a32 });
+    rumahKampung(ctx, 14.5, -12.5, -.5, { dinding: '#d8e2ea', atap: '#7d4630', aksen: 0x4a5f74, parabola: true });
+    pohon(ctx.grup, -10, -1, 1.35);
+    pohon(ctx.grup, 10.2, -1, 1.2);
+    pohon(ctx.grup, -11, 5.5, 1.0, 'palem');
+
+    const g = new THREE.Group(); ctx.grup.add(g);
+    const kayu = matKayu('#7a5233'), kayuTua = matKayu('#5d3f24');
+    const hijauTua = MAT(0x1f5c42, .8);
+    // taman depan: bed bunga dua sisi, paving tengah, bangku taman
+    for (const sisi of [-1, 1]) {
+      B(g, 4.6, .42, 1.7, sisi * 4.5, .21, 7.6, matTanah(), { bayang: false });
+      B(g, 4.75, .5, .18, sisi * 4.5, .25, 8.5, matBeton(), { bayang: false });
+      B(g, 4.75, .5, .18, sisi * 4.5, .25, 6.7, matBeton(), { bayang: false });
+      for (let i = 0; i < 11; i++)
+        BOLA(g, .17, sisi * 4.5 - 2 + i * .4, .58, 7.6 + Math.sin(i * 2.2) * .45,
+          MAT([0xd95763, 0xe8a13c, 0xf2e9c9, 0xc94f8c][i % 4], .85), { bayang: false });
+      potTanaman(g, sisi * 2.1, 5.6, 1.05);
+    }
+    B(g, 3.0, .12, 6.2, 0, .06, 7.9, matBeton(), { bayang: false });
+    bangkuPanjang(g, -3.4, 9.55, Math.PI, 2.6, 0x2e6b4a);
+    // panggung pendopo + tangga tengah
+    B(g, 13.5, .55, 8.5, 0, .28, -1.2, matBeton());
+    B(g, 13.1, .1, 8.1, 0, .6, -1.2, matDinding('#e9dfc6'), { bayang: false });
+    B(g, 3.4, .24, 1.05, 0, .34, 3.6, matBeton());
+    B(g, 3.4, .24, 1.05, 0, .12, 4.45, matBeton());
+    B(g, 2.6, .05, 5.6, 0, .68, -.3, MAT(0x8c2f35, 1), { bayang: false }); // karpet merah
+    // tiang kayu pendopo + balok keliling
+    const posisiTiang = [[-5.9, 2.6], [-2.0, 2.6], [2.0, 2.6], [5.9, 2.6],
+      [-5.9, -1.2], [5.9, -1.2], [-5.9, -5.0], [-2.0, -5.0], [2.0, -5.0], [5.9, -5.0]];
+    for (const [x, z] of posisiTiang) {
+      CYL(g, .15, .18, 4.25, x, 2.77, z, kayuTua, { segmen: 12 });
+      B(g, .52, .5, .52, x, .9, z, matBeton());
+    }
+    B(g, 12.4, .32, .26, 0, 4.98, 2.6, kayuTua);
+    B(g, 12.4, .32, .26, 0, 4.98, -5.0, kayuTua);
+    for (const sisi of [-1, 1]) B(g, .26, .32, 7.9, sisi * 5.9, 4.98, -1.2, kayuTua);
+    // atap joglo tumpang dua + mustaka
+    atapPelana(g, 15.2, 10.2, 2.35, 0, 5.12, -1.2,
+      MAT(0xffffff, .95, teksturGenteng('#8c4a2c', '#6e3820')), { matBubungan: MAT(0x5d2f18, .95) });
+    B(g, 6.6, .85, 4.6, 0, 7.55, -1.2, matDinding('#e9dfc6'));
+    atapPelana(g, 7.9, 5.9, 1.65, 0, 7.95, -1.2,
+      MAT(0xffffff, .95, teksturGenteng('#8c4a2c', '#6e3820')), { matBubungan: MAT(0x5d2f18, .95) });
+    CYL(g, .04, .34, .85, 0, 9.95, -1.2, MAT(0xc9a227, .45), { segmen: 12 });
+    // dinding belakang + papan pengumuman & struktur + lambang
+    B(g, 13, 3.5, .3, 0, 2.4, -5.3, matDinding('#efe6cc'));
+    B(g, 13.06, .85, .34, 0, 1.05, -5.3, matDinding('#9db89a'));
+    papan(g, 3.1, 1.9, -3.9, 2.85, -5.1, [
+      { teks: 'PENGUMUMAN', ukuran: 58, warna: '#1f5c42' },
+      { teks: 'Kerja bakti Minggu pagi', ukuran: 42, tebal: false },
+      { teks: 'Posyandu tiap Rabu', ukuran: 42, tebal: false },
+      { teks: 'Ronda malam tetap jalan', ukuran: 42, tebal: false },
+    ], { tekstur: { latar: '#fdfaf0', warna: '#33302a', bingkai: '#1f5c42', lebar: 520, tinggi: 320 } });
+    papan(g, 3.1, 1.9, 3.9, 2.85, -5.1, [
+      { teks: 'STRUKTUR DESA', ukuran: 56, warna: '#1f5c42' },
+      { teks: 'Kepala Desa', ukuran: 44, tebal: false },
+      { teks: 'Sekretaris • Bendahara', ukuran: 44, tebal: false },
+      { teks: 'Kepala Dusun • RT/RW', ukuran: 44, tebal: false },
+    ], { tekstur: { latar: '#fdfaf0', warna: '#33302a', bingkai: '#1f5c42', lebar: 520, tinggi: 320 } });
+    const lambang = CYL(g, .62, .62, .09, 0, 3.55, -5.08, MAT(0xc9a227, .45), { segmen: 24 });
+    lambang.rotation.x = Math.PI / 2;
+    const lambangDalam = CYL(g, .44, .44, .11, 0, 3.55, -5.08, hijauTua, { segmen: 24 });
+    lambangDalam.rotation.x = Math.PI / 2;
+    // papan nama di balok depan
+    papan(g, 7.9, 1.12, 0, 4.32, 2.82, [
+      { teks: 'BALAI DESA', ukuran: 102 },
+      { teks: 'Kantor Kepala Desa • Melayani Warga', ukuran: 42, tebal: false },
+    ], { tekstur: { latar: '#1f5c42', warna: '#f5efe0', lebar: 940, tinggi: 140 },
+      warnaBelakang: 0x17452f });
+    // meja rapat panjang + taplak, mikrofon, berkas, botol air
+    B(g, 6.5, .16, 1.55, 0, 1.58, -3.4, kayu);
+    B(g, 6.6, .07, 1.1, 0, 1.69, -3.4, hijauTua, { bayang: false });
+    for (const [x, z] of [[-3.0, -3.95], [3.0, -3.95], [-3.0, -2.85], [3.0, -2.85]])
+      B(g, .15, .95, .15, x, 1.12, z, kayuTua);
+    for (const x of [-2.4, 0, 2.4]) {
+      CYL(g, .035, .05, .5, x, 1.95, -3.75, MAT(0x22242a, .6), { segmen: 8 }).rotation.x = .35;
+      BOLA(g, .09, x, 2.2, -3.85, MAT(0x33383f, .7), { bayang: false });
+      B(g, .62, .04, .45, x + .45, 1.75, -3.35, MAT(0xfdfaf0, .95), { bayang: false, rotY: .15 });
+      CYL(g, .07, .07, .34, x - .5, 1.9, -3.3, MAT(0x9fc4d4, .35), { segmen: 10, bayang: false });
+    }
+    for (const x of [-2.4, 0, 2.4]) kursiPlastik(g, x, -4.6, 0, 0x2e6b4a, .65);
+    for (const x of [-1.6, 1.6]) kursiPlastik(g, x, -2.15, Math.PI, 0x3a7db8, .65);
+    // kursi hadirin dua blok, lorong tengah bebas
+    const warnaKursi = [0x3a7db8, 0xc94f3c, 0x2e9a5c, 0xe8a13c];
+    for (const sisi of [-1, 1])
+      for (let baris = 0; baris < 2; baris++)
+        for (let i = 0; i < 3; i++)
+          kursiPlastik(g, sisi * (2.3 + i * 1.25), -.45 + baris * 1.35, Math.PI,
+            warnaKursi[(i + baris + (sisi > 0 ? 1 : 0)) % 4], .65);
+    // speaker tripod sudut pendopo + tiang bendera taman
+    const speaker = new THREE.Group(); speaker.position.set(5.65, .65, 1.9); speaker.rotation.y = -.5; g.add(speaker);
+    B(speaker, .72, 1.05, .62, 0, 1.85, 0, MAT(0x22242a, .7));
+    CYL(speaker, .26, .26, .07, 0, 1.95, .33, MAT(0x3c4046, .7), { segmen: 16 }).rotation.x = Math.PI / 2;
+    CYL(speaker, .14, .14, .07, 0, 1.5, .33, MAT(0x3c4046, .7), { segmen: 14 }).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      const kaki = CYL(speaker, .035, .035, 1.45, Math.sin(a) * .32, .68, Math.cos(a) * .32,
+        MAT(0x33383f, .6), { segmen: 8 });
+      kaki.rotation.z = Math.sin(a) * .42; kaki.rotation.x = -Math.cos(a) * .42;
+    }
+    tiangBendera(ctx, -5.3, 6.9, 8.5);
+    papan(g, 2.3, .72, 5.6, 1.55, 9.7, [
+      { teks: 'TAMAN DESA', ukuran: 58 },
+    ], { tekstur: { latar: '#2e6b4a', warna: '#f5efe0', lebar: 460, tinggi: 140 } });
+    for (const x of [4.7, 6.5]) CYL(g, .06, .07, 1.5, x, .75, 9.66, matKayu('#6f5136'), { segmen: 8 });
+    // lampu pendopo gantung
+    for (const [x, z] of [[-3.0, -1.2], [3.0, -1.2], [0, 2.1]]) {
+      CYL(g, .025, .025, .7, x, 4.85, z, MAT(0x333, .7), { segmen: 6 });
+      bohlam(ctx, g, x, 4.42, z, 1.1, 16);
+    }
+    motor(ctx.grup, 7.9, 5.9, -.3, 0x2e4a6b);
+    motor(ctx.grup, 8.9, 4.4, .25, 0x8c2f2f);
+
+    figuran(ctx, 'pak-rt', 0, -4.6, .05, 'duduk', { y: 1.03 });
+    figuran(ctx, 'bapak-kantor', -2.4, -4.6, .25, 'duduk', { y: 1.03 });
+    figuran(ctx, 'ibu-kerudung', -3.55, .9, Math.PI + .15, 'duduk', { y: 1.03 });
+    figuran(ctx, 'petani-lokal', 3.55, -.45, Math.PI - .15, 'duduk', { y: 1.03 });
+    figuran(ctx, 'anak-sd', -6.5, 10.2, Math.PI / 2, 'jalan',
+      { jalan: { awal: [-6.5, 10.2], akhir: [6.5, 10.2], kecepatan: 1.9 } });
+
+    return {
+      lebar: { label: '🎬 Lebar', posisi: [12, 9, 21], target: [0, 2.4, -1], fov: 50 },
+      mata: { label: '🚶 Setinggi mata', posisi: [.5, 3.1, 15.5], target: [0, 2.6, -3], fov: 64 },
+      dekat: { label: '👤 Dekat meja rapat', posisi: [4.8, 3.3, 3.4], target: [-.4, 2.0, -3.2], fov: 52 },
+      atas: { label: '🦅 Dari atas', posisi: [0, 38, 17], target: [0, 0, 0], fov: 48 },
+    };
+  }
+
   // ---------- registry ----------
   const PEMBANGUN = {
     'jalan-kampung': bangunJalanKampung,
@@ -1165,6 +1884,11 @@
     'warung-kopi': bangunWarung,
     'dalam-rumah': bangunDalamRumah,
     'mushola': bangunMushola,
+    'bengkel': bangunBengkel,
+    'minimarket': bangunMinimarket,
+    'lapangan': bangunLapangan,
+    'puskesmas': bangunPuskesmas,
+    'balai-desa': bangunBalaiDesa,
   };
   const DAFTAR = [
     { nama: 'jalan-kampung', label: '🛣️ Jalan Kampung + Gang', ket: 'Rumah rapat, tiang listrik, gang sempit, gerobak bakso' },
@@ -1172,6 +1896,11 @@
     { nama: 'warung-kopi', label: '☕ Warung Kopi Bu Sari', ket: 'Etalase lauk, toples kerupuk, bangku pelanggan' },
     { nama: 'dalam-rumah', label: '🏠 Dalam Rumah', ket: 'Ruang tamu, TV, kipas berputar, dapur, sudut kamar' },
     { nama: 'mushola', label: '🕌 Mushola Al-Ikhlas', ket: 'Kubah, menara speaker, tempat wudhu, bedug, sajadah' },
+    { nama: 'bengkel', label: '🔧 Bengkel Tambal Ban', ket: 'Bengkel terbuka, motor servis, ban bertumpuk, kompresor' },
+    { nama: 'minimarket', label: '🏪 Minimarket Berkah', ket: 'Etalase kaca, rak gondola, kasir, parkir motor' },
+    { nama: 'lapangan', label: '⚽ Lapangan Desa', ket: 'Gawang, garis lapangan, tiang bendera, bangku penonton' },
+    { nama: 'puskesmas', label: '🏥 Puskesmas', ket: 'Ruang tunggu, loket pendaftaran, palang hijau, poster sehat' },
+    { nama: 'balai-desa', label: '🏛️ Balai Desa', ket: 'Pendopo joglo, meja rapat, kursi hadirin, taman, tiang bendera' },
   ];
 
   function bangun(scene, nama, opsi) {

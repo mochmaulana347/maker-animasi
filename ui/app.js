@@ -48,7 +48,7 @@ function stateFisik(id) {
       jarakTempuh: 0, posSbl: null, tSbl: null, hadapHalus: null, jejak: [] });
   return fisikState.get(id);
 }
-function resetFisik() { fisikState.clear(); }
+function resetFisik() { fisikState.clear(); if (typeof cacheJalur !== 'undefined') cacheJalur.clear(); statusJalurTerakhir = {}; }
 const debuGeo = new THREE.BufferGeometry();
 {
   const N = 240, posArr = new Float32Array(N * 3);
@@ -256,6 +256,41 @@ function terapkanBayangan() {
   });
 }
 
+
+// ---------- pathfinding: jalur aman untuk perintah ke:[x,z] ----------
+// Jalur dihitung sekali per (panggung,dari,ke) lalu posisi adalah fungsi
+// jarak busur sepanjang polyline -> tetap deterministik untuk seek/render,
+// tapi karakter memutar penghalang, bukan garis lurus menembus tembok.
+const cacheJalur = new Map();
+let statusJalurTerakhir = {};   // id -> {status, tujuan, jalur} untuk debug
+function jalurAman(dari, tujuan, idxAdegan) {
+  const F = window.Fisik;
+  if (!F || !fisikAktif())
+    return { status: 'ok', jalur: [{ x: dari.x, z: dari.z }, { x: tujuan.x, z: tujuan.z }],
+      panjang: Math.hypot(tujuan.x - dari.x, tujuan.z - dari.z) };
+  const panggungNama = suasanaAdegan(idxAdegan).panggung;
+  const kunci = [panggungNama, dari.x.toFixed(2), dari.z.toFixed(2),
+    tujuan.x.toFixed(2), tujuan.z.toFixed(2)].join('|');
+  if (!cacheJalur.has(kunci)) {
+    const collider = F.daftarColliderLingkungan(naskah, panggungNama);
+    cacheJalur.set(kunci, F.cariJalur(
+      { x: dari.x, z: dari.z }, { x: tujuan.x, z: tujuan.z }, collider));
+  }
+  return cacheJalur.get(kunci);
+}
+// Posisi + hadap pada progres 0..1 sepanjang jalur (kecepatan busur
+// mengikuti kurva gerak; hadap mengikuti segmen, terpisah dari badan).
+function posisiSepanjangJalur(hasilJalur, dari, tujuan, prog) {
+  const F = window.Fisik;
+  if (!F || !hasilJalur.jalur.length)
+    return { pos: dari.clone().lerp(tujuan, prog), hadap: null };
+  const s = kurvaGerak(prog) * hasilJalur.panjang;
+  const titik = F.posisiDiJalur(hasilJalur.jalur, s);
+  const pos = new THREE.Vector3(titik.x,
+    dari.y + (tujuan.y - dari.y) * prog, titik.z);
+  return { pos, hadap: titik.hadap };
+}
+
 // ---------- timeline: keadaan pada waktu t ----------
 function adeganPada(t) {
   let i = adeganMulai.length - 1;
@@ -294,12 +329,16 @@ function posisiPemeran(id, t) {
           pos = tujuanPos;
           if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
         } else {
-          const dari = pos.clone(), jarak = dari.distanceTo(tujuanPos);
+          const dari = pos.clone();
+          const hasilJalur = jalurAman(dari, tujuanPos, i);
+          statusJalurTerakhir[id] = { ...hasilJalur, tujuan: tujuanPos };
+          const jarak = hasilJalur.panjang;
           const durJalan = Math.max(0.6, aksi.durasi || jarak / 1.55);
           const prog = jepit((t - mulai) / durJalan, 0, 1);
-          pos.lerpVectors(dari, tujuanPos, kurvaGerak(prog));
+          const diJalur = posisiSepanjangJalur(hasilJalur, dari, tujuanPos, prog);
+          pos = diJalur.pos;
           if (prog < 1 && jarak > 0.05) {
-            hadap = Math.atan2(tujuanPos.x - dari.x, tujuanPos.z - dari.z);
+            hadap = diJalur.hadap;
             anim = 'jalan'; animAdegan = i; bergerak = true; postur = 'berdiri';
           } else if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
         }
@@ -311,15 +350,20 @@ function posisiPemeran(id, t) {
         if (aksi.properti !== undefined) properti = aksi.properti;
         const tujuan = new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1]);
         const dari = pos.clone();
+        // smart pathfinding: rute aman memutar penghalang/pintu; tujuan
+        // tak terjangkau -> berhenti di titik bebas terdekat (unreachable)
+        const hasilJalur = jalurAman(dari, tujuan, i);
+        statusJalurTerakhir[id] = { ...hasilJalur, tujuan };
         // tempo normal: tanpa durasi eksplisit, kecepatan jalan manusia
-        // ~1.55 satuan/detik (lari ~3.4), bukan mengisi sisa adegan
+        // ~1.55 satuan/detik (lari ~3.4) sepanjang JALUR, bukan garis lurus
         const segDur = Math.max(0.4, aksi.durasi ||
-          dari.distanceTo(tujuan) / (aksi.animasi === 'lari' || aksi.animasi === 'berlari-panik' ? 3.4 : 1.55));
+          hasilJalur.panjang / (aksi.animasi === 'lari' || aksi.animasi === 'berlari-panik' ? 3.4 : 1.55));
         const prog = jepit((t - mulai) / segDur, 0, 1);
-        pos.lerpVectors(dari, tujuan, kurvaGerak(prog));
+        const diJalur = posisiSepanjangJalur(hasilJalur, dari, tujuan, prog);
+        pos = diJalur.pos;
         postur = 'berdiri'; gestureTahan = null;
-        if (prog < 1 && dari.distanceTo(tujuan) > 0.05) {
-          hadap = Math.atan2(tujuan.x - dari.x, tujuan.z - dari.z);
+        if (prog < 1 && hasilJalur.panjang > 0.05) {
+          hadap = diJalur.hadap;
           // animasi gerak khusus: naik motor/sepeda/gerobak/mengendap/panik
           const gerakKhusus = { 'naik-motor': 'idle', 'bersepeda': 'idle',
             'mendorong-gerobak': 'jalan', 'mengendap': 'jalan', 'berlari-panik': 'lari' };
@@ -327,7 +371,7 @@ function posisiPemeran(id, t) {
             gestureTahan = aksi.animasi; anim = gerakKhusus[aksi.animasi];
           } else anim = aksi.animasi === 'lari' ? 'lari' : 'jalan';
           animAdegan = i; bergerak = true;
-        } else { pos = tujuan; if (animAdegan === i) anim = 'idle'; bergerak = false; }
+        } else { if (animAdegan === i) anim = 'idle'; bergerak = false; }
         if (aksi.interaksi && prog >= 1) interaksi = aksi.interaksi;
         continue;
       }
@@ -437,10 +481,12 @@ function posisiPemeranDasar(id, t) {
       const cutLokasi = !aksi.ke && (aksi.mulai || 0) === 0 &&
         (i === 0 || suasanaAdegan(i).panggung !== suasanaAdegan(i - 1).panggung);
       if (cutLokasi) { pos = tujuan; continue; }
+      const dari = pos.clone();
+      const hasilJalur = jalurAman(dari, tujuan, i);
       const segDur = Math.max(0.4, aksi.durasi ||
-        pos.distanceTo(tujuan) / (aksi.animasi === 'lari' ? 3.4 : 1.55));
+        hasilJalur.panjang / (aksi.animasi === 'lari' ? 3.4 : 1.55));
       const prog = jepit((t - mulai) / segDur, 0, 1);
-      pos.lerpVectors(pos.clone(), tujuan, kurvaGerak(prog));
+      pos = posisiSepanjangJalur(hasilJalur, dari, tujuan, prog).pos;
     }
   }
   return pos;
@@ -468,7 +514,26 @@ function aturKamera(t) {
     'two-shot': 'mata', 'close-up': 'dekat', closeup: 'dekat',
     'over-shoulder': 'mata', ots: 'mata', 'shot-reverse': 'mata', srs: 'mata',
     'low-angle': 'mata', 'high-angle': 'mata', static: 'mata' };
-  const presetMentah = a.kamera.preset || 'mata';
+  let presetMentah = a.kamera.preset || 'mata';
+  let gerakanAuto = null;
+  if (presetMentah === 'auto' && window.Kamera) {
+    const pembicara = new Set((a.dialog || []).map(d => d.pemeran));
+    const stAuto = a.kamera.target ? posisiPemeran(a.kamera.target, t) : null;
+    const emosional = stAuto && ['sedih','menangis','terharu','takut','kaget']
+      .includes(stAuto.ekspresi);
+    const pilihan = window.Kamera.pilihShotKonteks({
+      jumlahBicara: pembicara.size,
+      mendengarkan: !!(a.kamera.lawan && a.dialog && a.dialog.length &&
+        a.dialog[0].pemeran !== a.kamera.target),
+      emosional, bergerak: !!(stAuto && stAuto.bergerak),
+      sendirian: (a.tampil ? a.tampil.length : pemeran.size) <= 1,
+      lokasiBaru: idxAdegan === 0 ||
+        suasanaAdegan(idxAdegan).panggung !== suasanaAdegan(idxAdegan - 1).panggung,
+      dudukBersebelahan: !!(stAuto && stAuto.postur.startsWith('duduk') && a.kamera.lawan),
+    });
+    presetMentah = pilihan.preset; gerakanAuto = pilihan.gerakan;
+    window.__alasanShot = pilihan.alasan;
+  }
   const preset = presetFilm[presetMentah] || presetMentah;
   const titik = panggung.kameraTitik[preset] || panggung.kameraTitik.mata;
   const pos = titik.posisi.clone(), target = titik.target.clone();
@@ -547,7 +612,7 @@ function aturKamera(t) {
   window.__rackFokus = 0;
   const arah = target.clone().sub(pos).normalize();
   const samping = new THREE.Vector3().crossVectors(arah, new THREE.Vector3(0, 1, 0)).normalize();
-  switch (a.kamera.gerakan) {
+  switch (a.kamera.gerakan || gerakanAuto) {
     case 'dolly-maju': pos.addScaledVector(arah, g * pos.distanceTo(target) * 0.22); break;
     case 'dolly-mundur': pos.addScaledVector(arah, -g * 2.4); break;
     case 'pan-kiri': target.addScaledVector(samping, -g * 2.2); break;
@@ -565,6 +630,35 @@ function aturKamera(t) {
     case 'push-in': pos.addScaledVector(arah, g * pos.distanceTo(target) * 0.14); break;
     case 'pull-out': pos.addScaledVector(arah, -g * 1.8); break;
     default: break; // diam: shot statis, tanpa guncangan
+  }
+  // Smart camera: obstacle-aware + face-aware + composition evaluator.
+  // Manual override sutradara: kamera.bebas=true melewati koreksi.
+  window.__debugKamera = null;
+  if (window.Kamera && window.Fisik && st && !a.kamera.bebas) {
+    const colliderKamera = window.Fisik.daftarColliderLingkungan(
+      naskah, suasanaAdegan(idxAdegan).panggung);
+    const butuhWajah = preset === 'dekat' || presetMentah === 'close-up' ||
+      presetMentah === 'medium' || presetMentah === 'shot-reverse' ||
+      presetMentah === 'over-shoulder' || presetMentah === 'ots';
+    let sumbuKamera = null;
+    if (lawan) {
+      const sb = lawan.pos.clone().sub(st.pos); sb.y = 0;
+      if (sb.length() > 0.1) { sb.normalize(); sumbuKamera = { x: sb.x, z: sb.z }; }
+    }
+    const hasilKoreksi = window.Kamera.koreksiKamera(
+      { x: pos.x, y: pos.y, z: pos.z }, { x: target.x, y: target.y, z: target.z },
+      { x: st.pos.x, y: st.pos.y, z: st.pos.z, hadap: st.hadap },
+      colliderKamera,
+      { butuhWajah, fov: camera.fov,
+        rasioIdeal: preset === 'dekat' ? 0.9 : presetMentah === 'wide' ||
+          presetMentah === 'establishing' ? 0.3 : 0.55,
+        sumbu: sumbuKamera, sisi: a.kamera.sisi === 'kanan' ? -1 : 1 });
+    if (hasilKoreksi.dikoreksi)
+      pos.set(hasilKoreksi.pos.x, hasilKoreksi.pos.y, hasilKoreksi.pos.z);
+    window.__debugKamera = { ...hasilKoreksi,
+      pos: { x: pos.x, y: pos.y, z: pos.z },
+      target: { x: target.x, y: target.y, z: target.z },
+      preset: presetMentah, alasanShot: window.__alasanShot || null };
   }
   // Subtle handheld: seperti dipegang operator, sangat kecil.
   // Preset static = kamera benar-benar diam (adegan sedih/tegang).
@@ -713,7 +807,7 @@ function gambarFrame(t, dtAnim) {
   // state machine, hadap halus (belok tidak patah) ---
   const F = window.Fisik;
   const permukaan = F ? F.permukaanDariNaskah(naskah) : [];
-  const penghalang = F ? F.penghalangDariNaskah(naskah, suasanaAdegan(i).panggung) : [];
+  const penghalang = F ? F.daftarColliderLingkungan(naskah, suasanaAdegan(i).panggung) : [];
   const keadaanSemua = new Map();
   for (const [id, p] of pemeran) {
     p.karakter.grup.visible = !a.tampil || a.tampil.includes(id);
@@ -735,12 +829,12 @@ function gambarFrame(t, dtAnim) {
       const dari = berurutan && fs.posSbl &&
         Math.hypot(st.pos.x - fs.posSbl.x, st.pos.z - fs.posSbl.z) < 1.2
         ? fs.posSbl : st.pos;
-      const hasil = F.sweptAABB(dari, st.pos, { x: 0.34, z: 0.24 }, penghalang);
+      const hasil = F.sweptAABB(dari, st.pos, { x: F.RADIUS_KAPSUL, z: F.RADIUS_KAPSUL }, penghalang);
       st.pos = new THREE.Vector3(hasil.pos.x, st.pos.y, hasil.pos.z);
       st.tabrak = hasil.tabrak;
-      if (permukaan.length && st.postur === 'berdiri' &&
+      if (st.postur === 'berdiri' &&
           st.gesture !== 'lompat' && st.gesture !== 'lompat-kegirangan')
-        st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan);
+        st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan); // ground snap
     }
     // hadap halus: belok dengan laju terbatas, snap saat seek/cut
     if (fs.hadapHalus === null || !berurutan) fs.hadapHalus = st.hadap;
@@ -754,6 +848,7 @@ function gambarFrame(t, dtAnim) {
     }
     st.hadap = fs.hadapHalus;
     st.kecepatan = kecepatan;
+    st.statusJalur = statusJalurTerakhir[id] ? statusJalurTerakhir[id].status : null;
     st.jarakTempuh = fs.jarakTempuh;
     if (fs.mesin) {
       const lompat = st.gesture === 'lompat' || st.gesture === 'lompat-kegirangan';
@@ -881,6 +976,20 @@ function gambarFrame(t, dtAnim) {
     if (ds) { ds.position.y = Math.sin(t * 0.13) * 0.3; ds.position.x = Math.sin(t * 0.09 + 1) * 0.4 * (0.4 + angin); }
   }
   gambarVizFisik(keadaanSemua, penghalang);
+  const elStatusFisik = $('statusFisik');
+  if (elStatusFisik) {
+    const baris = [...keadaanSemua.entries()].map(([id, st]) =>
+      id + ': ' + (st.statusJalur || '-') +
+      (st.tabrak && st.tabrak.length ? ' tabrak ' + st.tabrak.join(',') : ''));
+    elStatusFisik.textContent = baris.length ? baris.join(' · ') : '';
+    const elKamera = $('statusKamera');
+    if (elKamera && window.__debugKamera) {
+      const dk = window.__debugKamera;
+      elKamera.textContent = 'Kamera ' + dk.preset + ' · skor komposisi ' +
+        Math.round(dk.skor) + ' · sudut wajah ' + Math.round(dk.sudutWajah) + '° · ' +
+        dk.alasan + (dk.alasanShot ? ' · shot: ' + dk.alasanShot : '');
+    }
+  }
   // render: lewat post shader bila cinematic menyala
   if (cineTotal > 0.03) {
     siapkanPost(layar.width, layar.height);
@@ -1103,12 +1212,12 @@ function bangunKatalog() {
 function gambarVizFisik(keadaanSemua, penghalang) {
   const mau = id => { const el = $(id); return el && el.checked; };
   const aktif = mau('vizCollider') || mau('vizKontak') || mau('vizCG') ||
-    mau('vizJejak') || mau('vizSendi');
+    mau('vizJejak') || mau('vizSendi') || mau('vizJalur') || mau('vizKamera');
   grupViz.visible = !!aktif;
   while (grupViz.children.length) {
     const c = grupViz.children.pop();
-    if (c.geometry) c.geometry.dispose();
-    if (c.material) c.material.dispose();
+    c.traverse(o => { if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose(); });
   }
   if (!aktif || !window.Fisik) return;
   const F = window.Fisik;
@@ -1122,14 +1231,57 @@ function gambarVizFisik(keadaanSemua, penghalang) {
     const m = new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: warna }));
     m.position.set(x, y, z); grupViz.add(m);
   };
+  if (mau('vizKamera') && window.__debugKamera) {
+    const dk = window.__debugKamera;
+    kotakGaris(dk.pos.x, dk.pos.y, dk.pos.z, 0.4, 0.3, 0.4, 0xffffff);
+    kotakGaris(dk.target.x, dk.target.y, dk.target.z, 0.25, 0.25, 0.25, 0x3a7bd5);
+    garis([{ x: dk.pos.x, y: dk.pos.y, z: dk.pos.z },
+           { x: dk.target.x, y: dk.target.y, z: dk.target.z }],
+      dk.masalah && dk.masalah.length ? 0xff2222 : 0x2ea36b);
+    // frustum kasar: empat garis dari kamera melewati target
+    const arahV = { x: dk.target.x - dk.pos.x, y: dk.target.y - dk.pos.y,
+      z: dk.target.z - dk.pos.z };
+    for (const [ox, oy] of [[-1.4, 0.9], [1.4, 0.9], [-1.4, -0.9], [1.4, -0.9]])
+      garis([{ x: dk.pos.x, y: dk.pos.y, z: dk.pos.z },
+        { x: dk.pos.x + arahV.x * 1.6 + ox, y: dk.pos.y + arahV.y * 1.6 + oy,
+          z: dk.pos.z + arahV.z * 1.6 }], 0x888888);
+  }
   if (mau('vizCollider'))
     for (const k of penghalang || [])
       kotakGaris(k.x || 0, (k.tinggi || 3) / 2, k.z || 0, k.w || 1, k.tinggi || 3, k.d || 1, 0xe4572e);
   for (const [id, st] of keadaanSemua || []) {
     const p = pemeran.get(id);
-    if (mau('vizCollider'))
-      kotakGaris(st.pos.x, st.pos.y + F.DIM.tinggi / 2, st.pos.z,
-        F.DIM.lebar, F.DIM.tinggi, F.DIM.kedalaman, 0xffb02e);
+    if (mau('vizCollider')) {
+      // capsule collider karakter (kuning), lingkungan merah di atas
+      // three versi bundel belum punya CapsuleGeometry: silinder +
+      // dua bola ujung = kapsul wireframe yang sama bentuknya
+      const kapsul = new THREE.Group();
+      const bahanKapsul = new THREE.MeshBasicMaterial(
+        { color: 0xffb02e, wireframe: true, transparent: true, opacity: 0.55 });
+      const silinder = new THREE.Mesh(new THREE.CylinderGeometry(
+        F.RADIUS_KAPSUL, F.RADIUS_KAPSUL, F.DIM.tinggi - F.RADIUS_KAPSUL * 2, 10, 1, true),
+        bahanKapsul);
+      kapsul.add(silinder);
+      for (const dy of [-1, 1]) {
+        const bola = new THREE.Mesh(
+          new THREE.SphereGeometry(F.RADIUS_KAPSUL, 10, 6), bahanKapsul);
+        bola.position.y = dy * (F.DIM.tinggi / 2 - F.RADIUS_KAPSUL);
+        kapsul.add(bola);
+      }
+      kapsul.position.set(st.pos.x, st.pos.y + F.DIM.tinggi / 2, st.pos.z);
+      grupViz.add(kapsul);
+    }
+    if (mau('vizJalur')) {
+      const sj = statusJalurTerakhir[id];
+      if (sj && sj.jalur && sj.jalur.length > 1) {
+        garis(sj.jalur.map(p => ({ x: p.x, y: st.pos.y + 0.12, z: p.z })),
+          sj.status === 'unreachable' ? 0xff2222 : 0x2ea36b);
+        if (sj.tujuan) kotakGaris(sj.tujuan.x, st.pos.y + 0.3, sj.tujuan.z,
+          0.35, 0.6, 0.35, sj.status === 'unreachable' ? 0xff2222 : 0x3a7bd5);
+      }
+      if (st.tabrak && st.tabrak.length)
+        kotakGaris(st.pos.x, st.pos.y + 2.95, st.pos.z, 0.55, 0.2, 0.55, 0xff2222);
+    }
     if (mau('vizKontak') && p) {
       for (const sisi of [-1, 1]) {
         const k = F.targetKaki(sisi, st.jarakTempuh || 0, st.kecepatan || 0);
@@ -1178,7 +1330,7 @@ function jalankanValidator() {
     acc += a.durasi;
   });
   const jarak = new Map(), hadapHalus = new Map();
-  const penghalangAwal = F.penghalangDariNaskah(naskah, suasanaAdegan(0).panggung);
+  const penghalangAwal = F.daftarColliderLingkungan(naskah, suasanaAdegan(0).panggung);
   for (let t = 0; t <= totalDurasi; t += 1 / fpsSampel) {
     const { i, a } = adeganPada(t);
     const frame = { t, pemeran: {} };
@@ -1186,11 +1338,11 @@ function jalankanValidator() {
       if (a.tampil && !a.tampil.includes(id)) continue;
       const st = posisiPemeran(id, t);
       const sbl = frames.length && frames[frames.length - 1].pemeran[id];
-      if (permukaan.length && st.postur === 'berdiri' &&
+      if (st.postur === 'berdiri' &&
           st.gesture !== 'lompat' && st.gesture !== 'lompat-kegirangan')
-        st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan);
+        st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan); // ground snap
       if (sbl && Math.hypot(st.pos.x - sbl.pos.x, st.pos.z - sbl.pos.z) < 1.2) {
-        const hasil = F.sweptAABB(sbl.pos, st.pos, { x: 0.34, z: 0.24 }, penghalangAwal);
+        const hasil = F.sweptAABB(sbl.pos, st.pos, { x: F.RADIUS_KAPSUL, z: F.RADIUS_KAPSUL }, penghalangAwal);
         st.pos.x = hasil.pos.x; st.pos.z = hasil.pos.z;
       }
       if (!hadapHalus.has(id)) hadapHalus.set(id, st.hadap);

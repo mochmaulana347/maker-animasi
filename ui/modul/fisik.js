@@ -595,6 +595,256 @@
     return masalah;
   }
 
+
+  // ---------- capsule collider & registrasi lingkungan ----------
+  const RADIUS_KAPSUL = 0.34;
+  function buatColliderKarakter(pos, opsi) {
+    opsi = opsi || {};
+    return { jenis: 'capsule', x: pos.x, y: pos.y || 0, z: pos.z,
+      radius: opsi.radius || RADIUS_KAPSUL,
+      tinggi: opsi.tinggi || DIM.tinggi, id: opsi.id || null };
+  }
+  // Collider lingkungan dari daftar objek: menerima {x,z,w,d,tinggi,
+  // solid,nama} atau bounding box {min:{x,y,z},max:{x,y,z},solid,nama}.
+  // solid===false = dekorasi, tidak menghalangi.
+  function colliderDariObjek(daftar) {
+    const hasil = [];
+    for (const o of daftar || []) {
+      if (!o || o.solid === false) continue;
+      if (o.min && o.max) {
+        hasil.push({ x: (o.min.x + o.max.x) / 2, z: (o.min.z + o.max.z) / 2,
+          w: Math.max(0.05, o.max.x - o.min.x), d: Math.max(0.05, o.max.z - o.min.z),
+          tinggi: Math.max(0.05, (o.max.y || 0) - (o.min.y || 0)),
+          y0: o.min.y || 0, nama: o.nama || 'objek', solid: true });
+      } else if (typeof o.x === 'number' && typeof o.z === 'number') {
+        hasil.push({ x: o.x, z: o.z, w: o.w || 1, d: o.d || 1,
+          tinggi: o.tinggi == null ? 3 : o.tinggi, y0: o.y0 || 0,
+          nama: o.nama || 'penghalang', solid: true });
+      }
+    }
+    return hasil;
+  }
+  // Registrasi lengkap: bawaan panggung + manual naskah
+  // (fisik.penghalang & fisik.collider), yang solid:false dibuang.
+  function daftarColliderLingkungan(naskah, panggung, objekTambahan) {
+    const f = (naskah && naskah.fisik) || {};
+    const mentah = [];
+    if (f.penghalangBawaan !== false && PENGHALANG_PANGGUNG[panggung])
+      mentah.push(...PENGHALANG_PANGGUNG[panggung]);
+    if (Array.isArray(f.penghalang)) mentah.push(...f.penghalang);
+    if (Array.isArray(f.collider)) mentah.push(...f.collider);
+    if (Array.isArray(objekTambahan)) mentah.push(...objekTambahan);
+    return colliderDariObjek(mentah);
+  }
+  function titikDiDalamPenghalang(x, z, penghalang, radius, y) {
+    radius = radius || 0; y = y || 0;
+    for (const k of penghalang || []) {
+      if (k.solid === false) continue;
+      const tinggiKotak = k.tinggi == null ? 3 : k.tinggi;
+      if (y >= (k.y0 || 0) + tinggiKotak) continue;
+      if (Math.abs(x - (k.x || 0)) < (k.w || 1) / 2 + radius &&
+          Math.abs(z - (k.z || 0)) < (k.d || 1) / 2 + radius) return k;
+    }
+    return null;
+  }
+  // Segmen bebas bila tidak memotong AABB yang diperbesar radius kapsul.
+  function segmenBebas(a, b, penghalang, radius) {
+    radius = radius == null ? RADIUS_KAPSUL : radius;
+    const langkah = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.07));
+    for (let i = 0; i <= langkah; i++) {
+      const t = i / langkah;
+      if (titikDiDalamPenghalang(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t,
+          penghalang, radius)) return false;
+    }
+    return true;
+  }
+
+  // ---------- smart pathfinding A* di grid ----------
+  // Grid 0.25 satuan, penghalang diperbesar radius kapsul sehingga celah
+  // yang lebih sempit dari diameter karakter otomatis tertutup.
+  function cariJalur(dari, ke, penghalang, opsi) {
+    opsi = opsi || {};
+    const radius = opsi.radius == null ? RADIUS_KAPSUL : opsi.radius;
+    const sel = opsi.sel || 0.25;
+    const batas = opsi.batas || 9.5;
+    const solid = (penghalang || []).filter(k => k.solid !== false);
+    const tujuanDiDalam = titikDiDalamPenghalang(ke.x, ke.z, solid, radius);
+    if (!tujuanDiDalam && segmenBebas(dari, ke, solid, radius))
+      return { status: 'ok', jalur: [{ x: dari.x, z: dari.z }, { x: ke.x, z: ke.z }],
+        panjang: Math.hypot(ke.x - dari.x, ke.z - dari.z) };
+    const N = Math.floor(batas * 2 / sel) + 1;
+    const keSel = v => Math.round((v + batas) / sel);
+    const keDunia = i => i * sel - batas;
+    const bebas = new Uint8Array(N * N).fill(1);
+    for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++)
+      if (titikDiDalamPenghalang(keDunia(ix), keDunia(iz), solid, radius))
+        bebas[iz * N + ix] = 0;
+    const selBebasTerdekat = (x, z) => {
+      let bx = jepit(keSel(x), 0, N - 1), bz = jepit(keSel(z), 0, N - 1);
+      if (bebas[bz * N + bx]) return [bx, bz];
+      for (let r = 1; r < N; r++)
+        for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const ix = bx + dx, iz = bz + dz;
+          if (ix >= 0 && iz >= 0 && ix < N && iz < N && bebas[iz * N + ix])
+            return [ix, iz];
+        }
+      return null;
+    };
+    const awal = selBebasTerdekat(dari.x, dari.z);
+    let akhir = selBebasTerdekat(ke.x, ke.z);
+    if (tujuanDiDalam && akhir) {
+      // berhenti di sisi datang: sel bebas dekat tujuan yang paling
+      // dekat ke titik awal, bukan memutar ke sisi lain penghalang
+      let terbaik = akhir, skorTerbaik = Infinity;
+      for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
+        if (!bebas[iz * N + ix]) continue;
+        const wx = keDunia(ix), wz = keDunia(iz);
+        const dTujuan = Math.hypot(wx - ke.x, wz - ke.z);
+        if (dTujuan > 1.6) continue;
+        const skor = dTujuan * 2 + Math.hypot(wx - dari.x, wz - dari.z) * 0.35;
+        if (skor < skorTerbaik) { skorTerbaik = skor; terbaik = [ix, iz]; }
+      }
+      akhir = terbaik;
+    }
+    if (!awal || !akhir) return { status: 'unreachable', jalur: [], panjang: 0 };
+    const idx = (x, z) => z * N + x;
+    const g = new Float64Array(N * N).fill(Infinity);
+    const induk = new Int32Array(N * N).fill(-1);
+    const tutup = new Uint8Array(N * N);
+    const h = (x, z) => Math.hypot(x - akhir[0], z - akhir[1]);
+    // binary heap sederhana [f, idx]
+    const heap = [];
+    const dorong = (f, i) => { heap.push([f, i]); let c = heap.length - 1;
+      while (c > 0) { const p = (c - 1) >> 1;
+        if (heap[p][0] <= heap[c][0]) break;
+        [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+    const ambil = () => { const atas = heap[0], akhirH = heap.pop();
+      if (heap.length) { heap[0] = akhirH; let c = 0;
+        for (;;) { let k = c; const l = c * 2 + 1, r = l + 1;
+          if (l < heap.length && heap[l][0] < heap[k][0]) k = l;
+          if (r < heap.length && heap[r][0] < heap[k][0]) k = r;
+          if (k === c) break; [heap[k], heap[c]] = [heap[c], heap[k]]; c = k; } }
+      return atas; };
+    g[idx(awal[0], awal[1])] = 0;
+    dorong(h(awal[0], awal[1]), idx(awal[0], awal[1]));
+    const ARAH = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
+      [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+    let ketemu = false, terdekat = idx(awal[0], awal[1]), hTerdekat = Infinity;
+    while (heap.length) {
+      const [, kini] = ambil();
+      if (tutup[kini]) continue;
+      tutup[kini] = 1;
+      const cx = kini % N, cz = Math.floor(kini / N);
+      const hk = h(cx, cz);
+      if (hk < hTerdekat) { hTerdekat = hk; terdekat = kini; }
+      if (cx === akhir[0] && cz === akhir[1]) { ketemu = true; break; }
+      for (const [dx, dz, biaya] of ARAH) {
+        const nx = cx + dx, nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+        const ni = idx(nx, nz);
+        if (!bebas[ni] || tutup[ni]) continue;
+        // diagonal tidak boleh memotong sudut penghalang
+        if (dx && dz && (!bebas[idx(cx + dx, cz)] || !bebas[idx(cx, cz + dz)])) continue;
+        const ng = g[kini] + biaya;
+        if (ng < g[ni]) { g[ni] = ng; induk[ni] = kini; dorong(ng + h(nx, nz), ni); }
+      }
+    }
+    const tujuanSel = ketemu ? idx(akhir[0], akhir[1]) : terdekat;
+    const titikBalik = [];
+    for (let c = tujuanSel; c !== -1; c = induk[c])
+      titikBalik.push({ x: keDunia(c % N), z: keDunia(Math.floor(c / N)) });
+    titikBalik.reverse();
+    // string-pulling: buang titik yang garis lurusnya bebas
+    const kasar = [{ x: dari.x, z: dari.z }, ...titikBalik];
+    if (ketemu && !tujuanDiDalam) kasar.push({ x: ke.x, z: ke.z });
+    const jalur = [kasar[0]];
+    let jangkar = 0;
+    for (let i = 2; i < kasar.length; i++) {
+      if (!segmenBebas(kasar[jangkar], kasar[i], solid, radius)) {
+        jalur.push(kasar[i - 1]); jangkar = i - 1;
+      }
+    }
+    if (kasar.length > 1) jalur.push(kasar[kasar.length - 1]);
+    let panjang = 0;
+    for (let i = 1; i < jalur.length; i++)
+      panjang += Math.hypot(jalur[i].x - jalur[i - 1].x, jalur[i].z - jalur[i - 1].z);
+    // tujuan di dalam penghalang / tidak terhubung = unreachable,
+    // jalur hanya sampai titik bebas terdekat (berhenti sebelum menembus)
+    const status = ketemu && !tujuanDiDalam ? 'ok' : 'unreachable';
+    return { status, jalur, panjang,
+      penghalangTujuan: tujuanDiDalam ? (tujuanDiDalam.nama || 'penghalang') : null };
+  }
+  // Posisi di sepanjang polyline jalur pada jarak busur s.
+  function posisiDiJalur(jalur, s) {
+    if (!jalur || !jalur.length) return null;
+    if (jalur.length === 1) return { x: jalur[0].x, z: jalur[0].z, hadap: 0, segmen: 0 };
+    let sisa = Math.max(0, s);
+    for (let i = 1; i < jalur.length; i++) {
+      const a = jalur[i - 1], b = jalur[i];
+      const d = Math.hypot(b.x - a.x, b.z - a.z);
+      if (sisa <= d || i === jalur.length - 1) {
+        const t = d < 1e-9 ? 0 : jepit(sisa / d, 0, 1);
+        return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t,
+          hadap: Math.atan2(b.x - a.x, b.z - a.z), segmen: i - 1 };
+      }
+      sisa -= d;
+    }
+  }
+
+  // ---------- collision-aware movement (kecepatan + delta time) ----------
+  // state: {x,z,y,hadap,kecepatanAktual}; target {x,z} atau jalur polyline.
+  // Mengembalikan state baru; animasi jalan mengikuti kecepatan aktual,
+  // tertahan penghalang = kecepatan aktual turun, bukan jalan di tempat.
+  function gerakLangkah(state, target, dt, opsi) {
+    opsi = opsi || {};
+    dt = jepit(dt || 1 / 30, 0.001, 0.1);
+    const penghalang = opsi.penghalang || [];
+    const radius = opsi.radius == null ? RADIUS_KAPSUL : opsi.radius;
+    const vMaks = opsi.kecepatan || 1.55;
+    let tujuan = target;
+    if (Array.isArray(target)) {           // polyline: kejar titik berikutnya
+      tujuan = target.find(p => Math.hypot(p.x - state.x, p.z - state.z) > 0.12)
+        || target[target.length - 1];
+    }
+    const dx = tujuan.x - state.x, dz = tujuan.z - state.z;
+    const jarak = Math.hypot(dx, dz);
+    const akselerasi = opsi.akselerasi || 6;
+    let v = state.kecepatanAktual || 0;
+    const vMau = jarak < 0.03 ? 0 : Math.min(vMaks, Math.max(0.25, jarak * 2.2));
+    v += jepit(vMau - v, -akselerasi * dt, akselerasi * dt);
+    const langkah = Math.min(jarak, v * dt);
+    const dari = { x: state.x, y: state.y || 0, z: state.z };
+    const ke = jarak < 1e-9 ? dari
+      : { x: state.x + dx / jarak * langkah, y: dari.y, z: state.z + dz / jarak * langkah };
+    // CCD: swept capsule (lingkaran radius) vs AABB, substep anti-tunneling
+    const hasil = sweptAABB(dari, ke, { x: radius, z: radius }, penghalang);
+    const gerakNyata = Math.hypot(hasil.pos.x - dari.x, hasil.pos.z - dari.z);
+    const vAktual = gerakNyata / dt;
+    const tertahan = langkah > 0.005 && gerakNyata < langkah * 0.35;
+    // arah hadap terpisah dari arah gerak: berputar terbatas ke arah jalan
+    let hadap = state.hadap || 0;
+    if (jarak > 0.03 && !opsi.hadapTetap) {
+      const mau = Math.atan2(dx, dz);
+      let beda = mau - hadap;
+      while (beda > Math.PI) beda -= Math.PI * 2;
+      while (beda < -Math.PI) beda += Math.PI * 2;
+      hadap += jepit(beda, -3.4 * dt, 3.4 * dt);
+    }
+    // ground detection + snapping halus (tangga/rampa/platform)
+    const tanah = tinggiTanah(hasil.pos.x, hasil.pos.z, opsi.permukaan || []);
+    const ySbl = state.y || 0;
+    const y = Math.abs(tanah - ySbl) < 0.02 ? tanah
+      : ySbl + jepit(tanah - ySbl, -3.2 * dt, 3.2 * dt);
+    return { x: hasil.pos.x, z: hasil.pos.z, y, hadap,
+      kecepatanAktual: tertahan ? vAktual : v,
+      kecepatanAnimasi: vAktual,          // kaki mengikuti gerak nyata
+      tertahan, tabrak: hasil.tabrak,
+      sampai: jarak <= Math.max(0.04, langkah),
+      collider: buatColliderKarakter({ x: hasil.pos.x, y, z: hasil.pos.z },
+        { radius, id: state.id }) };
+  }
+
   // ---------- schema scene script ----------
   const INTERAKSI_SAH = ['duduk', 'meja', 'sandar', 'pintu', 'ambil', 'pegang',
     'lepas', 'tangga', 'dorong'];
@@ -639,6 +889,9 @@
     panjangLangkah, frekuensiLangkah, targetKaki, ikDuaSendi,
     permukaanDariNaskah, tinggiTanah, penghalangDariNaskah,
     sweptAABB, pisahAntarkarakter, batasiSendi, pusatGravitasi,
+    RADIUS_KAPSUL, buatColliderKarakter, colliderDariObjek,
+    daftarColliderLingkungan, titikDiDalamPenghalang, segmenBebas,
+    cariJalur, posisiDiJalur, gerakLangkah,
     MesinKeadaan, koreksiInteraksi, validasiTimeline, validasiSchema,
     jepit, lerp, halus,
   };

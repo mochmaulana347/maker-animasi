@@ -363,12 +363,12 @@
     // e = amplop 0..1; semua offset dikali e supaya masuk/keluar halus
     switch (nama) {
       case 'lambai':
-        p.bahuKananX -= 2.45 * e; p.bahuKananZ += 0.25 * e;
+        p.bahuKananX -= 1.62 * e; p.bahuKananZ += 0.18 * e; p.sikuKananX -= 0.55 * e; // lambai setinggi bahu, bukan ke atas kepala
         p.sikuKananX += (Math.sin(t * 5.5) * 0.32 - 0.2) * e;
         p.kepalaZ += 0.05 * e;
         break;
       case 'lambai-pelan':                                     // dadah perpisahan, pelan & berat
-        p.bahuKananX -= 2.3 * e; p.bahuKananZ += 0.35 * e;
+        p.bahuKananX -= 1.5 * e; p.bahuKananZ += 0.22 * e; p.sikuKananX -= 0.6 * e;
         p.sikuKananX += (Math.sin(t * 3.4) * 0.4 - 0.3) * e;
         p.kepalaX += 0.14 * e; p.badanX += 0.08 * e;
         break;
@@ -416,7 +416,7 @@
         p.badanX += 0.16 * e; p.kepalaX += 0.12 * e;
         break;
       case 'garuk-kepala': // eksplisit saja
-        p.bahuKananX -= 2.15 * e; p.sikuKananX -= 1.7 * e;
+        p.bahuKananX -= 1.35 * e; p.sikuKananX -= 1.85 * e;
         p.pergelanganKananX += Math.sin(t * 4) * 0.16 * e;
         p.kepalaZ += 0.1 * e;
         break;
@@ -640,7 +640,7 @@
         p.badanX += 0.14 * e; p.kepalaX += Math.sin(t * 3.2) * 0.09 * e;
         break;
       case 'tos':
-        p.bahuKananX -= 2.85 * e; p.bahuKananZ += 0.18 * e;
+        p.bahuKananX -= 1.85 * e; p.bahuKananZ += 0.12 * e;
         p.sikuKananX += 0.15 * e;
         p.akarY += Math.sin(Math.min(1, e) * Math.PI) * 0.16;
         p.kepalaX -= 0.14 * e;
@@ -664,7 +664,7 @@
         p.sikuKiriX -= 0.4 * e; p.sikuKananX -= 0.4 * e;
         break;
       case 'lambai-dua-tangan':
-        p.bahuKiriX -= 2.8 * e; p.bahuKananX -= 2.8 * e;
+        p.bahuKiriX -= 1.55 * e; p.bahuKananX -= 1.55 * e; p.sikuKiriX -= 0.5 * e; p.sikuKananX -= 0.5 * e;
         p.bahuKiriZ += 0.42 * e; p.bahuKananZ += 0.42 * e;
         p.sikuKiriX += (Math.sin(t * 10) * 0.5 - 0.2) * e;
         p.sikuKananX += (Math.sin(t * 10 + 1.6) * 0.5 - 0.2) * e;
@@ -724,8 +724,8 @@
         const lompat = Math.abs(Math.sin(t * 5.2));
         p.akarY += lompat * 0.42 * e;
         p.squash += (0.5 - lompat) * 0.14 * e;
-        p.bahuKiriX -= (2.2 + Math.sin(t * 10.4) * 0.5) * e;
-        p.bahuKananX -= (2.2 - Math.sin(t * 10.4) * 0.5) * e;
+        p.bahuKiriX -= (1.05 + Math.sin(t * 10.4) * 0.35) * e;
+        p.bahuKananX -= (1.05 - Math.sin(t * 10.4) * 0.35) * e;
         p.bahuKiriZ += 0.5 * e; p.bahuKananZ += 0.5 * e;
         p.kakiKiriX -= lompat * 0.5 * e; p.kakiKananX -= lompat * 0.3 * e;
         p.lututKiriX += lompat * 0.9 * e; p.lututKananX += lompat * 0.6 * e;
@@ -737,8 +737,8 @@
         p.akarY += Math.abs(Math.sin(ketuk)) * 0.13 * e;
         p.badanZ += Math.sin(ketuk) * 0.2 * e;
         p.badanY += Math.sin(ketuk * 0.5) * 0.34 * e;
-        p.bahuKiriX -= (1.5 + Math.sin(ketuk) * 0.9) * e;
-        p.bahuKananX -= (1.5 - Math.sin(ketuk) * 0.9) * e;
+        p.bahuKiriX -= (0.95 + Math.sin(ketuk) * 0.45) * e;
+        p.bahuKananX -= (0.95 - Math.sin(ketuk) * 0.45) * e;
         p.bahuKiriZ += 0.55 * e; p.bahuKananZ += 0.55 * e;
         p.sikuKiriX -= (0.7 + Math.max(0, Math.sin(ketuk + 1.2)) * 0.8) * e;
         p.sikuKananX -= (0.7 + Math.max(0, Math.sin(ketuk + Math.PI + 1.2)) * 0.8) * e;
@@ -751,7 +751,7 @@
       }
       case 'jatuh-tersandung':
         p.akarRotX += e * 1.25; p.akarY -= e * 0.85;
-        p.bahuKiriX -= 2.3 * e; p.bahuKananX -= 2.5 * e;
+        p.bahuKiriX -= 1.35 * e; p.bahuKananX -= 1.45 * e;
         p.bahuKiriZ += 0.6 * e; p.bahuKananZ += 0.6 * e;
         p.kakiKiriX += 0.55 * e; p.kakiKananX -= 0.7 * e;
         p.lututKiriX += 0.7 * e; p.lututKananX += 0.4 * e;
@@ -795,7 +795,7 @@
         p.lututKiriX += 0.35 * e; p.lututKananX += 0.35 * e; p.akarY -= 0.1 * e;
         break;
       case 'melempar':
-        p.bahuKananX -= (2.75 - e * 1.9) * Math.min(1, e * 1.5);
+        p.bahuKananX -= (1.95 - e * 1.25) * Math.min(1, e * 1.5);
         p.sikuKananX -= (1.15 - e * 1.0) * Math.min(1, e * 1.5);
         p.badanY += (0.4 - e * 0.75) * Math.min(1, e * 1.5);
         p.badanX += e * 0.3;
@@ -804,8 +804,8 @@
         break;
       case 'memanjat': {
         const panjat = t * 3.6;
-        p.bahuKiriX -= (2.35 + Math.sin(panjat) * 0.55) * e;
-        p.bahuKananX -= (2.35 + Math.sin(panjat + Math.PI) * 0.55) * e;
+        p.bahuKiriX -= (1.85 + Math.sin(panjat) * 0.4) * e;
+        p.bahuKananX -= (1.85 + Math.sin(panjat + Math.PI) * 0.4) * e;
         p.sikuKiriX -= (0.7 + Math.max(0, Math.sin(panjat - 1)) * 0.8) * e;
         p.sikuKananX -= (0.7 + Math.max(0, Math.sin(panjat + Math.PI - 1)) * 0.8) * e;
         p.kakiKiriX -= (0.85 + Math.sin(panjat + Math.PI) * 0.5) * e;
@@ -841,14 +841,14 @@
         p.kepalaY += Math.sin(t * 1.7) * 0.4 * e;
         break;
       case 'berlari-panik':
-        p.bahuKiriX -= 2.5 * e; p.bahuKananX -= 2.5 * e;
+        p.bahuKiriX -= 0.85 * e; p.bahuKananX -= 0.85 * e; // panik: tangan rendah, bukan terangkat
         p.bahuKiriZ += 0.55 * e; p.bahuKananZ += 0.55 * e;
         p.sikuKiriX += Math.sin(t * 13) * 0.5 * e;
         p.sikuKananX += Math.sin(t * 13 + 1.6) * 0.5 * e;
         p.badanX += 0.22 * e; p.kepalaX -= 0.2 * e;
         break;
       case 'menunjuk-langit':
-        p.bahuKananX -= 3.0 * e; p.sikuKananX += 0.18 * e;
+        p.bahuKananX -= 1.95 * e; p.sikuKananX += 0.12 * e;
         p.kepalaX -= 0.55 * e; p.badanX -= 0.12 * e;
         p.bahuKiriZ += 0.35 * e;
         break;
@@ -1210,7 +1210,7 @@
           p.akarY += Math.sin(q * Math.PI) * 0.85;
           p.squash = -Math.sin(q * Math.PI) * 0.09;
           const e = Math.sin(q * Math.PI);
-          p.bahuKiriX -= 2.4 * e; p.bahuKananX -= 2.4 * e;
+          p.bahuKiriX -= 1.5 * e; p.bahuKananX -= 1.5 * e;
           p.kakiKiriX -= 0.35 * e; p.kakiKananX -= 0.15 * e;
           p.lututKiriX += 0.8 * e; p.lututKananX += 0.55 * e;
         } else p.squash = Math.sin((pr - 0.78) / 0.22 * Math.PI) * 0.17;

@@ -709,3 +709,53 @@ Panel **Fisik & QC**: saklar physical realism, kecepatan putar
 root/sendi melanggar, tombol **Validasi animasi** (daftar masalah,
 klik = lompat ke frame) dan **Auto-fix aman** (hanya perbaikan yang
 mempertahankan maksud gerakan). Contoh: `contoh/08-uji-fisik.json`.
+
+## Physics, collision & smart pathfinding (v1.7.0)
+
+Perintah gerak lama tetap sama — penulis naskah tidak perlu tahu posisi
+tembok:
+
+```json
+{"pemeran": "badrun", "animasi": "jalan", "ke": [x, z], "durasi": 4}
+```
+
+Engine menghitung rute aman (A* di grid 0,25 satuan, penghalang
+diperbesar radius capsule karakter 0,34): memutar tembok, lewat pintu
+dan celah yang cukup lebar, celah lebih sempit dari diameter karakter
+tidak dipaksa. Tujuan di dalam penghalang / terkurung = status
+`unreachable`, karakter berhenti di titik bebas terdekat, tidak
+menembus. Tanpa `durasi`, lama jalan dihitung dari panjang jalur
+(kecepatan manusia 1,55 satuan/detik, lari 3,4).
+
+Collider lingkungan: penghalang bawaan per panggung + manual lewat
+`fisik.penghalang` / `fisik.collider` (kotak `{x,z,w,d,tinggi,nama}`
+atau bounding box `{min,max,nama}`). Objek dekorasi beri
+`"solid": false` supaya tidak menghalangi. Karakter memakai capsule
+collider; gerakan diuji kontinu (swept/CCD) dan menyusuri permukaan
+(slide), antarkarakter dipisah supaya tidak bertumpuk, kaki menapak
+permukaan (tangga/rampa/platform) dengan ground snapping.
+
+Debug: panel **Fisik & QC** → *Visualisasi collider* (capsule kuning,
+lingkungan merah) dan *Debug pathfinding* (jalur hijau, tujuan biru,
+unreachable/tabrak merah) + baris status per pemeran.
+Contoh: `contoh/09-uji-pathfinding.json`, pengujian otomatis:
+`node scripts/uji-pathfinding.js`.
+
+## AI cinematography & smart camera (v1.7.0)
+
+Preset lama tetap sah. Tambahan: `"preset": "auto"` — engine memilih
+shot dari konteks (lokasi baru = establishing, emosional = close-up
+push-in, berjalan = tracking/follow, dua bicara = two-shot,
+mendengarkan = over-shoulder, sendirian = wide pull-out) tanpa penulis
+mengatur koordinat kamera. Override manual sutradara: preset eksplisit
+seperti biasa; `"bebas": true` pada kamera melewati koreksi otomatis.
+
+Kamera selalu obstacle-aware (raycast ke collider lingkungan, tidak
+menembus tembok/objek solid, pandangan tertutup dicarikan sudut
+alternatif), face-aware (close-up/medium/shot-reverse/OTS memprioritaskan
+depan atau 3/4 wajah, bukan punggung), dan composition-evaluated
+(karakter dalam frame, kepala tidak terpotong, ukuran sesuai shot,
+ruang subtitle; komposisi buruk dikoreksi sudut/jaraknya). Aturan
+180 derajat percakapan dijaga saat koreksi. Debug: panel Fisik & QC →
+*Debug kamera* (posisi, target, raycast, frustum, skor komposisi +
+alasan koreksi). Uji: `node scripts/uji-kamera.js`.

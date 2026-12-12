@@ -9,7 +9,9 @@ karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, 
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
 (termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
 
-**Baru di v1.6.0 — physical realism + validator:** gait berbasis jarak
+**Baru di v1.7.0 — physics, collision & smart pathfinding:** capsule collider, registrasi collider lingkungan (dekorasi `solid:false`), A* memutar tembok/lewat pintu, tujuan tak terjangkau berhenti sebagai `unreachable`, debug jalur di panel Fisik & QC, gesture tangan terangkat dikecilkan drastis. Contoh `contoh/09-uji-pathfinding.json`, uji `node scripts/uji-pathfinding.js`.
+
+**v1.6.0 — physical realism + validator:** gait berbasis jarak
 tempuh dengan foot locking (kaki stance tidak meluncur), IK dua sendi
 kaki/tangan, collision swept anti-tembus dinding + pisah antarkarakter,
 state machine gerakan dengan blending, interaksi lingkungan dari naskah

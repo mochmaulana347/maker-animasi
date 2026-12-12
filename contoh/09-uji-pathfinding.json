@@ -1,0 +1,171 @@
+{
+ "judul": "Uji Pathfinding: Memutar Tembok",
+ "rasio": "9:16",
+ "resolusi": 1080,
+ "fps": 30,
+ "panggung": "pos-ronda",
+ "waktu": "siang",
+ "cuaca": "cerah",
+ "gayaKarakter": "blok",
+ "musik": {
+  "jenis": "tenang",
+  "volume": 0.3
+ },
+ "figuran": false,
+ "versiApi": 2,
+ "fisik": {
+  "penghalang": [
+   {
+    "x": -1.6,
+    "z": 0,
+    "w": 3.2,
+    "d": 0.4,
+    "tinggi": 2.6,
+    "nama": "tembok uji kiri"
+   },
+   {
+    "x": 2.2,
+    "z": 0,
+    "w": 2.0,
+    "d": 0.4,
+    "tinggi": 2.6,
+    "nama": "tembok uji kanan"
+   },
+   {
+    "x": 0,
+    "z": -2.2,
+    "w": 2.2,
+    "d": 0.9,
+    "tinggi": 1.0,
+    "nama": "meja uji"
+   },
+   {
+    "x": 4.5,
+    "z": 2.5,
+    "w": 1,
+    "d": 1,
+    "tinggi": 1,
+    "nama": "pot dekorasi",
+    "solid": false
+   }
+  ]
+ },
+ "pemeran": [
+  {
+   "id": "badrun",
+   "skin": "bapak-ronda",
+   "posisi": [
+    -2.5,
+    2.5
+   ],
+   "hadap": 0
+  },
+  {
+   "id": "kakek",
+   "skin": "kakek-sarung",
+   "posisi": [
+    2.5,
+    2.5
+   ],
+   "hadap": 0
+  }
+ ],
+ "adegan": [
+  {
+   "durasi": 9,
+   "kamera": {
+    "preset": "lebar",
+    "gerakan": "diam"
+   },
+   "aksi": [
+    {
+     "pemeran": "badrun",
+     "animasi": "jalan",
+     "ke": [
+      -2.5,
+      -1.4
+     ]
+    },
+    {
+     "pemeran": "kakek",
+     "animasi": "jalan",
+     "ke": [
+      2.5,
+      -1.4
+     ]
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "kakek",
+     "teks": "Lewat celah pintunya, Drun.",
+     "mulai": 1,
+     "durasi": 3
+    }
+   ],
+   "narasi": "",
+   "subtitle": "Pathfinding memutar tembok, lewat celah"
+  },
+  {
+   "durasi": 7,
+   "kamera": {
+    "preset": "medium",
+    "gerakan": "tracking",
+    "target": "badrun"
+   },
+   "aksi": [
+    {
+     "pemeran": "badrun",
+     "animasi": "jalan",
+     "ke": [
+      0,
+      -2.2
+     ]
+    },
+    {
+     "pemeran": "kakek",
+     "gesture": "angguk",
+     "mulai": 4
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "badrun",
+     "teks": "Mejanya tidak ditabrak.",
+     "mulai": 4,
+     "durasi": 2.5
+    }
+   ],
+   "narasi": "",
+   "subtitle": "Berhenti sebelum meja (unreachable)"
+  },
+  {
+   "durasi": 8,
+   "kamera": {
+    "preset": "lebar",
+    "gerakan": "pan-kanan"
+   },
+   "aksi": [
+    {
+     "pemeran": "badrun",
+     "animasi": "jalan",
+     "ke": [
+      2.5,
+      2.5
+     ]
+    },
+    {
+     "pemeran": "kakek",
+     "animasi": "jalan",
+     "ke": [
+      -2.5,
+      2.5
+     ]
+    }
+   ],
+   "dialog": [],
+   "narasi": "",
+   "subtitle": "Berpapasan tanpa bertumpuk"
+  }
+ ]
+}

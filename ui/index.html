@@ -110,6 +110,10 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <label class="check"><input type="checkbox" id="vizCG"> Pusat gravitasi</label>
     <label class="check"><input type="checkbox" id="vizJejak"> Jejak root</label>
     <label class="check"><input type="checkbox" id="vizSendi"> Sendi melanggar batas</label>
+    <label class="check"><input type="checkbox" id="vizJalur"> Debug pathfinding (jalur hijau, tujuan biru, unreachable/tabrak merah)</label>
+    <p class="kecil" id="statusFisik"></p>
+    <label class="check"><input type="checkbox" id="vizKamera"> Debug kamera (posisi, target, raycast, komposisi)</label>
+    <p class="kecil" id="statusKamera"></p>
     <div class="baris"><button id="btnValidator" style="flex:1">🔍 Validasi animasi</button>
     <button id="btnAutoFix" style="flex:1">🛠 Auto-fix aman</button></div>
     <div id="hasilValidator"><p class="kecil">Validator memeriksa foot sliding, melayang, tembus dinding/lantai, teleport, tumpuk badan, sendi mustahil, kontak objek, dan transisi.</p></div>
@@ -151,6 +155,7 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 <script src="modul/GLTFLoader.js"></script>
 <script src="modul/gesture.js"></script>
 <script src="modul/fisik.js"></script>
+<script src="modul/kamera.js"></script>
 <script src="modul/aksen.js"></script>
 <script src="modul/properti.js"></script>
 <script src="modul/blokman.js"></script>

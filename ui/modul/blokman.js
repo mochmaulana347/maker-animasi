@@ -106,40 +106,102 @@
     return m;
   }
 
-  // Wajah dinamis: digambar ulang di kanvas tiap frame dari parameter
+  // Wajah dinamis: digambar ulang tiap frame dari parameter
   // Gesture.parameterWajah (alis/mata/mulut/lirikan/air mata/dll),
   // di-blend halus antar ekspresi, berkedip otomatis, mulut bicara.
-  function warnaKulitDari(tex) {
+  //
+  // Fitur digambar LANGSUNG ke tekstur skin karakter itu sendiri
+  // (kanvas skin diperbesar 16x), BUKAN bidang tambalan terpisah:
+  // warna kulit, tekstur piksel, dan pencahayaan/bayangan menyatu
+  // persis dengan skin, rambut/kumis/kacamata bawaan tetap utuh.
+  // Hanya sel fitur bawaan (alis/mata/mulut tengah) yang dibersihkan
+  // sekali di awal dengan warna kulit asli hasil sampel skin.
+  const SKALA_TEX = 16;                 // skin 64px -> kanvas 1024px
+  const WAJAH_X = 8 * SKALA_TEX;        // muka depan kepala: piksel skin
+  const WAJAH_Y = 8 * SKALA_TEX;        // (8,8)..(16,16) -> 128x128 kanvas
+  const WAJAH_S = 8 * SKALA_TEX;
+  function buatTeksturWajah(tex) {
     try {
       const img = tex && tex.image;
-      if (!img || !img.width) return '#e8b48c';
-      const c = document.createElement('canvas'); c.width = c.height = 64;
-      const g = c.getContext('2d'); g.drawImage(img, 0, 0, 64, 64);
-      // titik pipi; ambil yang paling terang supaya tidak kena rambut/jenggot
-      const titik = [[8, 12], [15, 12], [8, 13], [15, 13], [9, 13], [14, 13]];
-      let terbaik = null, terang = -1;
-      for (const [x, y] of titik) {
-        const d = g.getImageData(x, y, 1, 1).data;
-        if (d[3] > 200 && d[0] + d[1] + d[2] > terang) {
-          terang = d[0] + d[1] + d[2]; terbaik = d;
-        }
+      if (!img || !img.width) return null;
+      // baca piksel wajah asli 8x8
+      const kecil = document.createElement('canvas'); kecil.width = kecil.height = 64;
+      const gk = kecil.getContext('2d'); gk.drawImage(img, 0, 0, 64, 64);
+      const data = gk.getImageData(8, 8, 8, 8).data;
+      const sel = (x, y) => { const i = (y * 8 + x) * 4;
+        return [data[i], data[i + 1], data[i + 2], data[i + 3]]; };
+      // warna kulit dasar: mode dari jangkar dagu/pipi tengah yang
+      // hampir selalu kulit (bukan rambut/kumis/kacamata), TANPA
+      // dicerahkan — persis warna skin aslinya
+      const jangkar = [[3, 7], [4, 7], [2, 7], [5, 7], [3, 3], [4, 3], [3, 4], [4, 4]];
+      const hitung = new Map();
+      for (const [x, y] of jangkar) {
+        const c = sel(x, y);
+        if (c[3] < 200 || c[0] + c[1] + c[2] < 180) continue;   // gelap = bukan kulit
+        const kunci = c.slice(0, 3).join(',');
+        hitung.set(kunci, (hitung.get(kunci) || 0) + 1);
       }
-      if (!terbaik) return '#e8b48c';
-      const cerah = (v, target) => Math.min(255, Math.round(v * .92 + target * .22));
-      return `rgb(${cerah(terbaik[0], 238)},${cerah(terbaik[1], 198)},${cerah(terbaik[2], 168)})`;
-    } catch (e) { return '#e8b48c'; }
+      let dasar = [232, 180, 140], terbanyak = 0;
+      for (const [kunci, n] of hitung)
+        if (n > terbanyak) { terbanyak = n; dasar = kunci.split(',').map(Number); }
+      const miripKulit = c => c[3] > 200 && c[0] - c[2] >= 25 &&
+        Math.hypot(c[0] - dasar[0], c[1] - dasar[1], c[2] - dasar[2]) < 95;
+      // warna pengisi per kolom mengikuti gradasi dagu skin sendiri
+      const warnaKolom = x => {
+        const c = sel(x, 7);
+        const pakai = miripKulit(c) ? c : dasar;
+        return `rgb(${pakai[0]},${pakai[1]},${pakai[2]})`;
+      };
+      // kanvas dasar: skin diperbesar tanpa smoothing (piksel tetap
+      // kotak khas Minecraft), fitur bawaan dibersihkan setempat
+      const dasarKanvas = document.createElement('canvas');
+      dasarKanvas.width = dasarKanvas.height = 64 * SKALA_TEX;
+      const gd = dasarKanvas.getContext('2d');
+      gd.imageSmoothingEnabled = false;
+      gd.drawImage(img, 0, 0, 64 * SKALA_TEX, 64 * SKALA_TEX);
+      const bersihkan = (x, y, paksa) => {
+        if (!paksa && miripKulit(sel(x, y))) return;  // sudah kulit, biarkan
+        gd.fillStyle = warnaKolom(x);
+        gd.fillRect(WAJAH_X + x * SKALA_TEX, WAJAH_Y + y * SKALA_TEX,
+          SKALA_TEX, SKALA_TEX);
+      };
+      for (let x = 1; x <= 6; x++) bersihkan(x, 2, false);       // alis bawaan
+      for (const y of [3, 4]) for (const x of [1, 2, 5, 6]) bersihkan(x, y, true); // mata
+      // skin komunitas matanya dua baris (baris 4-5), skin lokal
+      // kumisnya di baris 5: bedakan dari sel putih mata yang pucat
+      // keabu-abuan di pipi — kumis/jenggot tidak ikut terhapus
+      const pipi = sel(1, 5), iris = sel(2, 5);
+      const mataDuaBaris = (pipi[0] + pipi[1] + pipi[2] > 480 &&
+        Math.max(pipi[0], pipi[1], pipi[2]) - Math.min(pipi[0], pipi[1], pipi[2]) < 45) ||
+        iris[2] > iris[0] + 30 || iris[1] > iris[0] + 40;   // mata anime biru/hijau
+      if (mataDuaBaris) for (const x of [1, 2, 5, 6]) bersihkan(x, 5, true);
+      bersihkan(3, 6, true); bersihkan(4, 6, true);              // mulut tengah
+      for (const x of [2, 5]) {                                   // sudut bibir lebar
+        const c = sel(x, 6);
+        if (!miripKulit(c) && c[0] - c[2] >= 25) bersihkan(x, 6, true);
+      }
+      // kanvas kerja yang dipakai material karakter
+      const kanvas = document.createElement('canvas');
+      kanvas.width = kanvas.height = 64 * SKALA_TEX;
+      const g = kanvas.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(dasarKanvas, 0, 0);
+      const tekstur = new THREE.CanvasTexture(kanvas);
+      tekstur.magFilter = THREE.NearestFilter;      // piksel skin tetap kotak
+      tekstur.minFilter = THREE.LinearMipmapLinearFilter;
+      tekstur.encoding = THREE.sRGBEncoding;
+      tekstur.anisotropy = 4;
+      return { tekstur, kanvas, dasarKanvas,
+        kulit: `rgb(${dasar[0]},${dasar[1]},${dasar[2]})` };
+    } catch (e) { return null; }
   }
+  // Menggambar fitur wajah saja (kanvas transparan di luar fitur) pada
+  // kotak 160x160 yang dipetakan pemanggil ke muka depan kepala.
+  // Latar kulit asli skin tetap terlihat; `kulit` = warna kulit persis
+  // skin, hanya untuk kelopak mata.
   function gambarWajah(g, p, t, kulit) {
-    const S = 160;
-    g.clearRect(0, 0, S, S);
     g.lineCap = 'round'; g.lineJoin = 'round';
     const mataY = 76, mataX = [55, 105];
-    // tambal wajah skin supaya fitur dinamis menggantikan fitur bawaan
-    g.fillStyle = kulit;
-    g.beginPath();   // tambalan persegi membulat selebar wajah, bukan lingkaran
-    if (g.roundRect) g.roundRect(14, 36, 132, 108, 30);
-    else g.ellipse(80, 90, 66, 54, 0, 0, 7);
-    g.fill();
     // rona pipi
     if (p.rona > 0.03) {
       g.fillStyle = `rgba(255,120,140,${0.42 * p.rona})`;
@@ -333,8 +395,12 @@
       blob.rotation.x = -Math.PI / 2; blob.position.y = .03; blob.renderOrder = 1;
       this.group.add(blob); this.blob = blob;
 
+      // tekstur per karakter: skin asli + wajah dinamis digambar ke
+      // dalamnya, jadi seluruh badan tetap skin yang sama persis
+      this.wajahInfo = buatTeksturWajah(tex);
+      const texKarakter = this.wajahInfo ? this.wajahInfo.tekstur : tex;
       const K = (w, h, d, ox, oy, v0, v1, ov) => {
-        const m = kotakSkin(tex, w, h, d, ox, oy, v0 == null ? 0 : v0, v1 == null ? 1 : v1, ov);
+        const m = kotakSkin(texKarakter, w, h, d, ox, oy, v0 == null ? 0 : v0, v1 == null ? 1 : v1, ov);
         m.scale.setScalar(U);
         return m;
       };
@@ -352,20 +418,11 @@
       const kepala = new THREE.Group(); kepala.position.y = 4 * U; leher.add(kepala);
       kepala.add(K(8, 8, 8, 0, 0));
       kepala.add(K(8, 8, 8, 32, 0, 0, 1, 1.07));   // lapisan rambut/topi
-      this.wajahKanvas = document.createElement('canvas');
-      this.wajahKanvas.width = this.wajahKanvas.height = 160;
-      this.wajahTekstur = new THREE.CanvasTexture(this.wajahKanvas);
-      this.wajahTekstur.encoding = THREE.sRGBEncoding;
-      this.wajahTekstur.anisotropy = 4;
-      this.kulit = warnaKulitDari(tex);
-      this.wajah = new THREE.Mesh(new THREE.PlaneGeometry(8 * U, 8 * U),
-        new THREE.MeshBasicMaterial({ map: this.wajahTekstur, transparent: true, depthWrite: false, opacity: 0 }));
-      this.wajah.position.z = 4.45 * U; this.wajah.renderOrder = 3;
-      kepala.add(this.wajah);
+      this.kulit = this.wajahInfo ? this.wajahInfo.kulit : '#e8b48c';
       const G0 = global.Gesture;
       this.wajahParams = G0 ? G0.parameterWajah('netral', 1) : {};
       this.wajahTarget = Object.assign({}, this.wajahParams);
-      this.wajahAlpha = 0; this.kedipT = 1.5 + Math.random() * 3; this.kedipFase = 0;
+      this.kedipT = 1.5 + Math.random() * 3; this.kedipFase = 0;
       this.propertiAktif = undefined; this.propertiObj = null;
       this.kepala = kepala; this.leher = leher;
 
@@ -586,9 +643,7 @@
       const bw = 1 - Math.exp(-9 * dt);
       for (const kunci of Object.keys(this.wajahTarget))
         this.wajahParams[kunci] += (this.wajahTarget[kunci] - this.wajahParams[kunci]) * bw;
-      const alphaMau = 1;
-      this.wajahAlpha += (alphaMau - this.wajahAlpha) * (1 - Math.exp(-7 * dt));
-      if (this.wajahAlpha > 0.01) {
+      if (this.wajahInfo) {
         this.kedipT -= dt;
         if (this.kedipT <= 0) { this.kedipFase = 0.17; this.kedipT = 2.1 + Math.random() * 3.2; }
         let kedip = 1;
@@ -619,10 +674,21 @@
           p.lirikanX = this.keadaan.lirikan[0] || 0;
           p.lirikanY = this.keadaan.lirikan[1] || 0;
         }
-        gambarWajah(this.wajahKanvas.getContext('2d'), p, t, this.kulit);
-        this.wajahTekstur.needsUpdate = true;
-        this.wajah.material.opacity = this.wajahAlpha;
-      } else this.wajah.material.opacity = 0;
+        // pulihkan muka depan dari skin bersih, lalu gambar fitur
+        // dinamis di atasnya — kulit asli tetap jadi latarnya
+        const info = this.wajahInfo;
+        const g = info.kanvas.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.drawImage(info.dasarKanvas, WAJAH_X, WAJAH_Y, WAJAH_S, WAJAH_S,
+          WAJAH_X, WAJAH_Y, WAJAH_S, WAJAH_S);
+        g.save();
+        g.beginPath(); g.rect(WAJAH_X, WAJAH_Y, WAJAH_S, WAJAH_S); g.clip();
+        g.translate(WAJAH_X, WAJAH_Y);
+        g.scale(WAJAH_S / 160, WAJAH_S / 160);
+        gambarWajah(g, p, t, this.kulit);
+        g.restore();
+        info.tekstur.needsUpdate = true;
+      }
     }
   }
 

@@ -1073,24 +1073,45 @@ const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(
 
 // ---------- musik prosedural + narasi ----------
 let audioCtx = null, musikNode = null;
-let mesinSuara = null, adeganSuaraTerakhir = -1;
+let mesinSuara = null, adeganSuaraTerakhir = -1, suaraRusak = false;
 const langkahTerakhir = new Map(), gestureSuaraTerakhir = new Map();
+// Audio TIDAK BOLEH membekukan Play: kegagalan AudioContext/suara hanya
+// mematikan suara (dengan pesan di panel), timeline visual tetap jalan.
 function pastikanSuara() {
-  if (!window.Suara) return null;
-  if (!mesinSuara) {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    mesinSuara = window.Suara.buatSuara({ audioContext: audioCtx });
+  if (!window.Suara || suaraRusak) return null;
+  try {
+    if (!mesinSuara) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('AudioContext tidak tersedia');
+      audioCtx = audioCtx || new AC();
+      mesinSuara = window.Suara.buatSuara({ audioContext: audioCtx });
+    }
+    mesinSuara.aturVolume({ master: +($('volMaster')?.value ?? 0.9),
+      sfx: +($('volSfx')?.value ?? 0.8), ambience: +($('volAmbience')?.value ?? 0.6),
+      musik: +$('volMusik').value });
+    if (mesinSuara.lanjutkan) {
+      const p = mesinSuara.lanjutkan();
+      if (p && p.catch) p.catch(() => {});
+    }
+    return mesinSuara;
+  } catch (e) {
+    suaraRusak = true; mesinSuara = null;
+    status('Suara tidak bisa jalan (' + e.message + ') — pratinjau visual tetap diputar.');
+    return null;
   }
-  mesinSuara.aturVolume({ master: +($('volMaster')?.value ?? 0.9),
-    sfx: +($('volSfx')?.value ?? 0.8), ambience: +($('volAmbience')?.value ?? 0.6),
-    musik: +$('volMusik').value });
-  if (mesinSuara.lanjutkan) mesinSuara.lanjutkan();
-  return mesinSuara;
 }
 const PERMUKAAN_PANGGUNG = { 'jalan-kampung':'aspal', 'pos-ronda':'kayu',
   'warung-kopi':'keramik', 'dalam-rumah':'keramik', 'mushola':'beton' };
 function suaraFrame(t, i, a, dialogAktif, keadaanSemua) {
   if (!main) return;
+  try { suaraFrameDalam(t, i, a, dialogAktif, keadaanSemua); }
+  catch (e) {
+    if (!suaraRusak) status('Suara berhenti karena error (' + e.message +
+      ') — pratinjau visual tetap diputar.');
+    suaraRusak = true; mesinSuara = null;
+  }
+}
+function suaraFrameDalam(t, i, a, dialogAktif, keadaanSemua) {
   const S = pastikanSuara(); if (!S) return;
   const suasana = suasanaAdegan(i);
   if (i !== adeganSuaraTerakhir) {
@@ -1105,7 +1126,7 @@ function suaraFrame(t, i, a, dialogAktif, keadaanSemua) {
       (suasana.musik && suasana.musik.volume) ?? +$('volMusik').value);
   }
   S.ducking(!!dialogAktif);
-  if (kamera) S.aturPendengar({ x: kamera.position.x, y: kamera.position.y, z: kamera.position.z });
+  S.aturPendengar({ x: camera.position.x, y: camera.position.y, z: camera.position.z });
   for (const [id, st] of keadaanSemua) {
     // footstep dari jarak tempuh kaki sebenarnya (tiap panjang langkah),
     // bukan durasi animasi; berhenti bergerak = berhenti berbunyi
@@ -1527,16 +1548,29 @@ let rafId = null, tDinding = 0;
 function putar() {
   hentiKatalog();
   if (main) return pause();
+  if (!naskah || !totalDurasi) { status('Belum ada naskah untuk diputar.'); return; }
+  // Play di ujung timeline = putar ulang dari awal, bukan diam.
+  if (tSekarang >= totalDurasi - 0.01) { tSekarang = 0; narasiTerakhir = -1; }
   main = true; $('btnMain').textContent = '⏸ Jeda';
+  status('Memutar pratinjau…');
   tDinding = performance.now() - tSekarang * 1000 / kecepatanQC;
   adeganSuaraTerakhir = -1; pastikanSuara();
   const langkah = now => {
     if (!main) return;
-    tSekarang = (now - tDinding) / 1000 * kecepatanQC;
-    if (tSekarang >= totalDurasi) { tSekarang = totalDurasi; gambarFrame(tSekarang); return pause(true); }
-    const { i, a } = adeganPada(tSekarang);
-    if (i !== narasiTerakhir) { narasiTerakhir = i; if (a.narasi) ucapNarasi(a.narasi); }
-    gambarFrame(tSekarang, 1 / 60);
+    try {
+      tSekarang = (now - tDinding) / 1000 * kecepatanQC;
+      if (tSekarang >= totalDurasi) { tSekarang = totalDurasi; gambarFrame(tSekarang); return pause(true); }
+      const { i, a } = adeganPada(tSekarang);
+      if (i !== narasiTerakhir) { narasiTerakhir = i; if (a.narasi) ucapNarasi(a.narasi); }
+      gambarFrame(tSekarang, 1 / 60);
+    } catch (e) {
+      // Error frame tidak boleh membekukan Play tanpa pesan.
+      console.error('Play berhenti:', e);
+      pause();
+      status('⚠ Pratinjau berhenti karena error: ' + e.message +
+        ' — seret timeline untuk memeriksa frame, atau terapkan ulang naskahnya.');
+      return;
+    }
     rafId = requestAnimationFrame(langkah);
   };
   rafId = requestAnimationFrame(langkah);
@@ -1807,6 +1841,7 @@ document.querySelectorAll('#kecepatanQC button').forEach(b => b.onclick = () => 
 window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator,
   autoFixValidator, get hasilValidator() { return hasilValidator; }, grupViz,
   get naskah() { return naskah; }, get totalDurasi() { return totalDurasi; },
+  get tSekarang() { return tSekarang; }, get main() { return main; }, putar, pause,
   setWaktu(t) { tSekarang = t; gambarFrame(t); } };
 
 // ---------- mulai ----------

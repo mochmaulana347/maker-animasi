@@ -376,17 +376,23 @@
         p.bahuKananX -= 1.5 * e; p.sikuKananX += 0.3 * e;      // siku lurus menunjuk
         p.badanY -= 0.18 * e; p.kepalaY -= 0.15 * e;
         break;
-      case 'usap-air-mata': // hanya bila naskah memanggil eksplisit, sekali usap pelan
-        p.bahuKananX -= 0.85 * e; p.sikuKananX -= 1.85 * e;
-        p.bahuKananZ -= 0.22 * e;
-        p.pergelanganKananX += Math.sin(t * 2.2) * 0.14 * e;
-        p.kepalaX += 0.1 * e; p.kepalaZ += 0.06 * e; p.badanX += 0.05 * e;
+      case 'usap-air-mata':
+        // Menangis natural: mata berkaca, menunduk, diam. Tangan TIDAK
+        // naik ke wajah — hanya bergerak sangat kecil di pangkuan lalu
+        // kembali diam (keluhan user: tangan terangkat saat menangis aneh).
+        p.bahuKananX -= 0.22 * e; p.sikuKananX -= 0.45 * e;
+        p.bahuKananZ -= 0.1 * e;
+        p.pergelanganKananX += Math.sin(t * 1.4) * 0.05 * e;
+        p.kepalaX += 0.16 * e; p.kepalaZ += 0.04 * e; p.badanX += 0.06 * e;
+        p.bahuKiriZ -= 0.03 * e; p.bahuKananZ -= 0.03 * e;
         break;
-      case 'tutup-wajah': // eksplisit saja, halus, tanpa guncangan
-        p.bahuKiriX -= 0.9 * e; p.bahuKananX -= 0.9 * e;
-        p.sikuKiriX -= 1.9 * e; p.sikuKananX -= 1.9 * e;
-        p.bahuKiriZ -= 0.28 * e; p.bahuKananZ -= 0.28 * e;
-        p.kepalaX += 0.18 * e; p.badanX += 0.08 * e;
+      case 'tutup-wajah':
+        // Sama: tidak ada tangan menutup wajah. Kepala menunduk dalam,
+        // kedua tangan bertumpu rendah di pangkuan/lutut.
+        p.bahuKiriX -= 0.45 * e; p.bahuKananX -= 0.45 * e;
+        p.sikuKiriX -= 0.35 * e; p.sikuKananX -= 0.35 * e;
+        p.bahuKiriZ -= 0.12 * e; p.bahuKananZ -= 0.12 * e;
+        p.kepalaX += 0.24 * e; p.badanX += 0.1 * e;
         break;
       case 'pegang-dada': // tangan rendah di perut/dada bawah, eksplisit saja
         p.bahuKananX -= 0.38 * e; p.sikuKananX -= 1.2 * e;
@@ -427,9 +433,11 @@
         p.kepalaX += 0.26 * e; p.badanX += 0.1 * e;
         p.bahuKiriZ -= 0.04 * e; p.bahuKananZ -= 0.04 * e;
         break;
-      case 'tangan-di-pipi': // eksplisit saja, menempel ringan
-        p.bahuKananX -= 0.7 * e; p.sikuKananX -= 1.95 * e;
-        p.kepalaZ += 0.12 * e; p.kepalaX += 0.08 * e;
+      case 'tangan-di-pipi':
+        // Kepala miring menunduk saja; tangan tetap rendah di pangkuan,
+        // tidak naik menempel pipi (terlihat lebay di momen sedih).
+        p.bahuKananX -= 0.25 * e; p.sikuKananX -= 0.5 * e;
+        p.kepalaZ += 0.12 * e; p.kepalaX += 0.12 * e;
         break;
       case 'angguk':
         p.kepalaX += Math.sin(Math.min(1, e) * Math.PI * 1.6) * 0.16;
@@ -469,10 +477,12 @@
         p.badanZ += Math.sin(t * 0.9) * 0.02 * e;
         break;
       case 'pegang-cangkir':
-        p.bahuKananX -= 0.62 * e; p.sikuKananX -= 1.55 * e;
-        p.bahuKiriX -= 0.4 * e; p.sikuKiriX -= 1.15 * e;       // dua tangan memegang cangkir
-        p.bahuKiriZ -= 0.25 * e; p.bahuKananZ -= 0.25 * e;
-        p.kepalaX += (0.16 + Math.max(0, Math.sin(t * 0.55)) * 0.14) * e; // sesekali menunduk menyeruput
+        // Cangkir rendah di pangkuan, bukan terangkat setinggi dada —
+        // di momen sedih/terharu tangan terangkat terlihat aneh.
+        p.bahuKananX -= 0.34 * e; p.sikuKananX -= 0.85 * e;
+        p.bahuKiriX -= 0.24 * e; p.sikuKiriX -= 0.65 * e;
+        p.bahuKiriZ -= 0.16 * e; p.bahuKananZ -= 0.16 * e;
+        p.kepalaX += (0.13 + Math.max(0, Math.sin(t * 0.55)) * 0.08) * e;
         break;
       case 'berdoa':
         p.bahuKiriX -= 0.75 * e; p.bahuKananX -= 0.75 * e;

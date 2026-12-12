@@ -40,7 +40,14 @@ for (const berkas of process.argv.slice(2)) {
       if (aksi.postur && !G.POSTUR.includes(aksi.postur)) salah.push(`adegan ${i + 1}: postur ${aksi.postur}`);
       if (aksi.gesture && !G.GESTURE[aksi.gesture] && !G.TAHAN.includes(aksi.gesture))
         salah.push(`adegan ${i + 1}: gesture ${aksi.gesture}`);
-      if (aksi.ekspresi && !G.EKSPRESI.includes(aksi.ekspresi)) salah.push(`adegan ${i + 1}: ekspresi ${aksi.ekspresi}`);
+      if (aksi.ekspresi && !G.EKSPRESI.includes(G.normalisasiEkspresi(aksi.ekspresi)))
+        salah.push(`adegan ${i + 1}: ekspresi ${aksi.ekspresi}`);
+      if (aksi.aksen !== undefined && aksi.aksen !== null) {
+        const daftarAksen = Array.isArray(aksi.aksen) ? aksi.aksen : [aksi.aksen];
+        for (const a of daftarAksen)
+          if (!G.AKSEN.includes(G.AKSEN_ALIAS[String(a).toLowerCase()] || String(a).toLowerCase()))
+            salah.push(`adegan ${i + 1}: aksen ${a}`);
+      }
       if (aksi.ekspresiIntensitas !== undefined &&
           !(aksi.ekspresiIntensitas >= 0 && aksi.ekspresiIntensitas <= 1))
         salah.push(`adegan ${i + 1}: ekspresiIntensitas di luar 0..1`);

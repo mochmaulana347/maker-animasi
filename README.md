@@ -9,7 +9,18 @@ karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, 
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
 (termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
 
-**Baru di v1.1.0 — gesture, postur, ekspresi:** karakter tidak lagi cuma berdiri.
+**Baru di v1.3.0 — wajah piksel kotak lembar referensi:** 50 ekspresi bernama
+(Netral, Senang, Menyeringai, Datar, Mager, Pusing mata spiral, Sinis, Skeptis,
+Canggung, Sungkan, Dingin, Teriak, Muntah, Meringis, Nangis Histeris, Shock mata
+putih, Pingsan wajah pucat, Mati mata X, dll) + ekspresi klasik lama, mata persegi
+putih dengan pupil kotak dan pantulan kecil, alis piksel tebal, mulut piksel yang
+tetap lip-sync mengikuti bunyi dialog, rona pipi garis pink, air mata blok, dan
+aksen simbol di atas kepala (Zzz, ?, !, urat marah, bintang, gemetar, keringat,
+air mata, rasa malu, panik, petir) otomatis dari ekspresi atau lewat field
+`aksen` di naskah. Semua digambar langsung ke tekstur skin sehingga warna dan
+pencahayaan menyatu, dan bisa dipratinjau per kelompok di katalog panel.
+
+**v1.1.0 — gesture, postur, ekspresi:** karakter tidak lagi cuma berdiri.
 Naskah bisa memanggil postur (duduk, duduk-lantai, bersandar, membungkuk, berlutut,
 tiduran, sedih, duduk-sedih), gesture tangan (usap-air-mata, tutup-wajah, pegang-dada,
 tepuk-bahu, menengadah, berdoa, pegang-cangkir, tangan-belakang, dll), dan ekspresi

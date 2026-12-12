@@ -195,185 +195,221 @@
         kulit: `rgb(${dasar[0]},${dasar[1]},${dasar[2]})` };
     } catch (e) { return null; }
   }
-  // Menggambar fitur wajah saja (kanvas transparan di luar fitur) pada
-  // kotak 160x160 yang dipetakan pemanggil ke muka depan kepala.
-  // Latar kulit asli skin tetap terlihat; `kulit` = warna kulit persis
-  // skin, hanya untuk kelopak mata.
+  // Menggambar fitur wajah gaya PIKSEL KOTAK lembar referensi user:
+  // mata persegi putih + pupil kotak gelap, kelopak garis atas, alis
+  // piksel tebal miring, mulut piksel sederhana, rona pipi garis pink,
+  // air mata biru blok, keringat tetes, urat marah. Semua bentuk
+  // disnap ke grid 4px pada kotak 160x160 (8 sel skin x 20px), tanpa
+  // lengkung/gradasi. Latar kulit asli skin tetap terlihat; `kulit`
+  // hanya untuk kelopak mata, persis warna skin.
   function gambarWajah(g, p, t, kulit) {
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    const mataY = 76, mataX = [55, 105];
-    // rona pipi
+    const jepit01 = v => Math.max(0, Math.min(1, v || 0));
+    const snap = v => Math.round(v / 4) * 4;
+    const kotak = (x, y, w, h, warna) => {
+      g.fillStyle = warna;
+      g.fillRect(snap(x), snap(y), Math.max(4, snap(w)), Math.max(4, snap(h)));
+    };
+    const goyang = p.gemetar > 0.03
+      ? Math.round(Math.sin(t * 34) * 3 * p.gemetar / 4) * 4 : 0;
+    g.save();
+    g.translate(goyang, 0);
+
+    // wajah pucat (pingsan/shock/mati): tint lavender di area wajah,
+    // fitur tetap digambar di atasnya
+    if (p.wajahPucat > 0.03) {
+      const pucat = jepit01(p.wajahPucat);
+      kotak(12, 40, 136, 104, `rgba(154,148,190,${0.14 * pucat})`);
+      kotak(20, 44, 120, 96, `rgba(154,148,190,${0.2 * pucat})`);
+      kotak(28, 48, 104, 88, `rgba(154,148,190,${0.22 * pucat})`);
+    }
+
+    // rona pipi: garis-garis pink miring ala lembar referensi
     if (p.rona > 0.03) {
-      g.fillStyle = `rgba(255,120,140,${0.42 * p.rona})`;
-      for (const x of [36, 124]) { g.beginPath(); g.ellipse(x, 103, 12, 7.5, 0, 0, 7); g.fill(); }
+      const warna = `rgba(244,114,150,${0.72 * jepit01(p.rona)})`;
+      for (const sisi of [-1, 1]) {
+        const cx = 80 + sisi * 48;
+        for (let i = 0; i < 3; i++)
+          for (let j = 0; j < 3; j++)
+            kotak(cx - 14 + i * 12 + j * 4, 104 - j * 6, 10, 4, warna);
+      }
     }
-    // kantung mata lelah
+    // kantung mata lelah: garis piksel ungu-abu di bawah mata
     if (p.kantung > 0.03) {
-      g.strokeStyle = `rgba(90,70,90,${0.5 * p.kantung})`; g.lineWidth = 3.4;
-      for (const x of mataX) { g.beginPath(); g.arc(x, mataY + 5, 11.5, 0.4, Math.PI - 0.4); g.stroke(); }
+      const warna = `rgba(96,76,104,${0.62 * jepit01(p.kantung)})`;
+      for (const x of [40, 120]) {
+        kotak(x - 14, 100, 28, 4, warna);
+        kotak(x - 10, 104, 20, 4, warna);
+      }
     }
-    // Mata natural anti-melotot: bentuk almond lebih kecil, iris besar
-    // mengisi mata (putih hanya di sisi), kelopak atas menutup ~sepertiga
-    // saat netral rileks; mata lebar penuh hanya kaget/takut intensitas
-    // tinggi. Pantulan cahaya: highlight utama + pantulan kecil kedua,
-    // arah konsisten dari kiri-atas, ikut bergerak halus dengan lirikan.
-    const buka = Math.max(0, Math.min(1.3, p.mataBuka));
-    const kilau = Math.max(0, Math.min(1, p.kilauMata == null ? 0.75 : p.kilauMata));
+
+    const mataY = 80, mataX = [40, 120];
+    const buka = Math.max(0, Math.min(1.35, p.mataBuka));
+    const kilau = jepit01(p.kilauMata == null ? 0.75 : p.kilauMata);
     for (let i = 0; i < 2; i++) {
       const x = mataX[i], dalam = i === 0 ? 1 : -1;
-      if (p.mataSenyum > 0.55 && buka < 0.6) {
-        g.strokeStyle = '#2a1c12'; g.lineWidth = 5;
-        g.beginPath(); g.arc(x, mataY + 5, 10.5, Math.PI * 1.14, Math.PI * 1.86); g.stroke();
-      } else if (buka < 0.14) {
-        g.strokeStyle = '#2a1c12'; g.lineWidth = 4.4;
-        g.beginPath(); g.arc(x, mataY - 3, 10.5, 0.3, Math.PI - 0.3); g.stroke();
-      } else {
-        const w = 11.5;                       // setengah lebar mata
-        const h = 4.6 + 6.2 * buka;           // setengah tinggi penuh
-        // fraksi kelopak atas: netral ~0.36, kaget ~0.06, lelah ~0.6
-        const kelopak = Math.max(0.04, Math.min(0.86,
-          0.36 - (buka - 1) * 0.95 + p.mataSempit * 0.3));
-        const lidY = mataY - h + 2 * h * kelopak;
-        const bentukMata = () => {            // almond: ujung runcing
-          g.beginPath();
-          g.moveTo(x - w, mataY);
-          g.quadraticCurveTo(x - w * 0.35, mataY - h * 1.18, x, mataY - h);
-          g.quadraticCurveTo(x + w * 0.55, mataY - h * 1.05, x + w, mataY - h * 0.12);
-          g.quadraticCurveTo(x + w * 0.4, mataY + h * 0.95, x, mataY + h * 0.92);
-          g.quadraticCurveTo(x - w * 0.55, mataY + h * 0.9, x - w, mataY);
-          g.closePath();
-        };
-        g.save(); bentukMata(); g.clip();
-        g.fillStyle = '#fdfaf4';              // putih mata, tidak dominan
-        g.fillRect(x - w - 1, mataY - h - 2, 2 * w + 2, 2 * h + 4);
-        // iris bergradasi: tepi gelap, bawah lebih terang
-        const ix = x + p.lirikanX * 4.2, iy = mataY + 1 + p.lirikanY * 3.4;
-        const ir = Math.min(7.4, h * 0.78);
-        const grad = g.createRadialGradient(ix, iy + ir * 0.45, ir * 0.15, ix, iy, ir);
-        grad.addColorStop(0, '#8a5a33');
-        grad.addColorStop(0.55, '#5d3a1e');
-        grad.addColorStop(1, '#2e1c0e');
-        g.fillStyle = grad;
-        g.beginPath(); g.ellipse(ix, iy, ir * 0.92, ir, 0, 0, 7); g.fill();
-        g.strokeStyle = 'rgba(30,18,10,.8)'; g.lineWidth = 1.6;   // cincin iris
-        g.beginPath(); g.ellipse(ix, iy, ir * 0.92, ir, 0, 0, 7); g.stroke();
-        g.fillStyle = '#140d08';              // pupil jelas
-        g.beginPath(); g.ellipse(ix, iy, ir * 0.44, ir * 0.5, 0, 0, 7); g.fill();
-        // kilau basah permukaan mata (busur bawah iris)
-        g.strokeStyle = `rgba(255,255,255,${0.28 * kilau})`; g.lineWidth = 2;
-        g.beginPath(); g.ellipse(ix, iy, ir * 0.78, ir * 0.86, 0, 0.5, Math.PI - 0.5); g.stroke();
-        // pantulan cahaya utama + pantulan kecil kedua (kiri-atas)
-        g.fillStyle = `rgba(255,255,255,${0.95 * kilau})`;
-        g.beginPath(); g.ellipse(ix - ir * 0.34, iy - ir * 0.42, 2.1, 2.5, -0.4, 0, 7); g.fill();
-        g.fillStyle = `rgba(255,255,255,${0.6 * kilau})`;
-        g.beginPath(); g.ellipse(ix + ir * 0.38, iy + ir * 0.34, 1.15, 1.15, 0, 0, 7); g.fill();
-        // kelopak atas (kulit) menutup bagian atas mata
-        g.fillStyle = kulit;
-        g.fillRect(x - w - 1, mataY - h - 2, 2 * w + 2, lidY - (mataY - h - 2));
-        // bayangan lembut di bawah kelopak
-        const bayang = g.createLinearGradient(0, lidY, 0, lidY + 5);
-        bayang.addColorStop(0, 'rgba(90,55,30,.30)');
-        bayang.addColorStop(1, 'rgba(90,55,30,0)');
-        g.fillStyle = bayang;
-        g.fillRect(x - w - 1, lidY, 2 * w + 2, 5);
-        g.restore();
-        // garis mata atas tegas mengikuti tepi kelopak + garis bawah tipis
-        g.strokeStyle = '#2a1c12'; g.lineWidth = 3.6;
-        g.beginPath();
-        g.moveTo(x - w, mataY + (lidY - mataY) * 0.35);
-        g.quadraticCurveTo(x, lidY - h * 0.22, x + w, mataY - h * 0.12 + (lidY - mataY) * 0.3);
-        g.stroke();
-        g.strokeStyle = 'rgba(42,28,18,.45)'; g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(x - w * 0.8, mataY + h * 0.62);
-        g.quadraticCurveTo(x, mataY + h * 1.02, x + w * 0.8, mataY + h * 0.5);
-        g.stroke();
-      }
-      // alis lebih ramping, sejajar mata baru
-      const ay = 57 - p.alisY * 11;
-      const yDalam = ay + p.alisMiring * 9, yLuar = ay - p.alisMiring * 5;
-      g.strokeStyle = 'rgba(40,26,18,.92)'; g.lineWidth = 5.4;
-      g.beginPath();
-      g.moveTo(x - dalam * 13, yLuar);
-      g.quadraticCurveTo(x, Math.min(yDalam, yLuar) - 3, x + dalam * 12, yDalam);
-      g.stroke();
-    }
-    // hidung + kerutan
-    g.strokeStyle = 'rgba(120,70,45,.8)'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(80, 86); g.lineTo(77, 97); g.quadraticCurveTo(80, 100, 85, 98); g.stroke();
-    if (p.hidung > 0.05) {
-      g.strokeStyle = `rgba(120,70,45,${0.85 * p.hidung})`; g.lineWidth = 3.6;
-      for (const dy of [0, 7]) {
-        g.beginPath(); g.moveTo(68, 78 + dy); g.quadraticCurveTo(80, 83 + dy, 92, 78 + dy); g.stroke();
-      }
-    }
-    // mulut
-    const getar = p.bibirGetar > 0.03 ? Math.sin(t * 42) * 2.2 * p.bibirGetar : 0;
-    const mx = 80 + getar, my = 118 + (p.rahang || 0) * 4.5;
-    const lebar = 10 + 19 * p.mulutLebar;
-    if (p.mulutBuka > 0.07) {
-      const h = 4 + 25 * p.mulutBuka;
-      const lengkungY = p.mulutLengkung * 8;
-      g.fillStyle = '#6e2a24';
-      g.beginPath();
-      g.moveTo(mx - lebar, my - lengkungY);
-      g.quadraticCurveTo(mx, my - h * 0.55 - lengkungY, mx + lebar, my - lengkungY);
-      g.quadraticCurveTo(mx, my + h, mx - lebar, my - lengkungY);
-      g.fill();
-      if (p.gigi > 0.4) {
-        g.fillStyle = '#fff';
-        g.beginPath();
-        g.moveTo(mx - lebar * .92, my - lengkungY - 1);
-        g.quadraticCurveTo(mx, my - h * 0.5 - lengkungY, mx + lebar * .92, my - lengkungY - 1);
-        g.lineTo(mx + lebar * .8, my + h * 0.24);
-        g.quadraticCurveTo(mx, my + h * 0.4, mx - lebar * .8, my + h * 0.24);
-        g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(160,160,160,.7)'; g.lineWidth = 2;
-        for (const fx of [-0.45, 0, 0.45]) {
-          g.beginPath(); g.moveTo(mx + fx * lebar, my - lengkungY);
-          g.lineTo(mx + fx * lebar, my + h * 0.3); g.stroke();
+      if (p.mataX > 0.35) {
+        // mata X (sakit/mati): dua garis piksel menyilang
+        for (let k = -2; k <= 2; k++) {
+          kotak(x + k * 6 - 4, mataY + k * 6 - 4, 8, 8, '#2a1c12');
+          kotak(x + k * 6 - 4, mataY - k * 6 - 4, 8, 8, '#2a1c12');
         }
+      } else if (p.mataSpiral > 0.35) {
+        // mata spiral pusing: cincin kotak konsentris + titik tengah
+        const warna = '#2a1c12';
+        kotak(x - 16, mataY - 16, 32, 6, warna); kotak(x - 16, mataY + 10, 32, 6, warna);
+        kotak(x - 16, mataY - 16, 6, 32, warna); kotak(x + 10, mataY - 16, 6, 32, warna);
+        kotak(x - 8, mataY - 8, 16, 5, warna); kotak(x - 8, mataY + 4, 16, 5, warna);
+        kotak(x - 8, mataY - 8, 5, 16, warna); kotak(x + 3, mataY - 8, 5, 16, warna);
+        kotak(x - 3, mataY - 3, 6, 6, warna);
+      } else if (p.mataSenyum > 0.55 && buka < 0.62) {
+        // mata senyum melengkung: tangga piksel ^ terbalik (∩)
+        const warna = '#2a1c12';
+        kotak(x - 16, mataY + 2, 8, 6, warna); kotak(x + 8, mataY + 2, 8, 6, warna);
+        kotak(x - 10, mataY - 5, 8, 6, warna); kotak(x + 2, mataY - 5, 8, 6, warna);
+        kotak(x - 5, mataY - 10, 10, 6, warna);
+      } else if (buka < 0.14) {
+        // mata tertutup: garis piksel melengkung ke bawah (∪ tipis)
+        const warna = '#2a1c12';
+        kotak(x - 16, mataY - 4, 10, 6, warna); kotak(x + 6, mataY - 4, 10, 6, warna);
+        kotak(x - 8, mataY + 1, 16, 6, warna);
+      } else {
+        // mata kotak referensi: putih persegi, pupil kotak gelap besar,
+        // kelopak atas garis tebal; pantulan cahaya kotak kecil di pupil
+        const w = 30;
+        const h = Math.max(10, snap(12 + 24 * Math.min(1.15, buka)));
+        const atas = mataY - h / 2;
+        kotak(x - w / 2, atas, w, h, '#ffffff');
+        const pupilW = p.mataPutih > 0.35 ? 8 : 15;
+        const pupilH = Math.max(8, h - 8);
+        const px = x + Math.round((p.lirikanX * 6) / 4) * 4;
+        const py = mataY + Math.round((p.lirikanY * 5) / 4) * 4;
+        kotak(px - pupilW / 2, py - pupilH / 2, pupilW, pupilH, '#241611');
+        if (kilau > 0.08 && p.mataPutih <= 0.35) {
+          kotak(px - pupilW / 2 + 2, py - pupilH / 2 + 2, 5, 5,
+            `rgba(255,255,255,${0.95 * kilau})`);
+          kotak(px + pupilW / 2 - 6, py + pupilH / 2 - 6, 4, 4,
+            `rgba(255,255,255,${0.55 * kilau})`);
+        }
+        if (p.mataBintang > 0.35) {
+          kotak(px - 3, py - 11, 6, 22, '#ffc107');
+          kotak(px - 11, py - 3, 22, 6, '#ffc107');
+          kotak(px - 4, py - 4, 8, 8, '#fff3c4');
+        }
+        // kelopak atas (kulit skin) + garis mata atas tebal
+        const kelopak = Math.max(0, Math.min(0.82,
+          0.08 - (buka - 1) * 0.55 + p.mataSempit * 0.42));
+        if (kelopak > 0.04) kotak(x - w / 2, atas, w, h * kelopak, kulit);
+        kotak(x - w / 2 - 2, atas + h * kelopak - 3, w + 4, 6, '#2a1c12');
+        kotak(x - w / 2, atas + h - 3, w, 4, 'rgba(42,28,18,.5)');
       }
-      g.fillStyle = 'rgba(232,110,120,.9)';
-      g.beginPath(); g.ellipse(mx, my + h * 0.62, lebar * .5, h * .26, 0, 0, 7); g.fill();
+      // alis piksel tebal miring (tangga kotak mengikuti kemiringan)
+      const ay = 54 - p.alisY * 10;
+      const yDalam = ay + p.alisMiring * 10, yLuar = ay - p.alisMiring * 6;
+      const tebal = 5 + (p.alisTebal == null ? 0.65 : p.alisTebal) * 4;
+      for (let k = 0; k < 4; k++) {
+        const f = k / 3;
+        const bx = x - dalam * 16 + dalam * f * 30;
+        const by = yLuar + (yDalam - yLuar) * f;
+        kotak(bx - 5, by - tebal / 2, 11, tebal, 'rgba(43,28,18,.95)');
+      }
+    }
+
+    // hidung piksel kecil + kerutan jijik/marah
+    kotak(78, 96, 5, 10, 'rgba(122,74,48,.75)');
+    kotak(74, 104, 13, 4, 'rgba(122,74,48,.75)');
+    if (p.hidung > 0.05) {
+      const warna = `rgba(122,74,48,${0.9 * jepit01(p.hidung)})`;
+      for (const dy of [0, 7]) {
+        kotak(64, 88 + dy, 12, 4, warna); kotak(74, 92 + dy, 12, 4, warna);
+        kotak(84, 88 + dy, 12, 4, warna);
+      }
+    }
+
+    // mulut piksel: senyum/cemberut tangga kotak, terbuka blok merah
+    // tua + gigi putih blok + lidah pink; bentuk mengikuti lip-sync
+    const getar = p.bibirGetar > 0.03
+      ? Math.round(Math.sin(t * 42) * 2.4 * p.bibirGetar / 4) * 4 : 0;
+    const mx = 80 + getar, my = 126 + snap((p.rahang || 0) * 5);
+    const lebar = snap(16 + 26 * Math.max(0.25, p.mulutLebar));
+    if (p.mulutBuka > 0.07) {
+      const h = Math.max(8, snap(6 + 30 * p.mulutBuka));
+      const lengkungY = snap(p.mulutLengkung * 6);
+      kotak(mx - lebar / 2, my - lengkungY - h / 2, lebar, h, '#5d211c');
+      kotak(mx - lebar / 2 + 4, my - lengkungY - h / 2 + 4,
+        lebar - 8, Math.max(4, h - 8), '#7a2d24');
+      if (p.gigi > 0.35) {
+        const gh = Math.max(6, snap(h * 0.42));
+        kotak(mx - lebar / 2 + 3, my - lengkungY - h / 2 + 2, lebar - 6, gh, '#ffffff');
+        for (const fx of [-0.28, 0, 0.28])
+          kotak(mx + fx * lebar - 2, my - lengkungY - h / 2 + 2, 4, gh,
+            'rgba(150,150,150,.75)');
+      }
+      kotak(mx - lebar * 0.28, my - lengkungY + h * 0.18,
+        lebar * 0.56, Math.max(5, h * 0.3), '#e86e7c');   // lidah dalam mulut
+      kotak(mx - lebar / 2, my - lengkungY - h / 2 - 3, lebar, 5, '#4a1a16');
     } else {
-      g.strokeStyle = '#7a352a'; g.lineWidth = 5;
       const l = p.mulutLengkung;
-      g.beginPath();
-      if (l >= 0) g.arc(mx, my - lebar * l * 0.75, lebar, 0.3, Math.PI - 0.3);
-      else g.arc(mx, my + lebar * -l * 0.75 + 8, lebar, Math.PI + 0.35, Math.PI * 2 - 0.35);
-      g.stroke();
+      const warna = '#6e2f24';
+      const naik = snap(Math.abs(l) * 9);
+      if (l >= 0.08) {           // senyum: tengah rendah, sudut naik
+        kotak(mx - lebar / 2, my - naik, 9, 6, warna);
+        kotak(mx + lebar / 2 - 9, my - naik, 9, 6, warna);
+        kotak(mx - lebar / 4, my - naik / 2, lebar / 2, 6, warna);
+        kotak(mx - 8, my + 2, 16, 6, warna);
+      } else if (l <= -0.08) {   // cemberut: tengah tinggi, sudut turun
+        kotak(mx - lebar / 2, my + naik - 4, 9, 6, warna);
+        kotak(mx + lebar / 2 - 9, my + naik - 4, 9, 6, warna);
+        kotak(mx - lebar / 4, my + naik / 2 - 4, lebar / 2, 6, warna);
+        kotak(mx - 8, my - 6, 16, 6, warna);
+      } else {                   // datar/serius: garis lurus piksel
+        kotak(mx - lebar / 2, my - 3, lebar, 6, warna);
+      }
+      if (p.gigi > 0.5 && l > 0.25)   // menyeringai gigi blok
+        kotak(mx - lebar / 2 + 4, my - naik + 5, lebar - 8, 7, '#ffffff');
     }
-    // air mata mengalir
+    // lidah menjulur (ekspresi menunjuk ala lembar referensi)
+    if (p.lidah > 0.25) {
+      kotak(mx - 9, my + 7, 18, 20 * jepit01(p.lidah), '#ef7d90');
+      kotak(mx - 2, my + 9, 4, 15 * jepit01(p.lidah), '#d95d74');
+    }
+    // muntah hijau blok dari mulut
+    if (p.muntah > 0.2) {
+      const h = 38 * jepit01(p.muntah);
+      kotak(mx - 14, my + 4, 28, h, '#7cb342');
+      kotak(mx - 18, my + 4 + h - 8, 36, 9, '#689f38');
+      kotak(mx - 7, my + 8, 6, h - 10, '#aed581');
+    }
+
+    // air mata biru mengalir blok dari mata
     if (p.airMata > 0.04) {
-      g.fillStyle = `rgba(110,185,245,${0.92 * Math.min(1, p.airMata + .25)})`;
+      const warna = `rgba(66,165,245,${0.94 * Math.min(1, p.airMata + .25)})`;
       for (const x of mataX) {
-        const panjang = 26 + 52 * p.airMata;
-        g.beginPath(); g.ellipse(x, mataY + 9 + panjang / 2, 4.2, panjang / 2, 0, 0, 7); g.fill();
-        const jatuh = ((t * 55 + x) % 46);
-        g.beginPath(); g.ellipse(x, mataY + 16 + panjang + jatuh * 0.7, 4, 6, 0, 0, 7); g.fill();
+        const panjang = snap(24 + 58 * p.airMata);
+        kotak(x - 7, mataY + 8, 14, panjang, warna);
+        kotak(x - 3, mataY + 12, 5, Math.max(8, panjang - 14), 'rgba(187,222,251,.9)');
+        const jatuh = snap(((t * 58 + x) % 42));
+        kotak(x - 6, mataY + 14 + panjang + jatuh * 0.6, 12, 14, warna);
       }
     }
-    // keringat
+    // keringat tetes biru piksel
     if (p.keringat > 0.04) {
-      g.fillStyle = `rgba(150,210,250,${0.95 * p.keringat})`;
-      for (const [x, fase] of [[26, 0], [134, 22], [38, 40]]) {
-        const y = 34 + ((t * 34 + fase) % 52);
-        g.beginPath(); g.ellipse(x, y, 4.4, 7, 0.25, 0, 7); g.fill();
+      const warna = `rgba(100,181,246,${0.96 * jepit01(p.keringat)})`;
+      for (const [x, fase] of [[24, 0], [136, 22], [38, 40]]) {
+        const y = 30 + snap(((t * 36 + fase) % 54));
+        kotak(x - 3, y, 7, 10, warna);
+        kotak(x - 6, y + 9, 13, 12, warna);
+        kotak(x - 3, y + 12, 4, 6, 'rgba(227,242,253,.95)');
       }
     }
-    // urat marah
+    // urat marah merah piksel di pelipis
     if (p.urat > 0.04) {
-      g.strokeStyle = `rgba(220,60,50,${0.95 * p.urat})`; g.lineWidth = 5;
-      const ux = 126, uy = 40, r = 11 * p.urat + 3;
-      for (const a of [0.6, 2.2, 3.7, 5.3]) {
-        g.beginPath();
-        g.moveTo(ux + Math.cos(a) * 2, uy + Math.sin(a) * 2);
-        g.quadraticCurveTo(ux + Math.cos(a + .5) * r * .7, uy + Math.sin(a + .5) * r * .7,
-          ux + Math.cos(a) * r, uy + Math.sin(a) * r);
-        g.stroke();
-      }
+      const warna = `rgba(229,57,53,${0.96 * jepit01(p.urat)})`;
+      const ux = 132, uy = 42, r = snap(8 + 10 * p.urat);
+      kotak(ux - 3, uy - r, 7, r - 3, warna); kotak(ux - 3, uy + 4, 7, r - 3, warna);
+      kotak(ux - r, uy - 3, r - 3, 7, warna); kotak(ux + 4, uy - 3, r - 3, 7, warna);
+      kotak(ux - 5, uy - 5, 11, 11, '#ff7043');
     }
+    g.restore();
   }
 
   class BlokKarakter {
@@ -425,6 +461,11 @@
       this.kedipT = 1.5 + Math.random() * 3; this.kedipFase = 0;
       this.propertiAktif = undefined; this.propertiObj = null;
       this.kepala = kepala; this.leher = leher;
+      this.aksenKepala = global.Aksen ? global.Aksen.buat(0.52) : null;
+      if (this.aksenKepala) {
+        this.aksenKepala.grup.position.set(0.38, 0.58, 0.1);
+        kepala.add(this.aksenKepala.grup);
+      }
 
       // lengan: bahu di y badan atas, atas 6px + bawah 6px (siku di tengah)
       const buatLengan = (sisi, ox, oy, oxOv, oyOv) => {
@@ -492,7 +533,7 @@
       Object.assign(this.keadaan, k || {});
       this.animasi = this.keadaan.animasi || 'idle';
       this.saatIni = this.keadaan.gesture || this.keadaan.postur || this.animasi;
-      if (k && (k.ekspresi !== undefined || k.ekspresiIntensitas !== undefined || k.lirikan !== undefined))
+      if (k && (k.ekspresi !== undefined || k.ekspresiIntensitas !== undefined || k.lirikan !== undefined || k.aksen !== undefined))
         this.setEkspresi(k.ekspresi !== undefined ? k.ekspresi : this.keadaan.ekspresi, k.ekspresiIntensitas, k.lirikan);
       return true;
     }
@@ -639,10 +680,19 @@
         : (G && keadaan.gesture ? G.PROPERTI_GESTURE[keadaan.gesture] || null : null);
       this.setProperti(propMau || null);
 
+      if (this.aksenKepala && G) {
+        this.aksenKepala.set(G.normalisasiAksen(this.keadaan.aksen,
+          this.keadaan.ekspresi));
+        this.aksenKepala.update(t);
+      }
       // wajah dinamis: blend parameter, kedip, mulut bicara, lirikan
       const bw = 1 - Math.exp(-9 * dt);
-      for (const kunci of Object.keys(this.wajahTarget))
-        this.wajahParams[kunci] += (this.wajahTarget[kunci] - this.wajahParams[kunci]) * bw;
+      for (const kunci of Object.keys(this.wajahTarget)) {
+        if (typeof this.wajahTarget[kunci] === 'number')
+          this.wajahParams[kunci] = (this.wajahParams[kunci] || 0) +
+            (this.wajahTarget[kunci] - (this.wajahParams[kunci] || 0)) * bw;
+        else this.wajahParams[kunci] = this.wajahTarget[kunci];
+      }
       if (this.wajahInfo) {
         this.kedipT -= dt;
         if (this.kedipT <= 0) { this.kedipFase = 0.17; this.kedipT = 2.1 + Math.random() * 3.2; }

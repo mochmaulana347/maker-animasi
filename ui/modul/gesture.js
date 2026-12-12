@@ -16,7 +16,8 @@
  *   postur   : berdiri | duduk | duduk-lantai | bersandar | membungkuk |
  *              berlutut | tiduran | sedih | duduk-sedih
  *   gesture  : lihat GESTURE (sekali jalan) + TAHAN (ditahan sampai diganti)
- *   ekspresi : netral | senyum | sedih | menangis | kaget | lelah
+ *   ekspresi : 50 ekspresi lembar referensi + ekspresi klasik (lihat EKSPRESI)
+ *   aksen    : zzz | bingung | kaget | marah | bintang | gemetar | dll
  *
  * Pakai: const pose = Gesture.hitung(keadaan, waktu, fase, amp);
  * Karakter menghaluskan (blend) pose saat ini menuju pose target tiap
@@ -83,10 +84,64 @@
     'bersandar-dinding', 'membungkuk', 'berlutut', 'tiduran',
     'berbaring-miring', 'berbaring-tengkurap', 'berdiri-satu-kaki',
     'sedih', 'duduk-sedih'];
-  const EKSPRESI = ['netral', 'senyum', 'senyum-lebar', 'tertawa', 'sedih',
-    'menangis', 'terharu', 'kaget', 'takut', 'marah', 'kesal', 'bingung',
-    'malu', 'bangga', 'lelah', 'mengantuk', 'sakit', 'jijik', 'curiga',
-    'berharap', 'lega', 'cemburu', 'sombong', 'pasrah'];
+  // 50 ekspresi lembar referensi user, dikelompokkan persis seperti lembarnya,
+  // ditambah ekspresi klasik lama agar naskah lama tetap kompatibel.
+  const EKSPRESI_KELOMPOK = {
+    'Ekspresi Dasar': ['netral', 'senang', 'tersenyum', 'menyeringai',
+      'mata-tertutup', 'malu', 'datar', 'sedih', 'menangis', 'kaget'],
+    'Emosi Lainnya': ['marah', 'kesal', 'jengkel', 'panik', 'takut', 'cemas',
+      'curiga', 'sinis', 'skeptis', 'mager'],
+    'Ekspresi Detail': ['pusing', 'lelah', 'mengantuk', 'bingung', 'heran',
+      'terkejut-ringan', 'terkejut-berat', 'malu-banget', 'deg-degan',
+      'takut-banget'],
+    'Ekspresi Sosial': ['senyum-malu', 'canggung', 'terima-kasih', 'menunjuk',
+      'mengangguk', 'menggeleng', 'kekeh', 'senyum-sombong', 'sungkan', 'dingin'],
+    'Ekspresi Ekstrem': ['teriak', 'sakit', 'muntah', 'kesakitan', 'meringis',
+      'nangis-histeris', 'takut-parah', 'shock', 'pingsan', 'mati'],
+    'Klasik': ['senyum', 'senyum-lebar', 'tertawa', 'terharu', 'bangga',
+      'jijik', 'berharap', 'lega', 'cemburu', 'sombong', 'pasrah'],
+  };
+  const EKSPRESI = [...new Set(Object.values(EKSPRESI_KELOMPOK).flat())];
+  const EKSPRESI_ALIAS = {
+    'ngantuk': 'mengantuk', 'nangis': 'menangis',
+    'nangis-banget': 'nangis-histeris', 'senyum-lebar-banget': 'menyeringai',
+    'mata-merem': 'mata-tertutup', 'terkejut': 'terkejut-ringan',
+    'malu-sekali': 'malu-banget', 'takut-sekali': 'takut-banget',
+  };
+  const AKSEN = ['keringat', 'air-mata', 'gemetar', 'marah', 'bingung',
+    'rasa-malu', 'panik', 'kaget', 'tanda-seru', 'bintang', 'zzz'];
+  const AKSEN_ALIAS = {
+    'tanda-tanya': 'bingung', 'tanya': 'bingung', '?': 'bingung',
+    'seru': 'tanda-seru', '!': 'tanda-seru', 'petir': 'kaget',
+    'urat-marah': 'marah', 'urat': 'marah', 'tidur': 'zzz',
+    'kilau': 'bintang', 'malu': 'rasa-malu',
+  };
+  // aksen simbol yang otomatis muncul di atas kepala per ekspresi
+  const AKSEN_EKSPRESI = {
+    'mengantuk': ['zzz'], 'bingung': ['bingung'], 'heran': ['tanda-seru'],
+    'terkejut-ringan': ['tanda-seru'], 'terkejut-berat': ['panik'],
+    'kaget': ['tanda-seru'], 'shock': ['panik'], 'marah': ['marah'],
+    'kesal': ['marah'], 'jengkel': ['marah'], 'cemburu': ['marah'],
+    'dingin': ['bintang'], 'bangga': ['bintang'], 'berharap': ['bintang'],
+    'pusing': ['gemetar'], 'panik': ['gemetar'], 'deg-degan': ['gemetar'],
+    'takut-banget': ['gemetar'], 'takut-parah': ['gemetar'],
+  };
+  function normalisasiEkspresi(nama) {
+    const n = String(nama || 'netral').toLowerCase();
+    return EKSPRESI_ALIAS[n] || n;
+  }
+  // nilai undefined = otomatis dari ekspresi; null = tanpa aksen;
+  // string/array = aksen eksplisit dari naskah/katalog.
+  function normalisasiAksen(nilai, ekspresi) {
+    if (nilai === undefined)
+      return [...(AKSEN_EKSPRESI[normalisasiEkspresi(ekspresi)] || [])];
+    if (nilai === null || nilai === false) return [];
+    const daftar = Array.isArray(nilai) ? nilai : [nilai];
+    return [...new Set(daftar.map(a => {
+      const n = String(a).toLowerCase();
+      return AKSEN_ALIAS[n] || n;
+    }).filter(a => AKSEN.includes(a)))];
+  }
   // properti yang otomatis muncul di tangan saat gesture dipakai
   const PROPERTI_GESTURE = {
     'makan': 'piring', 'minum': 'cangkir', 'pegang-cangkir': 'cangkir',
@@ -893,8 +948,8 @@
     const p = poseKosong();
     const animasi = keadaan.animasi || 'idle';
     const postur = keadaan.postur || 'berdiri';
-    const ekspresi = keadaan.ekspresi || 'netral';
-    const sedih = ['sedih', 'menangis', 'terharu', 'pasrah', 'lelah', 'mengantuk', 'sakit'].includes(ekspresi)
+    const ekspresi = normalisasiEkspresi(keadaan.ekspresi);
+    const sedih = ['sedih', 'menangis', 'nangis-histeris', 'terharu', 'pasrah', 'lelah', 'mengantuk', 'mager', 'sakit', 'kesakitan', 'pingsan', 'mati'].includes(ekspresi)
       || postur === 'sedih' || postur === 'duduk-sedih';
     const bergerak = animasi === 'jalan' || animasi === 'lari';
     const lari = animasi === 'lari';
@@ -979,12 +1034,12 @@
     // --- ekspresi memengaruhi kepala/bahu (bergradasi intensitas 0..1) ---
     const ei = keadaan.ekspresiIntensitas == null ? 1
       : Math.max(0, Math.min(1, keadaan.ekspresiIntensitas));
-    const SENANG = ['senyum', 'senyum-lebar', 'tertawa', 'bangga', 'lega', 'berharap'];
-    const SEDIH_E = ['sedih', 'menangis', 'terharu', 'pasrah'];
-    if (ekspresi === 'kaget' || ekspresi === 'takut') {
+    const SENANG = ['senang', 'tersenyum', 'menyeringai', 'senyum', 'senyum-lebar', 'tertawa', 'kekeh', 'terima-kasih', 'senyum-malu', 'mengangguk', 'bangga', 'lega', 'berharap'];
+    const SEDIH_E = ['sedih', 'menangis', 'nangis-histeris', 'terharu', 'pasrah', 'datar', 'sungkan', 'canggung'];
+    if (['kaget', 'takut', 'panik', 'cemas', 'heran', 'terkejut-ringan', 'terkejut-berat', 'deg-degan', 'takut-banget', 'takut-parah', 'shock', 'teriak'].includes(ekspresi)) {
       p.kepalaX -= 0.16 * ei; p.bahuKiriZ += 0.3 * ei; p.bahuKananZ += 0.3 * ei;
       p.sikuKiriX -= 0.5 * ei; p.sikuKananX -= 0.5 * ei; p.badanX -= 0.05 * ei;
-      if (ekspresi === 'takut') {
+      if (['takut', 'panik', 'cemas', 'deg-degan', 'takut-banget', 'takut-parah'].includes(ekspresi)) {
         p.badanZ += Math.sin(t * 11) * 0.022 * ei;            // gemetar
         p.bahuKiriX -= 0.55 * ei; p.bahuKananX -= 0.55 * ei;
         p.sikuKiriX -= 0.9 * ei; p.sikuKananX -= 0.9 * ei;
@@ -993,7 +1048,7 @@
     } else if (SENANG.includes(ekspresi)) {
       p.kepalaX -= 0.06 * ei; p.kepalaZ += Math.sin(t * 1.6) * 0.035 * ei;
       p.badanX -= 0.04 * ei;
-      if (ekspresi === 'tertawa') {
+      if (ekspresi === 'tertawa' || ekspresi === 'kekeh') {
         p.badanX += (0.1 + Math.sin(t * 9) * 0.07) * ei;      // badan berguncang tertawa
         p.kepalaX += Math.sin(t * 9 + 0.8) * 0.09 * ei;
         p.bahuKiriZ += 0.18 * ei; p.bahuKananZ += 0.18 * ei;
@@ -1011,7 +1066,7 @@
     } else if (SEDIH_E.includes(ekspresi)) {
       p.kepalaX += 0.14 * ei; p.badanX += 0.08 * ei;
       p.bahuKiriZ -= 0.04 * ei; p.bahuKananZ -= 0.04 * ei;
-      if (ekspresi === 'menangis') {
+      if (ekspresi === 'menangis' || ekspresi === 'nangis-histeris') {
         p.badanZ += Math.sin(t * 7) * 0.02 * ei;              // sesenggukan
         p.kepalaX += Math.sin(t * 7) * 0.025 * ei;
       } else if (ekspresi === 'terharu') {
@@ -1023,14 +1078,14 @@
         p.sikuKiriX -= 0.55 * ei; p.sikuKananX -= 0.55 * ei;
         p.kepalaY += Math.sin(t * 1.8) * 0.14 * ei;
       }
-    } else if (ekspresi === 'marah' || ekspresi === 'kesal' || ekspresi === 'cemburu') {
+    } else if (['marah', 'kesal', 'jengkel', 'cemburu', 'sinis', 'skeptis', 'dingin', 'senyum-sombong'].includes(ekspresi)) {
       p.badanX += 0.13 * ei; p.kepalaX += 0.1 * ei;
       p.bahuKiriZ += 0.34 * ei; p.bahuKananZ += 0.34 * ei;
       p.sikuKiriX -= 0.85 * ei; p.sikuKananX -= 0.85 * ei;     // kepalan menegang
-      if (ekspresi === 'marah') {
+      if (ekspresi === 'marah' || ekspresi === 'jengkel') {
         p.badanZ += Math.sin(t * 10) * 0.018 * ei;
         p.kepalaY += Math.sin(t * 2.6) * 0.12 * ei;
-      } else if (ekspresi === 'kesal') {
+      } else if (ekspresi === 'kesal' || ekspresi === 'sinis' || ekspresi === 'skeptis') {
         p.pergelanganKakiKananX += Math.abs(Math.sin(t * 7.2)) * 0.32 * ei;
         p.badanY += 0.22 * ei;
       } else {
@@ -1038,24 +1093,24 @@
         p.bahuKiriX -= 0.4 * ei; p.sikuKiriX -= 1.8 * ei;
         p.bahuKananX -= 0.4 * ei; p.sikuKananX -= 1.8 * ei;
       }
-    } else if (ekspresi === 'bingung') {
+    } else if (ekspresi === 'bingung' || ekspresi === 'pusing') {
       p.kepalaZ += 0.24 * ei; p.kepalaY += Math.sin(t * 1.9) * 0.2 * ei;
       p.bahuKananX -= 1.6 * ei; p.sikuKananX -= 1.95 * ei;     // garuk kepala
       p.pergelanganKananX += Math.sin(t * 8) * 0.22 * ei;
-    } else if (ekspresi === 'malu') {
+    } else if (['malu', 'malu-banget', 'senyum-malu', 'canggung', 'sungkan'].includes(ekspresi)) {
       p.kepalaX += 0.34 * ei; p.kepalaZ += 0.14 * ei;
       p.bahuKiriX -= 0.55 * ei; p.bahuKananX -= 0.55 * ei;
       p.sikuKiriX -= 1.7 * ei; p.sikuKananX -= 1.7 * ei;
       p.bahuKiriZ -= 0.26 * ei; p.bahuKananZ -= 0.26 * ei;
       p.badanZ += Math.sin(t * 2.4) * 0.03 * ei;
-    } else if (ekspresi === 'lelah' || ekspresi === 'mengantuk' || ekspresi === 'sakit') {
+    } else if (['lelah', 'mengantuk', 'mager', 'sakit', 'kesakitan', 'meringis', 'muntah', 'pingsan', 'mati', 'mata-tertutup'].includes(ekspresi)) {
       p.badanX += 0.16 * ei; p.kepalaX += 0.2 * ei;
       p.bahuKiriZ -= 0.03 * ei; p.bahuKananZ -= 0.03 * ei;
       if (ekspresi === 'mengantuk') {
         const anggukNgantuk = Math.max(0, Math.sin(t * 0.85)) ** 3;
         p.kepalaX += anggukNgantuk * 0.42 * ei;                // kepala jatuh mengantuk
         p.badanX += anggukNgantuk * 0.12 * ei;
-      } else if (ekspresi === 'sakit') {
+      } else if (['sakit', 'kesakitan', 'meringis', 'muntah'].includes(ekspresi)) {
         p.bahuKananX -= 0.55 * ei; p.sikuKananX -= 1.8 * ei;   // pegang perut/kepala
         p.bahuKananZ -= 0.26 * ei;
         p.badanZ += Math.sin(t * 1.6) * 0.035 * ei;
@@ -1074,6 +1129,44 @@
       p.sikuKiriX -= 0.5 * ei; p.sikuKananX -= 0.5 * ei;
       p.bahuKiriZ += 0.22 * ei; p.bahuKananZ += 0.22 * ei;
       p.badanZ += Math.sin(t * 1.4) * 0.03 * ei;
+    }
+
+    // bahasa tubuh ekspresi lembar referensi yang belum tercakup di atas
+    if (ekspresi === 'pusing') {
+      p.kepalaZ += Math.sin(t * 2.2) * 0.24 * ei;
+      p.badanZ += Math.sin(t * 2.2 + 0.7) * 0.09 * ei;
+      p.akarX += Math.sin(t * 1.7) * 0.045 * ei;
+    } else if (ekspresi === 'mager' || ekspresi === 'datar') {
+      p.badanX += 0.2 * ei; p.kepalaX += 0.18 * ei;
+      p.bahuKiriZ -= 0.04 * ei; p.bahuKananZ -= 0.04 * ei;
+    } else if (ekspresi === 'teriak') {
+      p.kepalaX -= 0.22 * ei; p.badanX -= 0.08 * ei;
+      p.bahuKiriZ += 0.55 * ei; p.bahuKananZ += 0.55 * ei;
+      p.badanZ += Math.sin(t * 13) * 0.018 * ei;
+    } else if (ekspresi === 'muntah') {
+      p.badanX += (0.48 + Math.max(0, Math.sin(t * 3.4)) * 0.16) * ei;
+      p.kepalaX += 0.42 * ei;
+      p.bahuKananX -= 0.7 * ei; p.sikuKananX -= 1.5 * ei;
+    } else if (ekspresi === 'shock') {
+      p.badanX -= 0.04 * ei; p.kepalaX -= 0.12 * ei;
+      p.bahuKiriZ += 0.28 * ei; p.bahuKananZ += 0.28 * ei;
+    } else if (ekspresi === 'pingsan' || ekspresi === 'mati') {
+      p.badanX += 0.34 * ei; p.kepalaX += 0.52 * ei; p.kepalaZ += 0.2 * ei;
+      p.akarY -= 0.1 * ei;
+      p.bahuKiriZ += 0.24 * ei; p.bahuKananZ += 0.24 * ei;
+    } else if (ekspresi === 'dingin') {
+      p.badanY += 0.34 * ei; p.kepalaY -= 0.24 * ei; p.kepalaX -= 0.12 * ei;
+      p.bahuKiriX -= 0.42 * ei; p.bahuKananX -= 0.42 * ei;
+      p.sikuKiriX -= 1.95 * ei; p.sikuKananX -= 1.95 * ei;
+      p.badanZ += Math.sin(t * 12) * 0.012 * ei;
+    } else if (ekspresi === 'menggeleng') {
+      p.kepalaY += Math.sin(t * 4.6) * 0.3 * ei;
+    } else if (ekspresi === 'mengangguk' || ekspresi === 'terima-kasih') {
+      p.kepalaX += (0.12 + Math.max(0, Math.sin(t * 3.2)) * 0.16) * ei;
+      p.badanX += 0.08 * ei;
+    } else if (ekspresi === 'menunjuk') {
+      p.bahuKananX -= 1.45 * ei; p.sikuKananX -= 0.08 * ei;
+      p.badanY += 0.18 * ei;
     }
 
     // --- gesture ---
@@ -1113,7 +1206,9 @@
   const WAJAH_DASAR = { alisY: 0, alisMiring: 0, mataBuka: 1, mataSenyum: 0,
     mataSempit: 0, kilauMata: 0.75, lirikanX: 0, lirikanY: 0, mulutLengkung: 0.08,
     mulutBuka: 0, mulutLebar: 0.8, gigi: 0, bibirGetar: 0, hidung: 0,
-    rona: 0, airMata: 0, keringat: 0, urat: 0, kantung: 0 };
+    rona: 0, airMata: 0, keringat: 0, urat: 0, kantung: 0,
+    mataSpiral: 0, mataX: 0, mataPutih: 0, mataBintang: 0,
+    wajahPucat: 0, lidah: 0, muntah: 0, gemetar: 0, alisTebal: 0.65 };
   const WAJAH = {
     'netral': {},
     'senyum': { kilauMata: 0.95, alisY: .15, mataSenyum: .35, mulutLengkung: .55, mulutLebar: .95, rona: .35 },
@@ -1140,13 +1235,59 @@
     'sombong': { kilauMata: 0.6, alisY: .3, mataBuka: .65, mataSempit: .45, lirikanY: .55, mulutLengkung: .35, mulutLebar: .75 },
     'pasrah': { kilauMata: 0.35, alisMiring: -.5, alisY: .25, mataBuka: .55, lirikanY: .4, mulutLengkung: -.3, mulutLebar: .7, kantung: .4 },
   };
+
+  // Ekspresi lembar referensi (gaya piksel kotak) + penyesuaian ekspresi lama.
+  Object.assign(WAJAH, {
+    'senang': { kilauMata: .9, alisY: .18, mataSenyum: .3, mulutLengkung: .72, mulutBuka: .34, mulutLebar: .95, rona: .25 },
+    'tersenyum': { kilauMata: .9, alisY: .15, mataSenyum: .78, mataBuka: .42, mulutLengkung: .78, mulutLebar: 1.02, rona: .35 },
+    'menyeringai': { kilauMata: .95, alisY: .28, mataSenyum: .9, mataBuka: .3, mulutLengkung: .92, mulutBuka: .42, mulutLebar: 1.28, gigi: 1, rona: .3 },
+    'mata-tertutup': { kilauMata: .25, alisY: .08, mataBuka: .04, mataSenyum: .18, mulutLengkung: .22, mulutBuka: .38, mulutLebar: 1.05, gigi: 1 },
+    'datar': { kilauMata: .35, alisY: -.08, mataBuka: .62, mataSempit: .28, lirikanY: .18, mulutLengkung: -.04, mulutLebar: .58 },
+    'jengkel': { kilauMata: .45, alisMiring: .88, alisY: -.28, mataBuka: .68, mataSempit: .72, lirikanX: -.55, mulutLengkung: -.58, mulutLebar: .66, urat: .55 },
+    'panik': { kilauMata: .75, alisY: .78, alisMiring: -.42, mataBuka: 1.18, mulutLengkung: -.42, mulutBuka: .58, mulutLebar: .72, bibirGetar: .85, keringat: .85, gemetar: .8 },
+    'cemas': { kilauMata: .45, alisMiring: -.72, alisY: .48, mataBuka: .78, lirikanX: .48, lirikanY: .25, mulutLengkung: -.52, mulutLebar: .62, keringat: .75, bibirGetar: .35 },
+    'sinis': { kilauMata: .45, alisMiring: .38, alisY: -.12, mataBuka: .58, mataSempit: .72, lirikanX: .72, mulutLengkung: .18, mulutLebar: .62, rona: .18 },
+    'skeptis': { kilauMata: .45, alisMiring: .52, alisY: .08, mataBuka: .62, mataSempit: .68, lirikanX: -.62, mulutLengkung: -.28, mulutLebar: .6 },
+    'mager': { kilauMata: .22, alisMiring: -.28, mataBuka: .38, mataSempit: .42, kantung: .75, lirikanY: .48, mulutLengkung: -.32, mulutLebar: .62 },
+    'pusing': { kilauMata: .3, alisMiring: -.35, mataBuka: .9, mataSpiral: 1, mulutLengkung: -.38, mulutBuka: .22, mulutLebar: .62, keringat: .35, gemetar: .45 },
+    'heran': { kilauMata: .85, alisY: .72, mataBuka: 1.08, mulutLengkung: 0, mulutBuka: .34, mulutLebar: .42 },
+    'terkejut-ringan': { kilauMata: .85, alisY: .82, mataBuka: 1.12, mulutLengkung: -.08, mulutBuka: .48, mulutLebar: .5, keringat: .2 },
+    'terkejut-berat': { kilauMata: .8, alisY: 1, alisMiring: -.25, mataBuka: 1.28, mulutLengkung: -.18, mulutBuka: .72, mulutLebar: .58, keringat: .55, gemetar: .35 },
+    'malu-banget': { kilauMata: .65, alisMiring: -.62, alisY: .42, mataBuka: .48, lirikanY: .72, lirikanX: .42, mulutLengkung: -.22, mulutBuka: .24, mulutLebar: .58, rona: 1, keringat: .3 },
+    'deg-degan': { kilauMata: .55, alisMiring: -.55, alisY: .52, mataBuka: .92, lirikanX: .38, mulutLengkung: -.3, mulutBuka: .36, mulutLebar: .52, keringat: .65, bibirGetar: .65, gemetar: .75 },
+    'takut-banget': { kilauMata: .55, alisY: .95, alisMiring: -.65, mataBuka: 1.32, lirikanX: .55, mulutLengkung: -.55, mulutBuka: .82, mulutLebar: .88, gigi: 1, keringat: 1, bibirGetar: 1, gemetar: 1 },
+    'senyum-malu': { kilauMata: .9, alisMiring: -.32, alisY: .28, mataSenyum: .82, mataBuka: .36, lirikanY: .35, mulutLengkung: .62, mulutLebar: .78, rona: .9 },
+    'canggung': { kilauMata: .55, alisMiring: -.48, alisY: .38, mataBuka: .72, lirikanX: .68, lirikanY: .3, mulutLengkung: -.18, mulutBuka: .2, mulutLebar: .58, keringat: .8, rona: .35 },
+    'terima-kasih': { kilauMata: .95, alisY: .25, mataSenyum: .95, mataBuka: .28, mulutLengkung: .82, mulutBuka: .3, mulutLebar: 1.05, gigi: 1, rona: .55, keringat: .18 },
+    'menunjuk': { kilauMata: .9, alisY: .3, mataSenyum: .55, mataBuka: .55, mulutLengkung: .58, mulutBuka: .42, mulutLebar: .82, lidah: 1, rona: .3 },
+    'mengangguk': { kilauMata: .8, alisY: .18, mataSenyum: .72, mataBuka: .42, mulutLengkung: .48, mulutLebar: .78, rona: .25 },
+    'menggeleng': { kilauMata: .55, alisMiring: .25, mataBuka: .58, mataSempit: .45, lirikanX: -.45, mulutLengkung: -.35, mulutLebar: .62 },
+    'kekeh': { kilauMata: .95, alisY: .32, mataSenyum: 1, mataBuka: .22, mulutLengkung: .88, mulutBuka: .58, mulutLebar: 1.12, gigi: 1, rona: .6 },
+    'senyum-sombong': { kilauMata: .65, alisY: .38, mataBuka: .58, mataSempit: .5, lirikanY: .48, mulutLengkung: .58, mulutLebar: .82, rona: .2 },
+    'sungkan': { kilauMata: .6, alisMiring: -.52, alisY: .34, mataBuka: .66, lirikanY: .58, lirikanX: .38, mulutLengkung: -.12, mulutLebar: .58, rona: .55 },
+    'dingin': { kilauMata: .5, alisMiring: .42, alisY: -.05, mataBuka: .62, mataSempit: .58, lirikanX: -.72, mulutLengkung: -.18, mulutLebar: .58, mataBintang: .45 },
+    'teriak': { kilauMata: .7, alisMiring: .55, alisY: .45, mataBuka: 1.05, mulutLengkung: -.25, mulutBuka: 1, mulutLebar: 1.05, gigi: 1, urat: .35, gemetar: .4 },
+    'muntah': { kilauMata: .25, alisMiring: .72, mataBuka: .32, mataSempit: .85, mulutLengkung: -.55, mulutBuka: .62, mulutLebar: .82, muntah: 1, keringat: .65, wajahPucat: .35 },
+    'kesakitan': { kilauMata: .3, alisMiring: -.78, mataBuka: .48, mataSempit: .68, mulutLengkung: -.72, mulutBuka: .42, mulutLebar: .92, gigi: 1, keringat: .55, rona: .35, gemetar: .45 },
+    'meringis': { kilauMata: .35, alisMiring: .82, mataBuka: .28, mataSempit: .9, mulutLengkung: -.45, mulutBuka: .38, mulutLebar: 1.02, gigi: 1, gemetar: .55 },
+    'nangis-histeris': { kilauMata: .2, alisMiring: -1, alisY: .42, mataBuka: .42, mataSempit: .55, lirikanY: .45, mulutLengkung: -.9, mulutBuka: .72, mulutLebar: .95, bibirGetar: 1, airMata: 1, rona: .55, gemetar: .65 },
+    'takut-parah': { kilauMata: .45, alisY: 1, alisMiring: -.7, mataBuka: 1.35, mataPutih: .72, mulutLengkung: -.65, mulutBuka: .95, mulutLebar: .95, gigi: 1, keringat: 1, bibirGetar: 1, gemetar: 1 },
+    'shock': { kilauMata: .35, alisY: .95, mataBuka: 1.25, mataPutih: 1, mulutLengkung: -.2, mulutBuka: .68, mulutLebar: .62, wajahPucat: .45, gemetar: .3 },
+    'pingsan': { kilauMata: .12, alisMiring: -.35, mataBuka: .28, mataSempit: .55, lirikanY: .55, mulutLengkung: -.38, mulutLebar: .62, wajahPucat: 1, kantung: .65 },
+    'mati': { kilauMata: .05, alisMiring: .25, mataBuka: .9, mataX: 1, mulutLengkung: -.3, mulutLebar: .62, wajahPucat: .75 },
+  });
+  // sakit pada lembar referensi bermata X; nama lama tetap sama.
+  WAJAH.sakit = Object.assign({}, WAJAH.sakit, { mataX: .9, mataBuka: .85 });
   // parameter wajah pada intensitas 0..1 (0 = netral, 1 = penuh)
   function parameterWajah(ekspresi, intensitas) {
+    const nama = normalisasiEkspresi(ekspresi);
     const i = intensitas == null ? 1 : Math.max(0, Math.min(1, intensitas));
-    const target = Object.assign({}, WAJAH_DASAR, WAJAH[ekspresi] || {});
+    const target = Object.assign({}, WAJAH_DASAR, WAJAH[nama] || {});
     const hasil = {};
     for (const k of Object.keys(WAJAH_DASAR))
       hasil[k] = WAJAH_DASAR[k] + (target[k] - WAJAH_DASAR[k]) * i;
+    hasil.ekspresi = nama;
+    hasil.aksen = i > 0.08 ? normalisasiAksen(undefined, nama) : [];
     return hasil;
   }
 
@@ -1188,6 +1329,8 @@
   }
 
   global.Gesture = { hitung, poseKosong, KUNCI, GESTURE, TAHAN, POSTUR, EKSPRESI,
+    EKSPRESI_KELOMPOK, EKSPRESI_ALIAS, AKSEN, AKSEN_ALIAS, AKSEN_EKSPRESI,
+    normalisasiEkspresi, normalisasiAksen,
     KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah,
     bentukMulutBicara };
 })(typeof window !== 'undefined' ? window : globalThis);

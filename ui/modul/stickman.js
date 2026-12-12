@@ -85,13 +85,34 @@
       const leher = new THREE.Group(); leher.position.y = .82; dada.add(leher);
       const kepala = new THREE.Group(); kepala.position.y = .3; leher.add(kepala);
       bola(.34, kulit, 0, 0, 0, kepala);
-      // wajah: mata almond natural + pantulan cahaya (menghadap +Z)
-      this.mataKanan = bola(.045, garis, -.115, .05, .315, kepala);
-      this.mataKiri = bola(.045, garis, .115, .05, .315, kepala);
+      // wajah gaya piksel kotak: mata persegi putih + pupil kotak
+      const kotakMesh = (w, h, d, c, x, y, z) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT(c));
+        m.position.set(x, y, z); kepala.add(m); return m;
+      };
+      this.mataKanan = kotakMesh(.105, .105, .025, 0xffffff, -.115, .05, .315);
+      this.mataKiri = kotakMesh(.105, .105, .025, 0xffffff, .115, .05, .315);
+      this.pupilKanan = kotakMesh(.052, .07, .028, garis, -.115, .05, .33);
+      this.pupilKiri = kotakMesh(.052, .07, .028, garis, .115, .05, .33);
+      this.mataXMesh = [];
+      for (const sisi of [-1, 1]) for (const sudut of [.78, -.78]) {
+        const m = kotakMesh(.13, .026, .025, garis, sisi * .115, .05, .335);
+        m.rotation.z = sudut; m.visible = false; this.mataXMesh.push(m);
+      }
+      this.mataSpiralMesh = [];
+      for (const sisi of [-1, 1]) {
+        const grup = new THREE.Group(); grup.position.set(sisi * .115, .05, .335);
+        for (const [w, h, x, y] of [[.12,.02,0,.055],[.12,.02,0,-.055],[.02,.12,-.055,0],[.02,.12,.055,0],
+          [.07,.016,0,.03],[.07,.016,0,-.03],[.016,.07,-.03,0],[.016,.07,.03,0]]) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .02), MAT(garis));
+          m.position.set(x, y, 0); grup.add(m);
+        }
+        grup.visible = false; kepala.add(grup); this.mataSpiralMesh.push(grup);
+      }
       const buatKilau = (r, x, y) => {
-        const m = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({
-          color: 0xffffff, transparent: true, opacity: .9 }));
-        m.scale.setScalar(r); m.position.set(x, y, .345); kepala.add(m); return m;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(r * 2, r * 2, .012),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 }));
+        m.position.set(x, y, .348); kepala.add(m); return m;
       };
       // highlight utama kiri-atas + pantulan kecil kedua kanan-bawah
       this.kilauKanan = buatKilau(.016, -.13, .072);
@@ -99,7 +120,7 @@
       this.kilauKecilKanan = buatKilau(.009, -.098, .032);
       this.kilauKecilKiri = buatKilau(.009, .132, .032);
       // mulut terbuka (tertawa/kaget/bicara) + gigi
-      this.mulutBukaMesh = bola(.09, 0x6e2a24, 0, -.13, .3, kepala);
+      this.mulutBukaMesh = kotakMesh(.16, .1, .03, 0x6e2a24, 0, -.13, .3);
       this.mulutBukaMesh.scale.set(.1, .05, .03); this.mulutBukaMesh.visible = false;
       this.gigiMesh = new THREE.Mesh(new THREE.BoxGeometry(.13, .045, .02), MAT(0xffffff));
       this.gigiMesh.position.set(0, -.09, .325); this.gigiMesh.visible = false; kepala.add(this.gigiMesh);
@@ -109,8 +130,8 @@
         const hk = new THREE.Mesh(new THREE.BoxGeometry(.15, .018, .015), MAT(0x9a6a4a));
         hk.position.set(0, .0 + dy, .335); hk.visible = false; kepala.add(hk); this.hidungKerut.push(hk);
       }
-      this.keringatMesh = bola(.035, 0x96d2fa, .3, .18, .22, kepala);
-      this.keringatMesh.scale.set(.035, .06, .03); this.keringatMesh.visible = false;
+      this.keringatMesh = kotakMesh(.045, .075, .03, 0x64b5f6, .3, .18, .22);
+      this.keringatMesh.scale.set(1, 1, 1); this.keringatMesh.visible = false;
       this.uratMesh = new THREE.Group(); this.uratMesh.position.set(.24, .24, .28); kepala.add(this.uratMesh);
       for (const a of [.6, 2.2, 3.7, 5.3]) {
         const u = new THREE.Mesh(new THREE.BoxGeometry(.09, .022, .015), MAT(0xdc3c32));
@@ -120,28 +141,39 @@
       this.uratMesh.visible = false;
       this.kantungMesh = [];
       for (const sisi of [-1, 1]) {
-        const km = new THREE.Mesh(new THREE.TorusGeometry(.075, .014, 6, 14, Math.PI), MAT(0x8a7a8a));
-        km.position.set(sisi * .115, -.03, .315); km.rotation.z = Math.PI; km.visible = false;
+        const km = kotakMesh(.11, .018, .02, 0x8a7a8a, sisi * .115, -.035, .315);
+        km.visible = false;
         kepala.add(km); this.kantungMesh.push(km);
       }
-      const senyum = new THREE.Mesh(new THREE.TorusGeometry(.13, .028, 8, 16, Math.PI * .8), MAT(garis));
-      senyum.position.set(0, -.06, .31); senyum.rotation.z = Math.PI * 1.1; kepala.add(senyum);
-      this.mulut = senyum;
+      // mulut tertutup piksel: lima segmen kotak membentuk lengkung tangga
+      this.mulutSegmen = [];
+      for (let i = 0; i < 5; i++) {
+        const m = kotakMesh(.055, .026, .025, 0x6e2f24, (i - 2) * .052, -.12, .325);
+        this.mulutSegmen.push(m);
+      }
+      this.mulut = this.mulutSegmen[2];
+      this.lidahMesh = kotakMesh(.07, .09, .025, 0xef7d90, 0, -.2, .325);
+      this.lidahMesh.visible = false;
+      this.muntahMesh = kotakMesh(.11, .16, .025, 0x7cb342, 0, -.24, .325);
+      this.muntahMesh.visible = false;
       const buatAlis = sisi => {
         const alis = new THREE.Mesh(new THREE.BoxGeometry(.13, .026, .02), MAT(garis));
         alis.position.set(sisi * .115, .155, .325); kepala.add(alis); return alis;
       };
       this.alisKiri = buatAlis(1); this.alisKanan = buatAlis(-1);
       const buatAirMata = sisi => {
-        const am = bola(.035, 0x78bef0, sisi * .115, -.08, .32, kepala);
-        am.scale.set(.035, .09, .02); am.visible = false; return am;
+        const am = kotakMesh(.05, .18, .025, 0x42a5f5, sisi * .115, -.08, .32);
+        am.visible = false; return am;
       };
       this.airMataKiri = buatAirMata(1); this.airMataKanan = buatAirMata(-1);
-      this.pipiKanan = bola(.07, 0xffa8b8, -.2, -.08, .27, kepala);
-      this.pipiKanan.scale.set(.07, .05, .03);
-      this.pipiKiri = bola(.07, 0xffa8b8, .2, -.08, .27, kepala);
-      this.pipiKiri.scale.set(.07, .05, .03);
+      this.pipiKanan = kotakMesh(.11, .035, .02, 0xf48fb1, -.2, -.08, .285);
+      this.pipiKiri = kotakMesh(.11, .035, .02, 0xf48fb1, .2, -.08, .285);
       this.kepala = kepala; this.leher = leher;
+      this.aksenKepala = global.Aksen ? global.Aksen.buat(0.5) : null;
+      if (this.aksenKepala) {
+        this.aksenKepala.grup.position.set(.3, .5, .08);
+        kepala.add(this.aksenKepala.grup);
+      }
 
       // aksesori kepala sederhana
       const aks = opsi.aksesori;
@@ -232,7 +264,7 @@
       Object.assign(this.keadaan, k || {});
       this.animasi = this.keadaan.animasi || 'idle';
       this.saatIni = this.keadaan.gesture || this.keadaan.postur || this.animasi;
-      if (k && (k.ekspresi !== undefined || k.ekspresiIntensitas !== undefined || k.lirikan !== undefined))
+      if (k && (k.ekspresi !== undefined || k.ekspresiIntensitas !== undefined || k.lirikan !== undefined || k.aksen !== undefined))
         this.setEkspresi(k.ekspresi !== undefined ? k.ekspresi : this.keadaan.ekspresi, k.ekspresiIntensitas, k.lirikan);
       return true;
     }
@@ -383,8 +415,17 @@
 
       // wajah dinamis: blend parameter, kedip, lirikan, mulut bicara
       const bw = 1 - Math.exp(-9 * dt);
-      for (const kunci of Object.keys(this.wajahTarget))
-        this.wajahParams[kunci] += (this.wajahTarget[kunci] - this.wajahParams[kunci]) * bw;
+      for (const kunci of Object.keys(this.wajahTarget)) {
+        if (typeof this.wajahTarget[kunci] === 'number')
+          this.wajahParams[kunci] = (this.wajahParams[kunci] || 0) +
+            (this.wajahTarget[kunci] - (this.wajahParams[kunci] || 0)) * bw;
+        else this.wajahParams[kunci] = this.wajahTarget[kunci];
+      }
+      if (this.aksenKepala && G) {
+        this.aksenKepala.set(G.normalisasiAksen(this.keadaan.aksen,
+          this.keadaan.ekspresi));
+        this.aksenKepala.update(t);
+      }
       const p = Object.assign({}, this.wajahParams);
       this.kedipT -= dt;
       if (this.kedipT <= 0) { this.kedipFase = 0.17; this.kedipT = 2.1 + Math.random() * 3.2; }
@@ -413,27 +454,31 @@
         p.lirikanX = this.keadaan.lirikan[0] || 0;
         p.lirikanY = this.keadaan.lirikan[1] || 0;
       }
-      const buka = Math.max(0.03, Math.min(1.3, p.mataBuka));
-      // mata almond rileks: lebar > tinggi, lebar penuh hanya kaget/takut;
-      // pantulan cahaya mengikuti lirikan, meredup/mengkilau per ekspresi
+      const buka = Math.max(0.03, Math.min(1.35, p.mataBuka));
       const kilau = Math.max(0, Math.min(1, p.kilauMata == null ? 0.75 : p.kilauMata));
-      for (const [mata, kilauBesar, kilauKecil, sisi] of [
-        [this.mataKiri, this.kilauKiri, this.kilauKecilKiri, 1],
-        [this.mataKanan, this.kilauKanan, this.kilauKecilKanan, -1]]) {
-        const senyumMata = p.mataSenyum > 0.55 && buka < 0.6;
-        const ex = sisi * .115 + p.lirikanX * .03;
-        const ey = .05 - p.lirikanY * .026;
-        mata.scale.set(senyumMata ? .068 : .04 + buka * .011,
-          senyumMata ? .016 : .01 + buka * .027, .028);
-        mata.position.x = ex; mata.position.y = ey;
-        const tampak = !senyumMata && buka > 0.16;
+      const mataKhusus = p.mataX > 0.35 || p.mataSpiral > 0.35;
+      this.mataXMesh.forEach(m => m.visible = p.mataX > 0.35);
+      this.mataSpiralMesh.forEach(m => m.visible = p.mataSpiral > 0.35);
+      for (const [mata, pupil, kilauBesar, kilauKecil, sisi] of [
+        [this.mataKiri, this.pupilKiri, this.kilauKiri, this.kilauKecilKiri, 1],
+        [this.mataKanan, this.pupilKanan, this.kilauKanan, this.kilauKecilKanan, -1]]) {
+        const senyumMata = p.mataSenyum > 0.55 && buka < 0.62;
+        const ex = sisi * .115 + p.lirikanX * .018;
+        const ey = .05 - p.lirikanY * .016;
+        mata.visible = pupil.visible = !mataKhusus;
+        mata.position.x = sisi * .115; mata.position.y = .05;
+        mata.scale.set(1, senyumMata ? .18 : Math.max(.12, Math.min(1.18, .28 + buka * .72)), 1);
+        pupil.position.x = ex; pupil.position.y = ey;
+        pupil.scale.set(p.mataPutih > .35 ? .45 : 1,
+          senyumMata ? .15 : Math.max(.15, Math.min(1.1, buka)), 1);
+        const tampak = !mataKhusus && !senyumMata && buka > 0.16;
         kilauBesar.visible = kilauKecil.visible = tampak && kilau > 0.05;
         if (tampak) {
-          kilauBesar.position.set(ex - .015, ey + .016, .345);
-          kilauBesar.scale.setScalar(.009 + .009 * kilau);
+          kilauBesar.position.set(ex - .014, ey + .018, .348);
+          kilauBesar.scale.setScalar(.55 + .55 * kilau);
           kilauBesar.material.opacity = .35 + .6 * kilau;
-          kilauKecil.position.set(ex + .017, ey - .014, .345);
-          kilauKecil.scale.setScalar(.005 + .005 * kilau);
+          kilauKecil.position.set(ex + .016, ey - .016, .348);
+          kilauKecil.scale.setScalar(.55 + .55 * kilau);
           kilauKecil.material.opacity = .25 + .5 * kilau;
         }
       }
@@ -443,34 +488,43 @@
       this.alisKanan.rotation.z = p.alisMiring * .62;
       const getar = p.bibirGetar > 0.03 ? Math.sin(t * 42) * .008 * p.bibirGetar : 0;
       if (p.mulutBuka > 0.07) {
-        this.mulut.visible = false;
+        this.mulutSegmen.forEach(m => m.visible = false);
         this.mulutBukaMesh.visible = true;
         this.mulutBukaMesh.position.x = getar;
         this.mulutBukaMesh.position.y = -.1 - p.mulutBuka * .05 - (p.rahang || 0) * .035;
-        this.mulutBukaMesh.scale.set(.05 + p.mulutLebar * .085, .02 + p.mulutBuka * .085, .03);
-        this.gigiMesh.visible = p.gigi > 0.4;
+        this.mulutBukaMesh.scale.set(.45 + p.mulutLebar * .75, .25 + p.mulutBuka * 1.05, 1);
+        this.gigiMesh.visible = p.gigi > 0.35;
         this.gigiMesh.position.x = getar;
+        this.gigiMesh.position.y = this.mulutBukaMesh.position.y + .025 + p.mulutBuka * .035;
         this.gigiMesh.scale.x = .6 + p.mulutLebar * .6;
       } else {
-        this.mulut.visible = true; this.mulutBukaMesh.visible = false;
-        this.gigiMesh.visible = p.gigi > 0.4 && p.mulutLengkung > 0.3;
+        this.mulutSegmen.forEach(m => m.visible = true);
+        this.mulutBukaMesh.visible = false;
+        this.gigiMesh.visible = p.gigi > 0.5 && p.mulutLengkung > 0.25;
+        this.gigiMesh.position.x = getar; this.gigiMesh.position.y = -.105;
+        this.gigiMesh.scale.x = .6 + p.mulutLebar * .6;
         const l = p.mulutLengkung;
-        this.mulut.rotation.z = l >= 0 ? Math.PI * 1.1 : Math.PI * 0.1;
-        this.mulut.position.y = l >= 0 ? -.06 : -.17;
-        this.mulut.position.x = getar;
-        this.mulut.scale.set(.65 + p.mulutLebar * .55, .5 + Math.abs(l) * .8, 1);
+        this.mulutSegmen.forEach((m, i) => {
+          const f = (i - 2) / 2;
+          m.position.x = getar + f * .105 * Math.max(.35, p.mulutLebar);
+          m.position.y = -.125 + (l >= 0 ? (Math.abs(f) * .045 * l) : (-Math.abs(f) * .04 * -l + .025 * -l));
+          m.scale.x = .55 + p.mulutLebar * .55;
+        });
       }
+      this.lidahMesh.visible = p.lidah > 0.25;
+      this.muntahMesh.visible = p.muntah > 0.2;
       const am = p.airMata > 0.04;
       this.airMataKiri.visible = this.airMataKanan.visible = am;
       if (am) {
-        const panjang = .05 + p.airMata * .15;
+        const panjang = .35 + p.airMata * 1.25;
         this.airMataKiri.scale.y = this.airMataKanan.scale.y = panjang;
         const jatuh = Math.sin(t * 6) * .012;
-        this.airMataKiri.position.y = this.airMataKanan.position.y = -.05 - panjang / 2 + jatuh;
+        this.airMataKiri.position.y = this.airMataKanan.position.y = -.02 - panjang * .09 + jatuh;
       }
-      const ronaSkala = .35 + p.rona * .95;
-      this.pipiKiri.scale.set(.07 * ronaSkala, .05 * ronaSkala, .03);
-      this.pipiKanan.scale.set(.07 * ronaSkala, .05 * ronaSkala, .03);
+      const ronaSkala = .25 + p.rona * 1.05;
+      this.pipiKiri.visible = this.pipiKanan.visible = p.rona > 0.04;
+      this.pipiKiri.scale.set(ronaSkala, .7 + p.rona * .7, 1);
+      this.pipiKanan.scale.set(ronaSkala, .7 + p.rona * .7, 1);
       this.hidungKerut.forEach(h => h.visible = p.hidung > 0.25);
       this.keringatMesh.visible = p.keringat > 0.15;
       if (this.keringatMesh.visible)

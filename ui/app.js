@@ -127,7 +127,7 @@ function posisiPemeran(id, t) {
   const p = pemeran.get(id); if (!p) return null;
   const G = window.Gesture;
   let pos = p.awal.clone(), hadap = p.hadapAwal;
-  let postur = 'berdiri', ekspresi = 'netral', ekspresiIntensitas = 1, lirikan = null;
+  let postur = 'berdiri', ekspresi = 'netral', ekspresiIntensitas = 1, lirikan = null, aksen = undefined;
   let properti = undefined;
   let anim = 'idle', animAdegan = -1;
   let gestureTahan = null, gestureAktif = null, bergerak = false;
@@ -159,9 +159,13 @@ function posisiPemeran(id, t) {
         continue;
       }
       if (aksi.postur) postur = aksi.postur;
-      if (aksi.ekspresi) ekspresi = aksi.ekspresi;
+      if (aksi.ekspresi) {
+        ekspresi = aksi.ekspresi;
+        if (aksi.aksen === undefined) aksen = undefined; // kembali otomatis
+      }
       if (aksi.ekspresiIntensitas !== undefined) ekspresiIntensitas = aksi.ekspresiIntensitas;
       if (aksi.lirikan !== undefined) lirikan = aksi.lirikan;
+      if (aksi.aksen !== undefined) aksen = aksi.aksen;
       if (aksi.properti !== undefined) properti = aksi.properti;
       if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
       if (aksi.y !== undefined) pos.y = aksi.y;
@@ -192,7 +196,7 @@ function posisiPemeran(id, t) {
     gestureT = t - gestureAktif.mulai;
     gestureDurasi = gestureAktif.durasi;
   }
-  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, properti, gesture, gestureT, gestureDurasi };
+  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi };
 }
 // posisi kasar pemeran lain (untuk hadap target) tanpa rekursi gesture
 function posisiPemeranDasar(id, t) {
@@ -267,7 +271,7 @@ function gambarFrame(t, dtAnim) {
     p.karakter.grup.rotation.y = st.hadap;
     const keadaan = {
       animasi: st.anim, postur: st.postur, ekspresi: st.ekspresi,
-      ekspresiIntensitas: st.ekspresiIntensitas, lirikan: st.lirikan,
+      ekspresiIntensitas: st.ekspresiIntensitas, lirikan: st.lirikan, aksen: st.aksen,
       properti: st.properti,
       gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
       bicara: !!(dialogAktif && dialogAktif.pemeran === id),
@@ -393,11 +397,12 @@ function ucapNarasi(teks) {
 
 // ---------- katalog gesture/ekspresi (pratinjau klik) ----------
 let katalogAktif = null, katalogT = 0, katalogRaf = null;
-let katalogEkspresi = 'senyum';
+let katalogEkspresi = 'senang';
 function keadaanKatalog() {
   const G = window.Gesture;
   const k = { animasi: 'idle', postur: 'berdiri', ekspresi: katalogEkspresi,
     ekspresiIntensitas: +$('intensitasWajah').value, lirikan: null,
+    aksen: katalogAktif && katalogAktif.jenis === 'aksen' ? katalogAktif.nama : undefined,
     properti: undefined, gesture: null, gestureT: null, gestureDurasi: 0,
     bicara: katalogAktif && katalogAktif.jenis === 'ekspresi',
     bicaraTeks: 'Halo warga, apa kabar semua hari ini?',
@@ -454,7 +459,9 @@ function bangunKatalog() {
     }
     wadah.appendChild(grid);
   };
-  buatGrup('😊 Ekspresi wajah', G.EKSPRESI, 'ekspresi');
+  for (const [kelompok, daftar] of Object.entries(G.EKSPRESI_KELOMPOK))
+    buatGrup('😊 ' + kelompok, daftar, 'ekspresi');
+  buatGrup('💢 Aksen di atas kepala', G.AKSEN, 'aksen');
   buatGrup('🧍 Postur', G.POSTUR, 'postur');
   for (const [kelompok, daftar] of Object.entries(G.KATALOG))
     buatGrup(kelompok, daftar, 'gesture');

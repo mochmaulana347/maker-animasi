@@ -289,14 +289,31 @@ berikutnya. Transisi antar postur/gesture melebur halus, tidak patah.
 | --- | --- | --- |
 | `postur` | `berdiri`, `duduk`, `duduk-lantai`, `duduk-sila`, `duduk-selonjor`, `jongkok`, `setengah-berdiri`, `bersandar`, `bersandar-dinding`, `membungkuk`, `berlutut`, `tiduran`, `berbaring-miring`, `berbaring-tengkurap`, `berdiri-satu-kaki`, `sedih`, `duduk-sedih` | Pose badan yang ditahan. `duduk` = di bangku (atur `y`), `duduk-sila`/`duduk-lantai` = bersila, `duduk-selonjor` = kaki lurus, `jongkok`, `bersandar-dinding`, `berbaring-miring`/`berbaring-tengkurap`, `berdiri-satu-kaki`, `sedih` = bahu turun menunduk |
 | `gesture` | lihat katalog di bawah | Gerakan tangan/badan. `null` untuk melepas gesture yang ditahan |
-| `ekspresi` | `netral`, `senyum`, `senyum-lebar`, `tertawa`, `sedih`, `menangis`, `terharu`, `kaget`, `takut`, `marah`, `kesal`, `bingung`, `malu`, `bangga`, `lelah`, `mengantuk`, `sakit`, `jijik`, `curiga`, `berharap`, `lega`, `cemburu`, `sombong`, `pasrah` | Wajah dinamis (alis/mata/mulut/lirikan/air mata/keringat/urat marah/rona/kantung mata) + bahasa tubuh. Berkedip otomatis, mulut bergerak saat dialog, transisi melebur |
+| `ekspresi` | lihat katalog ekspresi di bawah | Wajah piksel kotak ala lembar referensi (mata persegi + pupil kotak, alis tebal miring, mulut piksel, rona garis pink, air mata blok) digambar ke tekstur skin + bahasa tubuh. Berkedip otomatis, mulut bergerak mengikuti bunyi dialog, transisi melebur |
 | `ekspresiIntensitas` | angka `0`–`1` | Kekuatan ekspresi (bawaan `1`). `0.4` = sedih tipis, `1` = menangis penuh |
 | `lirikan` | `[x, y]` masing-masing `-1`–`1` | Arah lirikan mata. `x` positif = ke kanan pemeran, `y` positif = ke bawah. `null` = kembali mengikuti ekspresi |
+| `aksen` | `keringat`, `air-mata`, `gemetar`, `marah`, `bingung`, `rasa-malu`, `panik`, `kaget`, `tanda-seru`, `bintang`, `zzz` atau array, atau `null` | Simbol piksel di atas kepala mengikuti pemeran. Bila tidak ditulis, aksen otomatis dari ekspresi (mengantuk → `zzz`, bingung → `bingung`, heran/terkejut → `tanda-seru`, marah/kesal/jengkel → `marah`, dingin/bangga/berharap → `bintang`, panik/pusing/deg-degan → `gemetar`). Tulis `null` untuk mematikan aksen otomatis. Alias: `?`=`bingung`, `!`=`tanda-seru`, `urat-marah`=`marah`, `petir`=`kaget` |
 | `properti` | `piring`, `cangkir`, `sapu`, `pel`, `ember`, `wajan`, `kardus`, `hp`, `buku`, `pensil`, `uang`, `timbangan`, `pisau`, `kain`, `gembor`, `mangkuk-pakan`, `kentongan`, `payung`, `tas`, `senter`, `bola`, `motor`, `sepeda`, `gerobak` atau `null` | Benda di tangan. Bawaan otomatis mengikuti gesture (menyapu → sapu, naik-motor → motor). Tulis `null` untuk tangan kosong |
 | `mulai` | angka detik | Kapan aksi ini mulai di dalam adegan (bawaan `0`) |
 | `durasi` | angka detik | Lama gesture atau lama langkah (bawaan: durasi alami gesture / sisa adegan) |
 | `target` | `id` pemeran | Pemeran menghadap ke pemeran ini (mis. untuk `tepuk-bahu`) |
 | `y` | angka | Ketinggian tujuan saat `ke`, mis. naik ke panggung pos ronda `0.88` |
+
+Katalog ekspresi wajah gaya piksel kotak (50 ekspresi lembar referensi + klasik; juga bisa diklik untuk pratinjau di panel **Katalog gesture & wajah**):
+
+**Ekspresi Dasar:** `netral`, `senang`, `tersenyum`, `menyeringai`, `mata-tertutup`, `malu`, `datar`, `sedih`, `menangis`, `kaget`.
+
+**Emosi Lainnya:** `marah`, `kesal`, `jengkel`, `panik`, `takut`, `cemas`, `curiga`, `sinis`, `skeptis`, `mager`.
+
+**Ekspresi Detail:** `pusing`, `lelah`, `mengantuk`, `bingung`, `heran`, `terkejut-ringan`, `terkejut-berat`, `malu-banget`, `deg-degan`, `takut-banget`.
+
+**Ekspresi Sosial:** `senyum-malu`, `canggung`, `terima-kasih`, `menunjuk`, `mengangguk`, `menggeleng`, `kekeh`, `senyum-sombong`, `sungkan`, `dingin`.
+
+**Ekspresi Ekstrem:** `teriak`, `sakit`, `muntah`, `kesakitan`, `meringis`, `nangis-histeris`, `takut-parah`, `shock`, `pingsan`, `mati`.
+
+**Klasik:** `senyum`, `senyum-lebar`, `tertawa`, `terharu`, `bangga`, `jijik`, `berharap`, `lega`, `cemburu`, `sombong`, `pasrah`.
+
+Alias ekspresi yang juga diterima: `ngantuk` = `mengantuk`, `nangis` = `menangis`, `terkejut` = `terkejut-ringan`, `mata-merem` = `mata-tertutup`. Detail mata lembar referensi terwakili lewat ekspresi: Normal (`netral`), Setengah (`mager`/`lelah`), Menyipit (`curiga`/`sinis`), Mata Lucu (`senang`/`berharap`), Mata Marah (`marah`/`jengkel`), spiral (`pusing`), X (`sakit`/`mati`), putih (`shock`/`takut-parah`). Detail mulut: Normal, Senang, Terbuka, Gigi, Serius, Sedih mengikuti ekspresi dan lip-sync dialog.
 
 Katalog gesture per kelompok (juga bisa diklik untuk pratinjau di panel
 **Katalog gesture & wajah** di aplikasi):
@@ -494,8 +511,9 @@ STRUKTUR JSON (semua field wajib ada):
                      "mengendap" | "berlari-panik" | "sujud" | "rukuk" | "pegang-sapu" |
                      "pegang-payung" | "pegang-tas" | "pegang-senter" | "pegang-bola" |
                      "pegang-buku" | "pegang-hp",
-          "ekspresi": "netral" | "senyum" | "senyum-lebar" | "tertawa" | "sedih" | "menangis" | "terharu" | "kaget" | "takut" | "marah" | "kesal" | "bingung" | "malu" | "bangga" | "lelah" | "mengantuk" | "sakit" | "jijik" | "curiga" | "berharap" | "lega" | "cemburu" | "sombong" | "pasrah",
+          "ekspresi": "netral" | "senang" | "tersenyum" | "menyeringai" | "mata-tertutup" | "malu" | "datar" | "sedih" | "menangis" | "kaget" | "marah" | "kesal" | "jengkel" | "panik" | "takut" | "cemas" | "curiga" | "sinis" | "skeptis" | "mager" | "pusing" | "lelah" | "mengantuk" | "bingung" | "heran" | "terkejut-ringan" | "terkejut-berat" | "malu-banget" | "deg-degan" | "takut-banget" | "senyum-malu" | "canggung" | "terima-kasih" | "menunjuk" | "mengangguk" | "menggeleng" | "kekeh" | "senyum-sombong" | "sungkan" | "dingin" | "teriak" | "sakit" | "muntah" | "kesakitan" | "meringis" | "nangis-histeris" | "takut-parah" | "shock" | "pingsan" | "mati" | "senyum" | "senyum-lebar" | "tertawa" | "terharu" | "bangga" | "jijik" | "berharap" | "lega" | "cemburu" | "sombong" | "pasrah",
           "ekspresiIntensitas": angka 0-1, "lirikan": [x, y],
+          "aksen": "keringat" | "air-mata" | "gemetar" | "marah" | "bingung" | "rasa-malu" | "panik" | "kaget" | "tanda-seru" | "bintang" | "zzz" | [aksen...] | null,
           "properti": "nama-properti" | null,
           "mulai": detik, "durasi": detik, "target": "idPemeran",
           "ke": [x, z], "y": ketinggian }
@@ -540,6 +558,8 @@ ATURAN:
    diganti. Gesture sekali jalan main selama "durasi"-nya; gesture
    ditahan terus sampai diganti. Ekspresi bergradasi lewat
    "ekspresiIntensitas" 0-1 dan arah mata lewat "lirikan" [x,y].
+   "aksen" boleh tidak ditulis (otomatis dari ekspresi), ditulis satu
+   nama/array untuk simbol di atas kepala, atau null untuk mematikannya.
    Properti tangan muncul otomatis mengikuti gesture. Gerakan
    berpindah khusus: "animasi": "naik-motor" | "bersepeda" |
    "mendorong-gerobak" | "mengendap" | "berlari-panik" wajib "ke".

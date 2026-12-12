@@ -1,0 +1,59 @@
+{
+  "judul": "Pagi di Kampung Kita",
+  "rasio": "9:16", "resolusi": 1080, "fps": 30,
+  "panggung": "jalan-kampung", "waktu": "siang", "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": { "jenis": "ceria", "volume": 0.4 },
+  "pemeran": [
+    { "id": "ibu", "nama": "Ibu Kerudung", "skin": "ibu-kerudung", "posisi": [-3.4, 0.8], "hadap": 70 },
+    { "id": "petani", "nama": "Pak Tani", "skin": "petani-lokal", "posisi": [3.8, -0.4], "hadap": 250 },
+    { "id": "anak", "nama": "Dimas", "skin": "anak-sd", "posisi": [-6.5, 2.4], "hadap": 90 },
+    { "id": "ojol", "nama": "Mas Ojol", "skin": "mas-ojol", "posisi": [7.2, 2.8], "hadap": 270 }
+  ],
+  "adegan": [
+    { "durasi": 7, "kamera": { "preset": "lebar", "gerakan": "dolly-maju" },
+      "aksi": [
+        { "pemeran": "ibu", "gesture": "menyapu", "ekspresi": "senyum" },
+        { "pemeran": "petani", "gesture": "menyiram-tanaman", "ekspresi": "lega" }
+      ],
+      "dialog": [],
+      "narasi": "Pagi di kampung kita selalu dimulai dengan suara sapu dan air menyiram tanaman.",
+      "subtitle": "Pagi di kampung kita" },
+    { "durasi": 7, "kamera": { "preset": "mata", "gerakan": "follow", "target": "anak" },
+      "aksi": [
+        { "pemeran": "anak", "animasi": "lari", "ke": [-1.2, 1.8], "durasi": 4.2, "ekspresi": "senyum-lebar" },
+        { "pemeran": "anak", "gesture": "lambai-dua-tangan", "ekspresi": "tertawa", "mulai": 4.4, "durasi": 2.2 },
+        { "pemeran": "ibu", "gesture": "mengajak", "target": "anak", "ekspresi": "senyum" }
+      ],
+      "dialog": [ { "pemeran": "ibu", "teks": "Dimas, bekalnya jangan lupa!", "mulai": 4.6, "durasi": 2.2 } ],
+      "narasi": "", "subtitle": "" },
+    { "durasi": 8, "kamera": { "preset": "mata", "gerakan": "pan-kanan" },
+      "aksi": [
+        { "pemeran": "ojol", "animasi": "naik-motor", "ke": [0.6, 2.8], "durasi": 4.5, "ekspresi": "senyum" },
+        { "pemeran": "ojol", "gesture": "acung-jempol", "ekspresi": "bangga", "mulai": 4.8, "durasi": 1.8 },
+        { "pemeran": "petani", "gesture": "lambai", "target": "ojol", "ekspresi": "senyum-lebar" },
+        { "pemeran": "anak", "gesture": "jempol-dua", "ekspresi": "tertawa", "mulai": 5 }
+      ],
+      "dialog": [ { "pemeran": "ojol", "teks": "Order pertama hari ini, gas!", "mulai": 5, "durasi": 2.4 } ],
+      "narasi": "", "subtitle": "" },
+    { "durasi": 8, "kamera": { "preset": "dekat", "gerakan": "zoom-in", "target": "petani" },
+      "aksi": [
+        { "pemeran": "petani", "gesture": "memberi-makan", "ekspresi": "senyum" },
+        { "pemeran": "ibu", "gesture": "pegang-cangkir", "ekspresi": "lega" },
+        { "pemeran": "anak", "gesture": "joget", "ekspresi": "tertawa", "mulai": 3.5, "durasi": 3.6 }
+      ],
+      "dialog": [ { "pemeran": "petani", "teks": "Ayam kenyang, hati tenang.", "mulai": 1, "durasi": 3 } ],
+      "narasi": "Tidak ada yang mewah. Tapi semua orang saling menyapa.",
+      "subtitle": "" },
+    { "durasi": 7, "kamera": { "preset": "lebar", "gerakan": "dolly-mundur" },
+      "aksi": [
+        { "pemeran": "ibu", "gesture": "lambai", "ekspresi": "senyum-lebar" },
+        { "pemeran": "petani", "gesture": "jempol-dua", "ekspresi": "bangga" },
+        { "pemeran": "anak", "animasi": "lari", "ke": [5.5, 1.6], "durasi": 4 },
+        { "pemeran": "ojol", "animasi": "naik-motor", "ke": [-7.2, 2.8], "durasi": 5.5 }
+      ],
+      "dialog": [],
+      "narasi": "Dan kampung pun berangkat menjalani harinya.",
+      "subtitle": "Selamat pagi, kampung!" }
+  ]
+}

@@ -11,6 +11,8 @@ Contoh naskah utuh yang siap dipakai ada di folder `contoh/`:
 - [`contoh/02-warung-kopi-pagi.json`](../contoh/02-warung-kopi-pagi.json) — warung kopi, siang, 38 detik
 - [`contoh/03-dalam-rumah.json`](../contoh/03-dalam-rumah.json) — dalam rumah, malam hujan, 42 detik
 - [`contoh/04-kursi-kosong.json`](../contoh/04-kursi-kosong.json) — sedih, pos ronda malam, 56 detik (contoh gesture/postur/ekspresi)
+- [`contoh/05-komedi-warung.json`](../contoh/05-komedi-warung.json) — komedi warung, tertawa/tepuk jidat/tos/joget, 36 detik
+- [`contoh/06-pagi-kampung.json`](../contoh/06-pagi-kampung.json) — pagi kampung, menyapu/menyiram/naik motor, 37 detik
 
 ## Contoh minimal
 
@@ -285,26 +287,39 @@ berikutnya. Transisi antar postur/gesture melebur halus, tidak patah.
 
 | Field | Nilai | Keterangan |
 | --- | --- | --- |
-| `postur` | `berdiri`, `duduk`, `duduk-lantai`, `bersandar`, `membungkuk`, `berlutut`, `tiduran`, `sedih`, `duduk-sedih` | Pose badan yang ditahan. `duduk` = di bangku (atur `y` pemeran), `duduk-lantai` = bersila, `sedih` = berdiri bahu turun kepala menunduk, `duduk-sedih` = duduk membungkuk menunduk |
-| `gesture` | lihat daftar di bawah | Gerakan tangan/badan. `null` untuk melepas gesture yang ditahan |
-| `ekspresi` | `netral`, `senyum`, `sedih`, `menangis`, `kaget`, `lelah` | Wajah + bahasa tubuh. Sedih/menangis/lelah membuat bahu turun dan napas berat |
+| `postur` | `berdiri`, `duduk`, `duduk-lantai`, `duduk-sila`, `duduk-selonjor`, `jongkok`, `setengah-berdiri`, `bersandar`, `bersandar-dinding`, `membungkuk`, `berlutut`, `tiduran`, `berbaring-miring`, `berbaring-tengkurap`, `berdiri-satu-kaki`, `sedih`, `duduk-sedih` | Pose badan yang ditahan. `duduk` = di bangku (atur `y`), `duduk-sila`/`duduk-lantai` = bersila, `duduk-selonjor` = kaki lurus, `jongkok`, `bersandar-dinding`, `berbaring-miring`/`berbaring-tengkurap`, `berdiri-satu-kaki`, `sedih` = bahu turun menunduk |
+| `gesture` | lihat katalog di bawah | Gerakan tangan/badan. `null` untuk melepas gesture yang ditahan |
+| `ekspresi` | `netral`, `senyum`, `senyum-lebar`, `tertawa`, `sedih`, `menangis`, `terharu`, `kaget`, `takut`, `marah`, `kesal`, `bingung`, `malu`, `bangga`, `lelah`, `mengantuk`, `sakit`, `jijik`, `curiga`, `berharap`, `lega`, `cemburu`, `sombong`, `pasrah` | Wajah dinamis (alis/mata/mulut/lirikan/air mata/keringat/urat marah/rona/kantung mata) + bahasa tubuh. Berkedip otomatis, mulut bergerak saat dialog, transisi melebur |
+| `ekspresiIntensitas` | angka `0`–`1` | Kekuatan ekspresi (bawaan `1`). `0.4` = sedih tipis, `1` = menangis penuh |
+| `lirikan` | `[x, y]` masing-masing `-1`–`1` | Arah lirikan mata. `x` positif = ke kanan pemeran, `y` positif = ke bawah. `null` = kembali mengikuti ekspresi |
+| `properti` | `piring`, `cangkir`, `sapu`, `pel`, `ember`, `wajan`, `kardus`, `hp`, `buku`, `pensil`, `uang`, `timbangan`, `pisau`, `kain`, `gembor`, `mangkuk-pakan`, `kentongan`, `payung`, `tas`, `senter`, `bola`, `motor`, `sepeda`, `gerobak` atau `null` | Benda di tangan. Bawaan otomatis mengikuti gesture (menyapu → sapu, naik-motor → motor). Tulis `null` untuk tangan kosong |
 | `mulai` | angka detik | Kapan aksi ini mulai di dalam adegan (bawaan `0`) |
-| `durasi` | angka detik | Lama gesture atau lama langkah `jalan`/`lari` (bawaan: durasi alami gesture / sisa adegan) |
+| `durasi` | angka detik | Lama gesture atau lama langkah (bawaan: durasi alami gesture / sisa adegan) |
 | `target` | `id` pemeran | Pemeran menghadap ke pemeran ini (mis. untuk `tepuk-bahu`) |
 | `y` | angka | Ketinggian tujuan saat `ke`, mis. naik ke panggung pos ronda `0.88` |
 
-Gesture sekali jalan (main sekali lalu kembali ke postur):
+Katalog gesture per kelompok (juga bisa diklik untuk pratinjau di panel
+**Katalog gesture & wajah** di aplikasi):
 
-`lambai`, `lambai-pelan` (dadah perpisahan), `menunjuk`, `usap-air-mata`,
-`tutup-wajah`, `pegang-dada`, `usap-dada`, `angkat-bahu`, `tepuk-bahu`,
-`serahkan`, `garuk-kepala`, `menengadah`, `tunduk`, `tangan-di-pipi`,
-`angguk`, `angguk-lemah`, `geleng`, `geleng-pelan`, `lompat`,
-`acung-jempol`, `tepuk-tangan`.
+**Keseharian:** `makan`, `minum`, `menyapu`, `mengepel`, `mencuci`, `memasak`, `mengangkat-barang`, `mendorong-gerobak`, `naik-motor`, `bersepeda`, `mengetik-hp`, `menelepon`, `membaca`, `menulis`, `berhitung-uang`, `menimbang`, `memotong`, `menjahit`, `menyiram-tanaman`, `memberi-makan`.
 
-Gesture ditahan (terus sampai diganti gesture lain atau `gesture: null`):
+**Sosial:** `lambai`, `lambai-pelan`, `lambai-dua-tangan`, `jabat-tangan`, `tos`, `peluk`, `cium-tangan`, `membungkuk-hormat`, `tepuk-tangan`, `acung-jempol`, `jempol-dua`, `jari-hati`, `mengajak`, `menolak`, `mengiyakan-semangat`, `angguk`, `angguk-lemah`, `geleng`, `geleng-pelan`, `geleng-keras`, `angkat-bahu`, `garuk-kepala`, `tepuk-jidat`, `tutup-mulut-kaget`, `bisik-bisik`, `tepuk-bahu`, `serahkan`, `menunjuk`.
 
-`tangan-belakang`, `tangan-saku`, `pegang-cangkir`, `berdoa`,
-`silang-tangan`, `tangan-di-lutut`, `pegang-kentongan`.
+**Emosi & Aksi:** `lompat`, `lompat-kegirangan`, `joget`, `berlari-panik`, `jatuh-tersandung`, `bangun`, `mendorong`, `menarik`, `menendang-bola`, `menangkap`, `melempar`, `memanjat`, `mengintip`, `bersembunyi`, `mengendap`, `menunjuk-langit`, `melihat-jam`, `menunggu-gelisah`, `mondar-mandir`, `usap-air-mata`, `tutup-wajah`, `pegang-dada`, `usap-dada`, `menengadah`, `tunduk`, `tangan-di-pipi`.
+
+**Ibadah & Adat:** `berdoa`, `sujud`, `rukuk`, `salam`, `sungkem`.
+
+**Ditahan:** `tangan-belakang`, `tangan-saku`, `pegang-cangkir`, `silang-tangan`, `tangan-di-lutut`, `pegang-kentongan`, `pegang-sapu`, `pegang-payung`, `pegang-tas`, `pegang-senter`, `pegang-bola`, `pegang-buku`, `pegang-hp`.
+
+Gesture sekali jalan main sekali lalu kembali ke postur; gesture
+**Ditahan** (dan `berdoa`, `sujud`, `rukuk`, `naik-motor`, `bersepeda`,
+`mendorong-gerobak`, `mengendap`, `berlari-panik`, `mengetik-hp`,
+`menelepon`, `membaca`) terus sampai diganti gesture lain atau
+`gesture: null`. Properti tangan muncul otomatis: `piring`, `cangkir`, `sapu`, `pel`, `ember`, `wajan`, `kardus`, `hp`, `buku`, `pensil`, `uang`, `timbangan`, `pisau`, `kain`, `gembor`, `mangkuk-pakan`, `kentongan`, `payung`, `tas`, `senter`, `bola`, `motor`, `sepeda`, `gerobak`.
+
+Gerakan berpindah tempat khusus memakai `animasi` + `ke`:
+`naik-motor`, `bersepeda`, `mendorong-gerobak`, `mengendap`,
+`berlari-panik` — pemeran bergerak ke `ke` sambil berpose sesuai.
 
 Nilai lama `animasi: "duduk"`, `"lambai"`, `"angguk"`, `"geleng"`,
 `"lompat"` tetap diterima (dianggap postur/gesture yang sama).
@@ -456,17 +471,32 @@ STRUKTUR JSON (semua field wajib ada):
       "aksi": [
         { "pemeran": "idPemeran",
           "animasi": "idle" | "jalan" | "lari" | "ngobrol",
-          "postur": "berdiri" | "duduk" | "duduk-lantai" | "bersandar" |
-                    "membungkuk" | "berlutut" | "tiduran" | "sedih" | "duduk-sedih",
-          "gesture": "lambai" | "lambai-pelan" | "menunjuk" | "usap-air-mata" |
-                     "tutup-wajah" | "pegang-dada" | "usap-dada" | "angkat-bahu" |
-                     "tepuk-bahu" | "serahkan" | "garuk-kepala" | "menengadah" |
-                     "tunduk" | "tangan-di-pipi" | "angguk" | "angguk-lemah" |
-                     "geleng" | "geleng-pelan" | "lompat" | "acung-jempol" |
-                     "tepuk-tangan" | "tangan-belakang" | "tangan-saku" |
-                     "pegang-cangkir" | "berdoa" | "silang-tangan" |
-                     "tangan-di-lutut" | "pegang-kentongan",
-          "ekspresi": "netral" | "senyum" | "sedih" | "menangis" | "kaget" | "lelah",
+          "postur": "berdiri" | "duduk" | "duduk-lantai" | "duduk-sila" | "duduk-selonjor" | "jongkok" | "setengah-berdiri" | "bersandar" | "bersandar-dinding" | "membungkuk" | "berlutut" | "tiduran" | "berbaring-miring" | "berbaring-tengkurap" | "berdiri-satu-kaki" | "sedih" | "duduk-sedih",
+          "gesture": "lambai" | "lambai-pelan" | "menunjuk" | "usap-air-mata" | "tutup-wajah" |
+                     "pegang-dada" | "angkat-bahu" | "tepuk-bahu" | "serahkan" |
+                     "garuk-kepala" | "menengadah" | "tunduk" | "angguk" | "angguk-lemah" |
+                     "geleng" | "geleng-pelan" | "lompat" | "acung-jempol" | "tepuk-tangan" |
+                     "usap-dada" | "tangan-di-pipi" | "makan" | "minum" | "menyapu" |
+                     "mengepel" | "mencuci" | "memasak" | "mengangkat-barang" |
+                     "berhitung-uang" | "menimbang" | "memotong" | "menjahit" |
+                     "menyiram-tanaman" | "memberi-makan" | "menulis" | "jabat-tangan" |
+                     "tos" | "peluk" | "cium-tangan" | "membungkuk-hormat" |
+                     "lambai-dua-tangan" | "jempol-dua" | "jari-hati" | "mengajak" |
+                     "menolak" | "mengiyakan-semangat" | "geleng-keras" | "tepuk-jidat" |
+                     "tutup-mulut-kaget" | "bisik-bisik" | "lompat-kegirangan" | "joget" |
+                     "jatuh-tersandung" | "bangun" | "mendorong" | "menarik" |
+                     "menendang-bola" | "menangkap" | "melempar" | "memanjat" | "mengintip" |
+                     "bersembunyi" | "menunjuk-langit" | "melihat-jam" | "menunggu-gelisah" |
+                     "mondar-mandir" | "salam" | "sungkem" | "tangan-belakang" |
+                     "tangan-saku" | "pegang-cangkir" | "berdoa" | "silang-tangan" |
+                     "tangan-di-lutut" | "pegang-kentongan" | "mengetik-hp" | "menelepon" |
+                     "membaca" | "naik-motor" | "bersepeda" | "mendorong-gerobak" |
+                     "mengendap" | "berlari-panik" | "sujud" | "rukuk" | "pegang-sapu" |
+                     "pegang-payung" | "pegang-tas" | "pegang-senter" | "pegang-bola" |
+                     "pegang-buku" | "pegang-hp",
+          "ekspresi": "netral" | "senyum" | "senyum-lebar" | "tertawa" | "sedih" | "menangis" | "terharu" | "kaget" | "takut" | "marah" | "kesal" | "bingung" | "malu" | "bangga" | "lelah" | "mengantuk" | "sakit" | "jijik" | "curiga" | "berharap" | "lega" | "cemburu" | "sombong" | "pasrah",
+          "ekspresiIntensitas": angka 0-1, "lirikan": [x, y],
+          "properti": "nama-properti" | null,
           "mulai": detik, "durasi": detik, "target": "idPemeran",
           "ke": [x, z], "y": ketinggian }
       ],
@@ -508,8 +538,11 @@ ATURAN:
 7. Satu pemeran boleh punya beberapa aksi per adegan berurutan pakai
    "mulai"/"durasi". Postur dan ekspresi berlanjut antar adegan sampai
    diganti. Gesture sekali jalan main selama "durasi"-nya; gesture
-   ditahan (tangan-belakang, tangan-saku, pegang-cangkir, berdoa,
-   silang-tangan, tangan-di-lutut, pegang-kentongan) terus sampai diganti.
+   ditahan terus sampai diganti. Ekspresi bergradasi lewat
+   "ekspresiIntensitas" 0-1 dan arah mata lewat "lirikan" [x,y].
+   Properti tangan muncul otomatis mengikuti gesture. Gerakan
+   berpindah khusus: "animasi": "naik-motor" | "bersepeda" |
+   "mendorong-gerobak" | "mengendap" | "berlari-panik" wajib "ke".
    Jangan biarkan pemeran cuma berdiri diam: beri postur, gesture, dan
    ekspresi yang sesuai emosi adegan.
 8. Kamera: "target" HANYA ditulis bila gerakan "follow", isinya id

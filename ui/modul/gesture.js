@@ -49,13 +49,88 @@
     'angguk': 1.1, 'angguk-lemah': 1.8, 'geleng': 1.1, 'geleng-pelan': 2.0,
     'lompat': 0.9, 'acung-jempol': 1.8, 'tepuk-tangan': 2.0,
     'usap-dada': 2.6, 'tangan-di-pipi': 2.8,
+    // keseharian
+    'makan': 3.0, 'minum': 2.6, 'menyapu': 3.2, 'mengepel': 3.2,
+    'mencuci': 3.0, 'memasak': 3.2, 'mengangkat-barang': 2.6,
+    'berhitung-uang': 3.0, 'menimbang': 2.8, 'memotong': 2.8,
+    'menjahit': 3.2, 'menyiram-tanaman': 3.2, 'memberi-makan': 2.8,
+    'menulis': 3.2,
+    // sosial
+    'jabat-tangan': 2.4, 'tos': 1.4, 'peluk': 2.8, 'cium-tangan': 2.8,
+    'membungkuk-hormat': 2.4, 'lambai-dua-tangan': 2.2, 'jempol-dua': 2.0,
+    'jari-hati': 2.2, 'mengajak': 2.2, 'menolak': 1.8,
+    'mengiyakan-semangat': 1.8, 'geleng-keras': 1.6, 'tepuk-jidat': 1.8,
+    'tutup-mulut-kaget': 2.2, 'bisik-bisik': 2.8,
+    // emosi / aksi
+    'lompat-kegirangan': 1.8, 'joget': 3.6, 'jatuh-tersandung': 2.2,
+    'bangun': 2.0, 'mendorong': 2.6, 'menarik': 2.6,
+    'menendang-bola': 1.6, 'menangkap': 1.8, 'melempar': 1.8,
+    'memanjat': 3.2, 'mengintip': 2.8, 'bersembunyi': 2.8,
+    'menunjuk-langit': 2.4, 'melihat-jam': 2.2, 'menunggu-gelisah': 3.6,
+    'mondar-mandir': 4.0,
+    // ibadah / adat
+    'salam': 2.6, 'sungkem': 3.2,
   };
   // gesture yang ditahan selama belum diganti gesture/postur lain
   const TAHAN = ['tangan-belakang', 'tangan-saku', 'pegang-cangkir',
-    'berdoa', 'silang-tangan', 'tangan-di-lutut', 'pegang-kentongan'];
-  const POSTUR = ['berdiri', 'duduk', 'duduk-lantai', 'bersandar',
-    'membungkuk', 'berlutut', 'tiduran', 'sedih', 'duduk-sedih'];
-  const EKSPRESI = ['netral', 'senyum', 'sedih', 'menangis', 'kaget', 'lelah'];
+    'berdoa', 'silang-tangan', 'tangan-di-lutut', 'pegang-kentongan',
+    'mengetik-hp', 'menelepon', 'membaca', 'naik-motor', 'bersepeda',
+    'mendorong-gerobak', 'mengendap', 'berlari-panik',
+    'sujud', 'rukuk', 'pegang-sapu', 'pegang-payung', 'pegang-tas',
+    'pegang-senter', 'pegang-bola', 'pegang-buku', 'pegang-hp'];
+  const POSTUR = ['berdiri', 'duduk', 'duduk-lantai', 'duduk-sila',
+    'duduk-selonjor', 'jongkok', 'setengah-berdiri', 'bersandar',
+    'bersandar-dinding', 'membungkuk', 'berlutut', 'tiduran',
+    'berbaring-miring', 'berbaring-tengkurap', 'berdiri-satu-kaki',
+    'sedih', 'duduk-sedih'];
+  const EKSPRESI = ['netral', 'senyum', 'senyum-lebar', 'tertawa', 'sedih',
+    'menangis', 'terharu', 'kaget', 'takut', 'marah', 'kesal', 'bingung',
+    'malu', 'bangga', 'lelah', 'mengantuk', 'sakit', 'jijik', 'curiga',
+    'berharap', 'lega', 'cemburu', 'sombong', 'pasrah'];
+  // properti yang otomatis muncul di tangan saat gesture dipakai
+  const PROPERTI_GESTURE = {
+    'makan': 'piring', 'minum': 'cangkir', 'pegang-cangkir': 'cangkir',
+    'menyapu': 'sapu', 'pegang-sapu': 'sapu', 'mengepel': 'pel',
+    'mencuci': 'ember', 'memasak': 'wajan', 'mengangkat-barang': 'kardus',
+    'mengetik-hp': 'hp', 'pegang-hp': 'hp', 'menelepon': 'hp',
+    'membaca': 'buku', 'pegang-buku': 'buku', 'menulis': 'pensil',
+    'berhitung-uang': 'uang', 'menimbang': 'timbangan',
+    'memotong': 'pisau', 'menjahit': 'kain',
+    'menyiram-tanaman': 'gembor', 'memberi-makan': 'mangkuk-pakan',
+    'pegang-kentongan': 'kentongan', 'pegang-payung': 'payung',
+    'pegang-tas': 'tas', 'pegang-senter': 'senter',
+    'pegang-bola': 'bola', 'menendang-bola': 'bola',
+    'menangkap': 'bola', 'melempar': 'bola',
+    'naik-motor': 'motor', 'bersepeda': 'sepeda',
+    'mendorong-gerobak': 'gerobak',
+  };
+  const PROPERTI = [...new Set(Object.values(PROPERTI_GESTURE))];
+  // katalog untuk panel maker (kelompok -> nama gesture/postur)
+  const KATALOG = {
+    'Keseharian': ['makan', 'minum', 'menyapu', 'mengepel', 'mencuci',
+      'memasak', 'mengangkat-barang', 'mendorong-gerobak', 'naik-motor',
+      'bersepeda', 'mengetik-hp', 'menelepon', 'membaca', 'menulis',
+      'berhitung-uang', 'menimbang', 'memotong', 'menjahit',
+      'menyiram-tanaman', 'memberi-makan'],
+    'Sosial': ['lambai', 'lambai-pelan', 'lambai-dua-tangan', 'jabat-tangan',
+      'tos', 'peluk', 'cium-tangan', 'membungkuk-hormat', 'tepuk-tangan',
+      'acung-jempol', 'jempol-dua', 'jari-hati', 'mengajak', 'menolak',
+      'mengiyakan-semangat', 'angguk', 'angguk-lemah', 'geleng',
+      'geleng-pelan', 'geleng-keras', 'angkat-bahu', 'garuk-kepala',
+      'tepuk-jidat', 'tutup-mulut-kaget', 'bisik-bisik', 'tepuk-bahu',
+      'serahkan', 'menunjuk'],
+    'Emosi & Aksi': ['lompat', 'lompat-kegirangan', 'joget', 'berlari-panik',
+      'jatuh-tersandung', 'bangun', 'mendorong', 'menarik',
+      'menendang-bola', 'menangkap', 'melempar', 'memanjat', 'mengintip',
+      'bersembunyi', 'mengendap', 'menunjuk-langit', 'melihat-jam',
+      'menunggu-gelisah', 'mondar-mandir', 'usap-air-mata', 'tutup-wajah',
+      'pegang-dada', 'usap-dada', 'menengadah', 'tunduk', 'tangan-di-pipi'],
+    'Ibadah & Adat': ['berdoa', 'sujud', 'rukuk', 'salam', 'sungkem'],
+    'Ditahan': ['tangan-belakang', 'tangan-saku', 'pegang-cangkir',
+      'silang-tangan', 'tangan-di-lutut', 'pegang-kentongan', 'pegang-sapu',
+      'pegang-payung', 'pegang-tas', 'pegang-senter', 'pegang-bola',
+      'pegang-buku', 'pegang-hp'],
+  };
 
   function terapkanPostur(p, postur, t, sedih) {
     const napas = Math.sin(t * (sedih ? 1.5 : 2.1));
@@ -133,6 +208,92 @@
         p.sikuKiriX = p.sikuKananX = -0.18;
         p.lututKiriX = p.lututKananX = 0.1;
         p.akarY = -0.06;
+        break;
+      }
+      case 'duduk-sila': {
+        p.akarY = -0.92;
+        p.kakiKiriX = p.kakiKananX = -1.25;
+        p.kakiKiriZ = p.kakiKananZ = 0.75;
+        p.lututKiriX = p.lututKananX = 2.15;
+        p.badanX = 0.06; p.kepalaX = 0.03;
+        p.bahuKiriX = p.bahuKananX = -0.5;
+        p.sikuKiriX = p.sikuKananX = -0.55;
+        p.bahuKiriZ = p.bahuKananZ = 0.25;
+        break;
+      }
+      case 'duduk-selonjor': {
+        p.akarY = -0.95;
+        p.kakiKiriX = p.kakiKananX = -1.5;
+        p.kakiKiriZ = p.kakiKananZ = 0.12;
+        p.lututKiriX = p.lututKananX = 0.12;
+        p.pergelanganKakiKiriX = p.pergelanganKakiKananX = -0.5;
+        p.badanX = -0.1 + napas * 0.015; p.kepalaX = -0.04;
+        p.bahuKiriX = p.bahuKananX = 0.35;                    // tangan menyangga di belakang
+        p.sikuKiriX = p.sikuKananX = -0.15;
+        p.bahuKiriZ = p.bahuKananZ = 0.35;
+        break;
+      }
+      case 'jongkok': {
+        p.akarY = -0.72;
+        p.kakiKiriX = p.kakiKananX = -2.05;
+        p.kakiKiriZ = p.kakiKananZ = 0.32;
+        p.lututKiriX = p.lututKananX = 2.3;
+        p.pergelanganKakiKiriX = p.pergelanganKakiKananX = -0.25;
+        p.badanX = 0.5; p.kepalaX = -0.18;
+        p.bahuKiriX = p.bahuKananX = -0.75;                   // lengan di lutut
+        p.sikuKiriX = p.sikuKananX = -0.35;
+        p.bahuKiriZ = p.bahuKananZ = 0.3;
+        p.badanZ = Math.sin(t * 0.9) * 0.02;
+        break;
+      }
+      case 'setengah-berdiri': {
+        p.akarY = -0.34;
+        p.kakiKiriX = -0.5; p.lututKiriX = 0.75;
+        p.kakiKananX = 0.28; p.lututKananX = 0.45;
+        p.badanX = 0.42; p.kepalaX = -0.12;
+        p.bahuKiriX = p.bahuKananX = -0.45;
+        p.sikuKiriX = p.sikuKananX = -0.5;
+        break;
+      }
+      case 'bersandar-dinding': {
+        p.badanX = -0.16; p.kepalaX = -0.1; p.kepalaZ = 0.08;
+        p.kakiKiriX = -0.22; p.lututKiriX = 0.35;              // satu kaki menekuk ke dinding
+        p.kakiKananX = 0.05;
+        p.bahuKiriX = p.bahuKananX = -0.35;                    // lengan menyilang
+        p.sikuKiriX = p.sikuKananX = -1.95;
+        p.bahuKiriZ = p.bahuKananZ = -0.3;
+        p.badanZ = Math.sin(t * 0.7) * 0.015;
+        break;
+      }
+      case 'berbaring-miring': {
+        p.akarY = 0.08; p.akarRotZ = 1.45;
+        p.kakiKiriX = -0.5; p.lututKiriX = 0.8;
+        p.kakiKananX = -0.18; p.lututKananX = 0.4;
+        p.bahuKiriX = -0.55; p.sikuKiriX = -2.25;
+        p.bahuKananX = -0.35; p.sikuKananX = -0.7;
+        p.kepalaZ = -0.28;
+        p.badanX = napas * 0.02;
+        break;
+      }
+      case 'berbaring-tengkurap': {
+        p.akarY = -0.55; p.akarRotX = 1.5;
+        p.kakiKiriX = 0.08; p.lututKiriX = 0.5 + Math.sin(t * 2.4) * 0.35;  // kaki menendang santai
+        p.kakiKananX = 0.08; p.lututKananX = 0.5 + Math.sin(t * 2.4 + Math.PI) * 0.35;
+        p.bahuKiriX = -1.15; p.sikuKiriX = -0.9;               // siku menyangga
+        p.bahuKananX = -1.15; p.sikuKananX = -0.9;
+        p.bahuKiriZ = p.bahuKananZ = 0.4;
+        p.kepalaX = -0.55;                                     // kepala mendongak dari lantai
+        break;
+      }
+      case 'berdiri-satu-kaki': {
+        p.kakiKananX = -0.85; p.lututKananX = 1.55;            // kaki kanan terangkat menekuk
+        p.kakiKananZ = 0.25;
+        p.badanZ = 0.09 + Math.sin(t * 1.8) * 0.045;           // goyang menjaga seimbang
+        p.akarX = 0.05;
+        p.bahuKiriZ = 0.75 + Math.sin(t * 1.8) * 0.14;         // lengan direntangkan
+        p.bahuKananZ = 0.75 - Math.sin(t * 1.8) * 0.14;
+        p.sikuKiriX = p.sikuKananX = -0.25;
+        p.kepalaZ = -0.07;
         break;
       }
       default: break; // berdiri: idle hidup ditambah di hitung()
@@ -276,6 +437,449 @@
         p.bahuKananX -= 0.9 * e; p.sikuKananX -= 0.7 * e;
         p.pergelanganKananX += Math.sin(t * 4.4) * 0.22 * e;
         break;
+      // --- keseharian ---
+      case 'makan':
+        p.bahuKiriX -= 0.65 * e; p.sikuKiriX -= 1.35 * e; p.bahuKiriZ -= 0.2 * e;
+        p.bahuKananX -= (0.7 + Math.max(0, Math.sin(t * 2.6)) * 0.45) * e;
+        p.sikuKananX -= (1.5 + Math.max(0, Math.sin(t * 2.6)) * 0.85) * e;
+        p.kepalaX += (0.18 + Math.max(0, Math.sin(t * 2.6 + 0.6)) * 0.16) * e;
+        break;
+      case 'minum':
+        p.bahuKananX -= (0.75 + Math.max(0, Math.sin(t * 1.5)) * 0.5) * e;
+        p.sikuKananX -= (1.6 + Math.max(0, Math.sin(t * 1.5)) * 0.7) * e;
+        p.kepalaX += (0.1 - Math.max(0, Math.sin(t * 1.5)) * 0.34) * e;
+        break;
+      case 'menyapu': case 'mengepel': {
+        const ayunSapu = Math.sin(t * 2.8);
+        p.badanX += 0.42 * e; p.badanY += ayunSapu * 0.3 * e;
+        p.bahuKananX -= (0.95 + ayunSapu * 0.35) * e; p.sikuKananX -= 0.5 * e;
+        p.bahuKiriX -= (0.7 - ayunSapu * 0.3) * e; p.sikuKiriX -= 0.85 * e;
+        p.bahuKiriZ -= 0.2 * e; p.bahuKananZ -= 0.2 * e;
+        p.kepalaX += 0.3 * e; p.akarX += ayunSapu * 0.05 * e;
+        break;
+      }
+      case 'mencuci':
+        p.badanX += 0.55 * e; p.kepalaX += 0.25 * e;
+        p.bahuKiriX -= (0.85 + Math.sin(t * 4.6) * 0.3) * e;
+        p.bahuKananX -= (0.85 - Math.sin(t * 4.6) * 0.3) * e;
+        p.sikuKiriX -= 0.7 * e; p.sikuKananX -= 0.7 * e;
+        p.lututKiriX += 0.25 * e; p.lututKananX += 0.25 * e; p.akarY -= 0.14 * e;
+        break;
+      case 'memasak':
+        p.bahuKananX -= 0.85 * e; p.sikuKananX -= 0.75 * e;
+        p.pergelanganKananX += Math.sin(t * 5.4) * 0.4 * e;
+        p.badanY += Math.sin(t * 5.4) * 0.07 * e;
+        p.bahuKiriX -= 0.6 * e; p.sikuKiriX -= 1.0 * e;
+        p.kepalaX += 0.28 * e;
+        break;
+      case 'mengangkat-barang':
+        p.badanX += (0.55 - e * 0.4) * e; p.akarY -= Math.sin(Math.min(1, e) * Math.PI) * 0.3;
+        p.bahuKiriX -= 1.0 * e; p.bahuKananX -= 1.0 * e;
+        p.sikuKiriX -= 0.65 * e; p.sikuKananX -= 0.65 * e;
+        p.bahuKiriZ -= 0.22 * e; p.bahuKananZ -= 0.22 * e;
+        p.lututKiriX += 0.5 * e; p.lututKananX += 0.5 * e;
+        p.kepalaX -= 0.12 * e;
+        break;
+      case 'berhitung-uang':
+        p.bahuKiriX -= 0.7 * e; p.sikuKiriX -= 1.45 * e; p.bahuKiriZ -= 0.28 * e;
+        p.bahuKananX -= 0.7 * e; p.sikuKananX -= 1.5 * e; p.bahuKananZ -= 0.28 * e;
+        p.pergelanganKananX += Math.sin(t * 6.2) * 0.32 * e;
+        p.kepalaX += 0.34 * e; p.badanX += 0.12 * e;
+        break;
+      case 'menimbang':
+        p.bahuKananX -= 1.05 * e; p.sikuKananX -= 0.45 * e;
+        p.bahuKananZ += Math.sin(t * 1.9) * 0.07 * e;
+        p.kepalaX += 0.3 * e; p.kepalaY += Math.sin(t * 1.3) * 0.12 * e;
+        p.bahuKiriX -= 0.3 * e; p.sikuKiriX -= 0.8 * e;
+        break;
+      case 'memotong':
+        p.bahuKananX -= 0.8 * e; p.sikuKananX -= 0.8 * e;
+        p.pergelanganKananX += Math.abs(Math.sin(t * 6.8)) * 0.42 * e;
+        p.bahuKiriX -= 0.72 * e; p.sikuKiriX -= 0.95 * e;
+        p.kepalaX += 0.34 * e; p.badanX += 0.16 * e;
+        break;
+      case 'menjahit':
+        p.bahuKiriX -= 0.68 * e; p.sikuKiriX -= 1.5 * e; p.bahuKiriZ -= 0.3 * e;
+        p.bahuKananX -= (0.68 + Math.max(0, Math.sin(t * 3.4)) * 0.4) * e;
+        p.sikuKananX -= (1.45 - Math.max(0, Math.sin(t * 3.4)) * 0.55) * e;
+        p.kepalaX += 0.4 * e; p.badanX += 0.18 * e;
+        break;
+      case 'menyiram-tanaman':
+        p.bahuKananX -= 0.95 * e; p.sikuKananX -= 0.4 * e;
+        p.bahuKananZ += (0.25 + Math.sin(t * 1.6) * 0.3) * e;
+        p.badanY += Math.sin(t * 1.6) * 0.16 * e;
+        p.kepalaX += 0.26 * e; p.badanX += 0.14 * e;
+        break;
+      case 'memberi-makan':
+        p.badanX += 0.62 * e; p.akarY -= 0.22 * e;
+        p.lututKiriX += 0.55 * e; p.lututKananX += 0.55 * e;
+        p.bahuKananX -= (0.9 + Math.sin(t * 3.2) * 0.18) * e; p.sikuKananX -= 0.35 * e;
+        p.kepalaX += 0.2 * e;
+        break;
+      case 'menulis':
+        p.bahuKananX -= 0.72 * e; p.sikuKananX -= 1.15 * e;
+        p.pergelanganKananX += Math.sin(t * 7.4) * 0.16 * e;
+        p.bahuKananZ -= 0.15 * e;
+        p.bahuKiriX -= 0.6 * e; p.sikuKiriX -= 1.05 * e;
+        p.kepalaX += 0.38 * e; p.badanX += 0.2 * e; p.badanY += 0.08 * e;
+        break;
+      case 'mengetik-hp':
+        p.bahuKiriX -= 0.72 * e; p.bahuKananX -= 0.72 * e;
+        p.sikuKiriX -= 1.55 * e; p.sikuKananX -= 1.55 * e;
+        p.bahuKiriZ -= 0.3 * e; p.bahuKananZ -= 0.3 * e;
+        p.pergelanganKiriX += Math.sin(t * 9.2) * 0.14 * e;
+        p.pergelanganKananX += Math.sin(t * 9.2 + 2.1) * 0.14 * e;
+        p.kepalaX += 0.42 * e; p.badanX += 0.12 * e;
+        break;
+      case 'pegang-hp':
+        p.bahuKananX -= 0.7 * e; p.sikuKananX -= 1.5 * e; p.bahuKananZ -= 0.2 * e;
+        p.kepalaX += 0.36 * e;
+        break;
+      case 'menelepon':
+        p.bahuKananX -= 0.55 * e; p.sikuKananX -= 2.45 * e; p.bahuKananZ += 0.42 * e;
+        p.kepalaZ += 0.16 * e; p.kepalaX += Math.sin(t * 2.2) * 0.07 * e;
+        p.badanZ += Math.sin(t * 0.8) * 0.025 * e;
+        break;
+      case 'membaca': case 'pegang-buku':
+        p.bahuKiriX -= 0.78 * e; p.bahuKananX -= 0.78 * e;
+        p.sikuKiriX -= 1.25 * e; p.sikuKananX -= 1.25 * e;
+        p.bahuKiriZ -= 0.26 * e; p.bahuKananZ -= 0.26 * e;
+        p.kepalaX += 0.36 * e; p.kepalaY += Math.sin(t * 0.85) * 0.14 * e;
+        break;
+      case 'naik-motor':
+        p.akarY -= 0.58 * e;
+        p.kakiKiriX -= 1.35 * e; p.kakiKananX -= 1.35 * e;
+        p.kakiKiriZ += 0.3 * e; p.kakiKananZ += 0.3 * e;
+        p.lututKiriX += 1.45 * e; p.lututKananX += 1.45 * e;
+        p.badanX += 0.24 * e; p.kepalaX -= 0.14 * e;
+        p.bahuKiriX -= 0.92 * e; p.bahuKananX -= 0.92 * e;
+        p.sikuKiriX -= 0.42 * e; p.sikuKananX -= 0.42 * e;
+        p.bahuKiriZ += 0.28 * e; p.bahuKananZ += 0.28 * e;
+        p.badanZ += Math.sin(t * 7.5) * 0.012 * e;             // getaran mesin
+        break;
+      case 'bersepeda': {
+        const kayuh = t * 5.6;
+        p.akarY -= 0.5 * e;
+        p.kakiKiriX -= (0.95 + Math.sin(kayuh) * 0.55) * e;
+        p.kakiKananX -= (0.95 + Math.sin(kayuh + Math.PI) * 0.55) * e;
+        p.lututKiriX += (1.05 + Math.max(0, Math.sin(kayuh - 1.2)) * 0.85) * e;
+        p.lututKananX += (1.05 + Math.max(0, Math.sin(kayuh + Math.PI - 1.2)) * 0.85) * e;
+        p.badanX += 0.34 * e; p.kepalaX -= 0.2 * e;
+        p.badanZ += Math.sin(kayuh) * 0.05 * e;
+        p.bahuKiriX -= 0.85 * e; p.bahuKananX -= 0.85 * e;
+        p.sikuKiriX -= 0.5 * e; p.sikuKananX -= 0.5 * e;
+        p.bahuKiriZ += 0.24 * e; p.bahuKananZ += 0.24 * e;
+        break;
+      }
+      case 'mendorong-gerobak':
+        p.badanX += 0.48 * e; p.kepalaX -= 0.16 * e;
+        p.bahuKiriX -= 1.05 * e; p.bahuKananX -= 1.05 * e;
+        p.sikuKiriX -= 0.3 * e; p.sikuKananX -= 0.3 * e;
+        p.bahuKiriZ += 0.2 * e; p.bahuKananZ += 0.2 * e;
+        break;
+      // --- sosial ---
+      case 'jabat-tangan':
+        p.bahuKananX -= 1.15 * e; p.sikuKananX -= 0.3 * e;
+        p.pergelanganKananX += Math.sin(t * 6.4) * 0.2 * e;
+        p.badanX += 0.14 * e; p.kepalaX += Math.sin(t * 3.2) * 0.09 * e;
+        break;
+      case 'tos':
+        p.bahuKananX -= 2.85 * e; p.bahuKananZ += 0.18 * e;
+        p.sikuKananX += 0.15 * e;
+        p.akarY += Math.sin(Math.min(1, e) * Math.PI) * 0.16;
+        p.kepalaX -= 0.14 * e;
+        break;
+      case 'peluk':
+        p.bahuKiriX -= 1.35 * e; p.bahuKananX -= 1.35 * e;
+        p.sikuKiriX -= 0.85 * e; p.sikuKananX -= 0.85 * e;
+        p.bahuKiriZ -= 0.32 * e; p.bahuKananZ -= 0.32 * e;
+        p.badanX += 0.2 * e; p.kepalaZ += 0.2 * e;
+        p.badanZ += Math.sin(t * 2.0) * 0.03 * e;
+        break;
+      case 'cium-tangan':
+        p.badanX += 0.58 * e; p.kepalaX += 0.42 * e;
+        p.bahuKiriX -= 1.05 * e; p.bahuKananX -= 1.05 * e;
+        p.sikuKiriX -= 1.5 * e; p.sikuKananX -= 1.5 * e;
+        p.bahuKiriZ -= 0.3 * e; p.bahuKananZ -= 0.3 * e;
+        break;
+      case 'membungkuk-hormat':
+        p.badanX += 0.68 * e; p.kepalaX += 0.3 * e;
+        p.bahuKiriX += 0.3 * e; p.bahuKananX += 0.3 * e;
+        p.sikuKiriX -= 0.4 * e; p.sikuKananX -= 0.4 * e;
+        break;
+      case 'lambai-dua-tangan':
+        p.bahuKiriX -= 2.8 * e; p.bahuKananX -= 2.8 * e;
+        p.bahuKiriZ += 0.42 * e; p.bahuKananZ += 0.42 * e;
+        p.sikuKiriX += (Math.sin(t * 10) * 0.5 - 0.2) * e;
+        p.sikuKananX += (Math.sin(t * 10 + 1.6) * 0.5 - 0.2) * e;
+        p.akarY += Math.abs(Math.sin(t * 5)) * 0.07 * e;
+        p.kepalaZ += Math.sin(t * 5) * 0.08 * e;
+        break;
+      case 'jempol-dua':
+        p.bahuKiriX -= 0.9 * e; p.bahuKananX -= 0.9 * e;
+        p.sikuKiriX -= 1.55 * e; p.sikuKananX -= 1.55 * e;
+        p.bahuKiriZ += 0.3 * e; p.bahuKananZ += 0.3 * e;
+        p.kepalaZ += Math.sin(t * 3.4) * 0.09 * e;
+        p.akarY += Math.abs(Math.sin(t * 3.4)) * 0.05 * e;
+        break;
+      case 'jari-hati':
+        p.bahuKananX -= 1.25 * e; p.sikuKananX -= 1.9 * e; p.bahuKananZ -= 0.25 * e;
+        p.kepalaZ += 0.24 * e;
+        p.badanZ += Math.sin(t * 2.6) * 0.03 * e;
+        break;
+      case 'mengajak':
+        p.bahuKananX -= 1.3 * e; p.sikuKananX -= 0.6 * e;
+        p.pergelanganKananX += (Math.sin(t * 5.6) * 0.55 - 0.3) * e;
+        p.badanX += 0.12 * e; p.kepalaZ += 0.12 * e;
+        break;
+      case 'menolak':
+        p.bahuKananX -= 1.5 * e; p.sikuKananX += 0.25 * e;
+        p.bahuKiriX -= 0.7 * e; p.sikuKiriX -= 0.6 * e;
+        p.kepalaY += Math.sin(t * 6.2) * 0.3 * e;
+        p.badanX -= 0.08 * e;
+        break;
+      case 'mengiyakan-semangat':
+        p.kepalaX += (0.18 + Math.sin(t * 8.2) * 0.3) * e;
+        p.bahuKananX -= 0.8 * e; p.sikuKananX -= 1.4 * e;
+        p.akarY += Math.abs(Math.sin(t * 8.2)) * 0.06 * e;
+        break;
+      case 'geleng-keras':
+        p.kepalaY += Math.sin(t * 11) * 0.5 * e;
+        p.bahuKiriZ += 0.4 * e; p.bahuKananZ += 0.4 * e;
+        p.sikuKiriX -= 0.7 * e; p.sikuKananX -= 0.7 * e;
+        break;
+      case 'tepuk-jidat':
+        p.bahuKananX -= 1.9 * e; p.sikuKananX -= 2.0 * e;
+        p.kepalaX += 0.3 * e; p.badanX += 0.18 * e;
+        p.kepalaY += Math.sin(t * 3.0) * 0.16 * e;
+        break;
+      case 'tutup-mulut-kaget':
+        p.bahuKiriX -= 1.0 * e; p.bahuKananX -= 1.0 * e;
+        p.sikuKiriX -= 2.3 * e; p.sikuKananX -= 2.3 * e;
+        p.bahuKiriZ -= 0.34 * e; p.bahuKananZ -= 0.34 * e;
+        p.kepalaX -= 0.18 * e; p.badanX -= 0.1 * e;
+        p.bahuKiriZ += 0.12 * e; p.bahuKananZ += 0.12 * e;
+        break;
+      case 'bisik-bisik':
+        p.badanX += 0.3 * e; p.badanY += 0.34 * e;
+        p.kepalaY += 0.5 * e; p.kepalaX += 0.12 * e;
+        p.bahuKananX -= 0.85 * e; p.sikuKananX -= 2.35 * e; p.bahuKananZ -= 0.3 * e;
+        break;
+      // --- emosi / aksi ---
+      case 'lompat-kegirangan': {
+        const lompat = Math.abs(Math.sin(t * 5.2));
+        p.akarY += lompat * 0.42 * e;
+        p.squash += (0.5 - lompat) * 0.14 * e;
+        p.bahuKiriX -= (2.2 + Math.sin(t * 10.4) * 0.5) * e;
+        p.bahuKananX -= (2.2 - Math.sin(t * 10.4) * 0.5) * e;
+        p.bahuKiriZ += 0.5 * e; p.bahuKananZ += 0.5 * e;
+        p.kakiKiriX -= lompat * 0.5 * e; p.kakiKananX -= lompat * 0.3 * e;
+        p.lututKiriX += lompat * 0.9 * e; p.lututKananX += lompat * 0.6 * e;
+        p.kepalaZ += Math.sin(t * 5.2) * 0.12 * e;
+        break;
+      }
+      case 'joget': {
+        const ketuk = t * 6.4;
+        p.akarY += Math.abs(Math.sin(ketuk)) * 0.13 * e;
+        p.badanZ += Math.sin(ketuk) * 0.2 * e;
+        p.badanY += Math.sin(ketuk * 0.5) * 0.34 * e;
+        p.bahuKiriX -= (1.5 + Math.sin(ketuk) * 0.9) * e;
+        p.bahuKananX -= (1.5 - Math.sin(ketuk) * 0.9) * e;
+        p.bahuKiriZ += 0.55 * e; p.bahuKananZ += 0.55 * e;
+        p.sikuKiriX -= (0.7 + Math.max(0, Math.sin(ketuk + 1.2)) * 0.8) * e;
+        p.sikuKananX -= (0.7 + Math.max(0, Math.sin(ketuk + Math.PI + 1.2)) * 0.8) * e;
+        p.kakiKiriX -= Math.max(0, Math.sin(ketuk)) * 0.55 * e;
+        p.kakiKananX -= Math.max(0, Math.sin(ketuk + Math.PI)) * 0.55 * e;
+        p.lututKiriX += Math.max(0, Math.sin(ketuk)) * 0.7 * e;
+        p.lututKananX += Math.max(0, Math.sin(ketuk + Math.PI)) * 0.7 * e;
+        p.kepalaZ += Math.sin(ketuk) * 0.16 * e;
+        break;
+      }
+      case 'jatuh-tersandung':
+        p.akarRotX += e * 1.25; p.akarY -= e * 0.85;
+        p.bahuKiriX -= 2.3 * e; p.bahuKananX -= 2.5 * e;
+        p.bahuKiriZ += 0.6 * e; p.bahuKananZ += 0.6 * e;
+        p.kakiKiriX += 0.55 * e; p.kakiKananX -= 0.7 * e;
+        p.lututKiriX += 0.7 * e; p.lututKananX += 0.4 * e;
+        p.kepalaX -= 0.35 * e;
+        break;
+      case 'bangun':
+        p.badanX += (1 - e) * 0.75; p.akarY -= (1 - e) * 0.55;
+        p.lututKiriX += (1 - e) * 1.1; p.lututKananX += (1 - e) * 1.1;
+        p.bahuKiriX -= (1 - e) * 0.9; p.bahuKananX -= (1 - e) * 0.9;
+        p.kepalaX += (1 - e) * 0.3;
+        break;
+      case 'mendorong':
+        p.badanX += 0.5 * e; p.akarX += Math.sin(t * 3.4) * 0.03 * e;
+        p.bahuKiriX -= 1.35 * e; p.bahuKananX -= 1.35 * e;
+        p.sikuKiriX -= 0.25 * e; p.sikuKananX -= 0.25 * e;
+        p.kakiKiriX += 0.42 * e; p.kakiKananX -= 0.5 * e;
+        p.lututKananX += 0.55 * e; p.kepalaX -= 0.18 * e;
+        break;
+      case 'menarik':
+        p.badanX -= 0.38 * e;
+        p.bahuKiriX -= (1.15 + Math.sin(t * 3.8) * 0.22) * e;
+        p.bahuKananX -= (1.15 + Math.sin(t * 3.8) * 0.22) * e;
+        p.sikuKiriX -= (0.75 - Math.sin(t * 3.8) * 0.3) * e;
+        p.sikuKananX -= (0.75 - Math.sin(t * 3.8) * 0.3) * e;
+        p.kakiKiriX -= 0.45 * e; p.kakiKananX += 0.4 * e;
+        p.lututKiriX += 0.5 * e;
+        break;
+      case 'menendang-bola':
+        p.kakiKananX += (0.65 - e * 1.85) * Math.min(1, e * 1.6);
+        p.lututKananX += (1.15 - e * 1.0) * Math.min(1, e * 1.6);
+        p.badanX -= 0.14 * e; p.badanY += 0.3 * e;
+        p.bahuKiriX -= 0.9 * e; p.bahuKananX += 0.5 * e;
+        p.bahuKiriZ += 0.45 * e; p.bahuKananZ += 0.45 * e;
+        p.kakiKiriX -= 0.12 * e;
+        break;
+      case 'menangkap':
+        p.bahuKiriX -= 1.45 * e; p.bahuKananX -= 1.45 * e;
+        p.sikuKiriX -= 0.55 * e; p.sikuKananX -= 0.55 * e;
+        p.bahuKiriZ -= 0.18 * e; p.bahuKananZ -= 0.18 * e;
+        p.badanX += 0.16 * e; p.kepalaX -= 0.16 * e;
+        p.lututKiriX += 0.35 * e; p.lututKananX += 0.35 * e; p.akarY -= 0.1 * e;
+        break;
+      case 'melempar':
+        p.bahuKananX -= (2.75 - e * 1.9) * Math.min(1, e * 1.5);
+        p.sikuKananX -= (1.15 - e * 1.0) * Math.min(1, e * 1.5);
+        p.badanY += (0.4 - e * 0.75) * Math.min(1, e * 1.5);
+        p.badanX += e * 0.3;
+        p.kakiKiriX -= 0.4 * e; p.kakiKananX += 0.35 * e;
+        p.bahuKiriX -= 0.6 * e;
+        break;
+      case 'memanjat': {
+        const panjat = t * 3.6;
+        p.bahuKiriX -= (2.35 + Math.sin(panjat) * 0.55) * e;
+        p.bahuKananX -= (2.35 + Math.sin(panjat + Math.PI) * 0.55) * e;
+        p.sikuKiriX -= (0.7 + Math.max(0, Math.sin(panjat - 1)) * 0.8) * e;
+        p.sikuKananX -= (0.7 + Math.max(0, Math.sin(panjat + Math.PI - 1)) * 0.8) * e;
+        p.kakiKiriX -= (0.85 + Math.sin(panjat + Math.PI) * 0.5) * e;
+        p.kakiKananX -= (0.85 + Math.sin(panjat) * 0.5) * e;
+        p.lututKiriX += (0.9 + Math.max(0, Math.sin(panjat)) * 0.7) * e;
+        p.lututKananX += (0.9 + Math.max(0, Math.sin(panjat + Math.PI)) * 0.7) * e;
+        p.badanX += 0.3 * e; p.kepalaX -= 0.42 * e;
+        p.akarY += Math.abs(Math.sin(panjat)) * 0.09 * e;
+        break;
+      }
+      case 'mengintip':
+        p.badanY += 0.42 * e; p.badanZ += 0.22 * e; p.akarX += 0.16 * e;
+        p.kepalaY += 0.55 * e; p.kepalaX += 0.08 * e;
+        p.bahuKananX -= 0.9 * e; p.sikuKananX -= 1.7 * e;
+        p.bahuKiriX -= 0.5 * e; p.sikuKiriX -= 1.1 * e;
+        p.lututKiriX += 0.3 * e; p.lututKananX += 0.3 * e; p.akarY -= 0.1 * e;
+        break;
+      case 'bersembunyi':
+        p.akarY -= 0.62 * e;
+        p.kakiKiriX -= 1.9 * e; p.kakiKananX -= 1.9 * e;
+        p.lututKiriX += 2.2 * e; p.lututKananX += 2.2 * e;
+        p.badanX += 0.72 * e; p.kepalaX += 0.35 * e;
+        p.bahuKiriX -= 1.5 * e; p.bahuKananX -= 1.5 * e;
+        p.sikuKiriX -= 2.1 * e; p.sikuKananX -= 2.1 * e;
+        p.badanZ += Math.sin(t * 6.8) * 0.02 * e;
+        break;
+      case 'mengendap':
+        p.badanX += 0.52 * e; p.akarY -= 0.2 * e;
+        p.lututKiriX += 0.62 * e; p.lututKananX += 0.62 * e;
+        p.bahuKiriX -= 0.55 * e; p.bahuKananX -= 0.55 * e;
+        p.sikuKiriX -= 0.9 * e; p.sikuKananX -= 0.9 * e;
+        p.bahuKiriZ += 0.4 * e; p.bahuKananZ += 0.4 * e;
+        p.kepalaY += Math.sin(t * 1.7) * 0.4 * e;
+        break;
+      case 'berlari-panik':
+        p.bahuKiriX -= 2.5 * e; p.bahuKananX -= 2.5 * e;
+        p.bahuKiriZ += 0.55 * e; p.bahuKananZ += 0.55 * e;
+        p.sikuKiriX += Math.sin(t * 13) * 0.5 * e;
+        p.sikuKananX += Math.sin(t * 13 + 1.6) * 0.5 * e;
+        p.badanX += 0.22 * e; p.kepalaX -= 0.2 * e;
+        break;
+      case 'menunjuk-langit':
+        p.bahuKananX -= 3.0 * e; p.sikuKananX += 0.18 * e;
+        p.kepalaX -= 0.55 * e; p.badanX -= 0.12 * e;
+        p.bahuKiriZ += 0.35 * e;
+        break;
+      case 'melihat-jam':
+        p.bahuKiriX -= 0.95 * e; p.sikuKiriX -= 1.85 * e; p.bahuKiriZ -= 0.2 * e;
+        p.kepalaX += 0.42 * e; p.kepalaY -= 0.3 * e;
+        p.badanX += 0.1 * e;
+        p.pergelanganKiriX += Math.sin(t * 2.4) * 0.12 * e;
+        break;
+      case 'menunggu-gelisah':
+        p.badanZ += Math.sin(t * 2.2) * 0.05 * e;
+        p.akarX += Math.sin(t * 2.2) * 0.045 * e;
+        p.pergelanganKakiKananX += Math.abs(Math.sin(t * 8.6)) * 0.4 * e;
+        p.bahuKiriX -= 0.5 * e; p.bahuKananX -= 0.5 * e;
+        p.sikuKiriX -= 1.6 * e; p.sikuKananX -= 1.6 * e;
+        p.kepalaY += Math.sin(t * 1.15) * 0.45 * e;
+        break;
+      case 'mondar-mandir':
+        p.akarX += Math.sin(t * 1.45) * 0.55 * e;
+        p.badanY += Math.sin(t * 1.45 + 1.1) * 0.5 * e;
+        p.bahuKiriX -= 0.45 * e; p.bahuKananX -= 0.45 * e;
+        p.sikuKiriX -= 1.7 * e; p.sikuKananX -= 1.7 * e;
+        p.bahuKiriZ -= 0.28 * e; p.bahuKananZ -= 0.28 * e;
+        p.kepalaX += 0.3 * e;
+        p.kakiKiriX -= Math.max(0, Math.sin(t * 4.4)) * 0.4 * e;
+        p.kakiKananX -= Math.max(0, Math.sin(t * 4.4 + Math.PI)) * 0.4 * e;
+        break;
+      // --- ibadah / adat ---
+      case 'sujud':
+        p.akarY -= 0.98 * e;
+        p.kakiKiriX -= 0.15 * e; p.kakiKananX -= 0.15 * e;
+        p.lututKiriX += 2.3 * e; p.lututKananX += 2.3 * e;
+        p.badanX += 1.32 * e; p.kepalaX += 0.5 * e;
+        p.bahuKiriX -= 1.55 * e; p.bahuKananX -= 1.55 * e;
+        p.sikuKiriX -= 0.55 * e; p.sikuKananX -= 0.55 * e;
+        p.bahuKiriZ += 0.3 * e; p.bahuKananZ += 0.3 * e;
+        break;
+      case 'rukuk':
+        p.badanX += 1.42 * e; p.kepalaX -= 0.55 * e;
+        p.bahuKiriX -= 0.55 * e; p.bahuKananX -= 0.55 * e;
+        p.sikuKiriX -= 0.18 * e; p.sikuKananX -= 0.18 * e;
+        p.bahuKiriZ -= 0.1 * e; p.bahuKananZ -= 0.1 * e;
+        p.lututKiriX += 0.06 * e; p.lututKananX += 0.06 * e;
+        break;
+      case 'salam':
+        p.kepalaY += Math.sin(t * 2.0) * 0.62 * e;
+        p.kepalaX += 0.14 * e;
+        p.bahuKiriX -= 0.62 * e; p.bahuKananX -= 0.62 * e;
+        p.sikuKiriX -= 1.75 * e; p.sikuKananX -= 1.75 * e;
+        p.bahuKiriZ -= 0.36 * e; p.bahuKananZ -= 0.36 * e;
+        break;
+      case 'sungkem':
+        p.akarY -= 0.82 * e;
+        p.kakiKiriX -= 0.12 * e; p.kakiKananX -= 0.12 * e;
+        p.lututKiriX += 2.28 * e; p.lututKananX += 2.28 * e;
+        p.badanX += 0.92 * e; p.kepalaX += 0.5 * e;
+        p.bahuKiriX -= 1.15 * e; p.bahuKananX -= 1.15 * e;
+        p.sikuKiriX -= 1.55 * e; p.sikuKananX -= 1.55 * e;
+        p.bahuKiriZ -= 0.3 * e; p.bahuKananZ -= 0.3 * e;
+        break;
+      // --- ditahan tambahan ---
+      case 'pegang-sapu':
+        p.bahuKananX -= 0.85 * e; p.sikuKananX -= 0.55 * e;
+        p.bahuKiriX -= 0.62 * e; p.sikuKiriX -= 0.95 * e;
+        p.bahuKiriZ -= 0.18 * e; p.bahuKananZ -= 0.18 * e;
+        break;
+      case 'pegang-payung':
+        p.bahuKananX -= 0.55 * e; p.sikuKananX -= 1.35 * e; p.bahuKananZ += 0.22 * e;
+        p.kepalaX -= 0.1 * e;
+        break;
+      case 'pegang-tas':
+        p.bahuKananX -= 0.16 * e; p.sikuKananX -= 0.32 * e; p.bahuKananZ += 0.3 * e;
+        p.badanZ -= 0.045 * e;
+        break;
+      case 'pegang-senter':
+        p.bahuKananX -= 1.15 * e; p.sikuKananX -= 0.45 * e;
+        p.bahuKananZ += Math.sin(t * 1.25) * 0.24 * e;
+        p.kepalaY += Math.sin(t * 1.25) * 0.3 * e;
+        break;
+      case 'pegang-bola':
+        p.bahuKiriX -= 0.85 * e; p.bahuKananX -= 0.85 * e;
+        p.sikuKiriX -= 0.95 * e; p.sikuKananX -= 0.95 * e;
+        p.bahuKiriZ -= 0.3 * e; p.bahuKananZ -= 0.3 * e;
+        p.badanX += 0.1 * e;
+        break;
       default: break;
     }
   }
@@ -290,7 +894,7 @@
     const animasi = keadaan.animasi || 'idle';
     const postur = keadaan.postur || 'berdiri';
     const ekspresi = keadaan.ekspresi || 'netral';
-    const sedih = ekspresi === 'sedih' || ekspresi === 'menangis' || ekspresi === 'lelah'
+    const sedih = ['sedih', 'menangis', 'terharu', 'pasrah', 'lelah', 'mengantuk', 'sakit'].includes(ekspresi)
       || postur === 'sedih' || postur === 'duduk-sedih';
     const bergerak = animasi === 'jalan' || animasi === 'lari';
     const lari = animasi === 'lari';
@@ -372,15 +976,104 @@
     if (!bergerak && postur !== 'berdiri') terapkanPostur(p, postur, t, sedih);
     else if (!bergerak && sedih && postur === 'berdiri') terapkanPostur(p, 'sedih', t, true);
 
-    // --- ekspresi memengaruhi kepala/bahu ---
-    if (ekspresi === 'kaget') {
-      p.kepalaX -= 0.16; p.bahuKiriZ += 0.3; p.bahuKananZ += 0.3;
-      p.sikuKiriX -= 0.5; p.sikuKananX -= 0.5; p.badanX -= 0.05;
-    } else if (ekspresi === 'senyum') {
-      p.kepalaX -= 0.05; p.kepalaZ += Math.sin(t * 1.6) * 0.03;
-    } else if (ekspresi === 'menangis') {
-      p.badanZ += Math.sin(t * 7) * 0.018;                     // sesenggukan
-      p.kepalaX += 0.12 + Math.sin(t * 7) * 0.02;
+    // --- ekspresi memengaruhi kepala/bahu (bergradasi intensitas 0..1) ---
+    const ei = keadaan.ekspresiIntensitas == null ? 1
+      : Math.max(0, Math.min(1, keadaan.ekspresiIntensitas));
+    const SENANG = ['senyum', 'senyum-lebar', 'tertawa', 'bangga', 'lega', 'berharap'];
+    const SEDIH_E = ['sedih', 'menangis', 'terharu', 'pasrah'];
+    if (ekspresi === 'kaget' || ekspresi === 'takut') {
+      p.kepalaX -= 0.16 * ei; p.bahuKiriZ += 0.3 * ei; p.bahuKananZ += 0.3 * ei;
+      p.sikuKiriX -= 0.5 * ei; p.sikuKananX -= 0.5 * ei; p.badanX -= 0.05 * ei;
+      if (ekspresi === 'takut') {
+        p.badanZ += Math.sin(t * 11) * 0.022 * ei;            // gemetar
+        p.bahuKiriX -= 0.55 * ei; p.bahuKananX -= 0.55 * ei;
+        p.sikuKiriX -= 0.9 * ei; p.sikuKananX -= 0.9 * ei;
+        p.akarY -= 0.08 * ei;
+      }
+    } else if (SENANG.includes(ekspresi)) {
+      p.kepalaX -= 0.06 * ei; p.kepalaZ += Math.sin(t * 1.6) * 0.035 * ei;
+      p.badanX -= 0.04 * ei;
+      if (ekspresi === 'tertawa') {
+        p.badanX += (0.1 + Math.sin(t * 9) * 0.07) * ei;      // badan berguncang tertawa
+        p.kepalaX += Math.sin(t * 9 + 0.8) * 0.09 * ei;
+        p.bahuKiriZ += 0.18 * ei; p.bahuKananZ += 0.18 * ei;
+        p.akarY += Math.abs(Math.sin(t * 4.5)) * 0.035 * ei;
+      } else if (ekspresi === 'bangga' || ekspresi === 'lega') {
+        p.badanX -= 0.09 * ei; p.kepalaX -= 0.1 * ei;
+        p.bahuKiriZ += 0.16 * ei; p.bahuKananZ += 0.16 * ei;
+        if (ekspresi === 'lega') p.badanX += Math.max(0, Math.sin(t * 0.9)) ** 2 * 0.07 * ei;
+      } else if (ekspresi === 'berharap') {
+        p.kepalaX -= 0.18 * ei;
+        p.bahuKiriX -= 0.45 * ei; p.bahuKananX -= 0.45 * ei;
+        p.sikuKiriX -= 1.5 * ei; p.sikuKananX -= 1.5 * ei;
+        p.bahuKiriZ -= 0.3 * ei; p.bahuKananZ -= 0.3 * ei;
+      }
+    } else if (SEDIH_E.includes(ekspresi)) {
+      p.kepalaX += 0.14 * ei; p.badanX += 0.08 * ei;
+      p.bahuKiriZ -= 0.04 * ei; p.bahuKananZ -= 0.04 * ei;
+      if (ekspresi === 'menangis') {
+        p.badanZ += Math.sin(t * 7) * 0.02 * ei;              // sesenggukan
+        p.kepalaX += Math.sin(t * 7) * 0.025 * ei;
+      } else if (ekspresi === 'terharu') {
+        p.bahuKananX -= 0.5 * ei; p.sikuKananX -= 1.7 * ei;    // tangan di dada
+        p.bahuKananZ -= 0.28 * ei;
+        p.kepalaZ += 0.1 * ei;
+      } else if (ekspresi === 'pasrah') {
+        p.bahuKiriZ += 0.42 * ei; p.bahuKananZ += 0.42 * ei;   // bahu terangkat pasrah
+        p.sikuKiriX -= 0.55 * ei; p.sikuKananX -= 0.55 * ei;
+        p.kepalaY += Math.sin(t * 1.8) * 0.14 * ei;
+      }
+    } else if (ekspresi === 'marah' || ekspresi === 'kesal' || ekspresi === 'cemburu') {
+      p.badanX += 0.13 * ei; p.kepalaX += 0.1 * ei;
+      p.bahuKiriZ += 0.34 * ei; p.bahuKananZ += 0.34 * ei;
+      p.sikuKiriX -= 0.85 * ei; p.sikuKananX -= 0.85 * ei;     // kepalan menegang
+      if (ekspresi === 'marah') {
+        p.badanZ += Math.sin(t * 10) * 0.018 * ei;
+        p.kepalaY += Math.sin(t * 2.6) * 0.12 * ei;
+      } else if (ekspresi === 'kesal') {
+        p.pergelanganKakiKananX += Math.abs(Math.sin(t * 7.2)) * 0.32 * ei;
+        p.badanY += 0.22 * ei;
+      } else {
+        p.badanY += 0.3 * ei; p.kepalaY -= 0.18 * ei;
+        p.bahuKiriX -= 0.4 * ei; p.sikuKiriX -= 1.8 * ei;
+        p.bahuKananX -= 0.4 * ei; p.sikuKananX -= 1.8 * ei;
+      }
+    } else if (ekspresi === 'bingung') {
+      p.kepalaZ += 0.24 * ei; p.kepalaY += Math.sin(t * 1.9) * 0.2 * ei;
+      p.bahuKananX -= 1.6 * ei; p.sikuKananX -= 1.95 * ei;     // garuk kepala
+      p.pergelanganKananX += Math.sin(t * 8) * 0.22 * ei;
+    } else if (ekspresi === 'malu') {
+      p.kepalaX += 0.34 * ei; p.kepalaZ += 0.14 * ei;
+      p.bahuKiriX -= 0.55 * ei; p.bahuKananX -= 0.55 * ei;
+      p.sikuKiriX -= 1.7 * ei; p.sikuKananX -= 1.7 * ei;
+      p.bahuKiriZ -= 0.26 * ei; p.bahuKananZ -= 0.26 * ei;
+      p.badanZ += Math.sin(t * 2.4) * 0.03 * ei;
+    } else if (ekspresi === 'lelah' || ekspresi === 'mengantuk' || ekspresi === 'sakit') {
+      p.badanX += 0.16 * ei; p.kepalaX += 0.2 * ei;
+      p.bahuKiriZ -= 0.03 * ei; p.bahuKananZ -= 0.03 * ei;
+      if (ekspresi === 'mengantuk') {
+        const anggukNgantuk = Math.max(0, Math.sin(t * 0.85)) ** 3;
+        p.kepalaX += anggukNgantuk * 0.42 * ei;                // kepala jatuh mengantuk
+        p.badanX += anggukNgantuk * 0.12 * ei;
+      } else if (ekspresi === 'sakit') {
+        p.bahuKananX -= 0.55 * ei; p.sikuKananX -= 1.8 * ei;   // pegang perut/kepala
+        p.bahuKananZ -= 0.26 * ei;
+        p.badanZ += Math.sin(t * 1.6) * 0.035 * ei;
+      }
+    } else if (ekspresi === 'jijik') {
+      p.kepalaX -= 0.2 * ei; p.kepalaY += 0.34 * ei; p.badanX -= 0.12 * ei;
+      p.bahuKananX -= 1.15 * ei; p.sikuKananX -= 1.9 * ei;     // tutup hidung
+      p.bahuKiriZ += 0.4 * ei;
+    } else if (ekspresi === 'curiga') {
+      p.kepalaY += 0.3 * ei; p.kepalaX += 0.1 * ei; p.badanY += 0.2 * ei;
+      p.bahuKiriX -= 0.42 * ei; p.bahuKananX -= 0.42 * ei;
+      p.sikuKiriX -= 1.95 * ei; p.sikuKananX -= 1.95 * ei;
+    } else if (ekspresi === 'sombong') {
+      p.kepalaX -= 0.24 * ei; p.badanX -= 0.13 * ei;
+      p.bahuKiriX += 0.4 * ei; p.bahuKananX += 0.4 * ei;       // tangan di belakang
+      p.sikuKiriX -= 0.5 * ei; p.sikuKananX -= 0.5 * ei;
+      p.bahuKiriZ += 0.22 * ei; p.bahuKananZ += 0.22 * ei;
+      p.badanZ += Math.sin(t * 1.4) * 0.03 * ei;
     }
 
     // --- gesture ---
@@ -411,5 +1104,52 @@
     return p;
   }
 
-  global.Gesture = { hitung, poseKosong, KUNCI, GESTURE, TAHAN, POSTUR, EKSPRESI };
+
+  // --- parameter wajah per ekspresi (digambar dinamis oleh karakter) ---
+  // alisY: +naik, alisMiring: +ujung dalam turun (marah), -ujung dalam naik (sedih)
+  // mataBuka 0..1.3, mataSenyum: mata melengkung bahagia, mataSempit: menyipit
+  // mulutLengkung -1..1, mulutBuka 0..1, mulutLebar 0..1.3, gigi 0/1
+  // rona/airMata/keringat/urat/kantung/hidung 0..1, lirikanX/Y -1..1
+  const WAJAH_DASAR = { alisY: 0, alisMiring: 0, mataBuka: 1, mataSenyum: 0,
+    mataSempit: 0, lirikanX: 0, lirikanY: 0, mulutLengkung: 0.08,
+    mulutBuka: 0, mulutLebar: 0.8, gigi: 0, bibirGetar: 0, hidung: 0,
+    rona: 0, airMata: 0, keringat: 0, urat: 0, kantung: 0 };
+  const WAJAH = {
+    'netral': {},
+    'senyum': { alisY: .15, mataSenyum: .35, mulutLengkung: .55, mulutLebar: .95, rona: .35 },
+    'senyum-lebar': { alisY: .3, mataSenyum: .7, mataBuka: .85, mulutLengkung: .85, mulutBuka: .3, mulutLebar: 1.15, gigi: 1, rona: .55 },
+    'tertawa': { alisY: .35, mataSenyum: 1, mataBuka: .25, mulutLengkung: .9, mulutBuka: .95, mulutLebar: 1.2, gigi: 1, rona: .7 },
+    'sedih': { alisMiring: -.8, alisY: .2, mataBuka: .72, lirikanY: .45, mulutLengkung: -.65, mulutLebar: .75, airMata: .45, kantung: .3 },
+    'menangis': { alisMiring: -1, alisY: .3, mataBuka: .35, mataSempit: .5, lirikanY: .5, mulutLengkung: -.85, mulutBuka: .45, mulutLebar: .9, bibirGetar: 1, airMata: 1, rona: .4 },
+    'terharu': { alisMiring: -.65, alisY: .35, mataBuka: .8, mataSenyum: .3, mulutLengkung: .4, mulutLebar: .85, airMata: .7, rona: .5 },
+    'kaget': { alisY: 1, mataBuka: 1.3, mulutLengkung: 0, mulutBuka: .8, mulutLebar: .45, keringat: .3 },
+    'takut': { alisY: .85, alisMiring: -.55, mataBuka: 1.25, lirikanX: .5, mulutLengkung: -.35, mulutBuka: .4, mulutLebar: .8, bibirGetar: .7, keringat: 1 },
+    'marah': { alisMiring: 1, alisY: -.35, mataBuka: .8, mataSempit: .55, mulutLengkung: -.55, mulutBuka: .35, mulutLebar: .95, gigi: 1, urat: 1, rona: .45, hidung: .5 },
+    'kesal': { alisMiring: .7, alisY: -.2, mataBuka: .75, mataSempit: .6, lirikanX: .65, mulutLengkung: -.45, mulutLebar: .7, urat: .45 },
+    'bingung': { alisY: .4, alisMiring: -.3, mataBuka: .9, lirikanX: .55, lirikanY: -.3, mulutLengkung: -.1, mulutBuka: .18, mulutLebar: .55 },
+    'malu': { alisMiring: -.45, alisY: .3, mataBuka: .65, lirikanY: .65, lirikanX: .35, mulutLengkung: .3, mulutLebar: .6, rona: 1 },
+    'bangga': { alisY: .25, mataBuka: .85, mataSenyum: .4, lirikanY: -.25, mulutLengkung: .65, mulutLebar: 1, gigi: 1, rona: .3 },
+    'lelah': { alisMiring: -.35, mataBuka: .45, kantung: 1, lirikanY: .35, mulutLengkung: -.25, mulutLebar: .7 },
+    'mengantuk': { alisY: -.15, mataBuka: .18, kantung: .7, lirikanY: .5, mulutLengkung: -.05, mulutBuka: .55, mulutLebar: .5 },
+    'sakit': { alisMiring: -.7, mataBuka: .5, mataSempit: .6, kantung: .8, mulutLengkung: -.6, mulutBuka: .25, gigi: 1, keringat: .8, rona: .25 },
+    'jijik': { alisMiring: .55, mataBuka: .6, mataSempit: .75, hidung: 1, lirikanX: .5, mulutLengkung: -.7, mulutBuka: .3, mulutLebar: .65 },
+    'curiga': { alisMiring: .45, alisY: -.1, mataBuka: .7, mataSempit: .8, lirikanX: .8, mulutLengkung: -.2, mulutLebar: .6 },
+    'berharap': { alisY: .55, alisMiring: -.4, mataBuka: 1.15, lirikanY: -.45, mulutLengkung: .45, mulutBuka: .22, mulutLebar: .8, rona: .4 },
+    'lega': { alisY: .2, mataSenyum: .65, mataBuka: .5, mulutLengkung: .6, mulutBuka: .35, mulutLebar: .95, rona: .35 },
+    'cemburu': { alisMiring: .8, mataBuka: .75, mataSempit: .7, lirikanX: -.75, mulutLengkung: -.5, mulutLebar: .65, rona: .5, urat: .4 },
+    'sombong': { alisY: .3, mataBuka: .65, mataSempit: .45, lirikanY: .55, mulutLengkung: .35, mulutLebar: .75 },
+    'pasrah': { alisMiring: -.5, alisY: .25, mataBuka: .55, lirikanY: .4, mulutLengkung: -.3, mulutLebar: .7, kantung: .4 },
+  };
+  // parameter wajah pada intensitas 0..1 (0 = netral, 1 = penuh)
+  function parameterWajah(ekspresi, intensitas) {
+    const i = intensitas == null ? 1 : Math.max(0, Math.min(1, intensitas));
+    const target = Object.assign({}, WAJAH_DASAR, WAJAH[ekspresi] || {});
+    const hasil = {};
+    for (const k of Object.keys(WAJAH_DASAR))
+      hasil[k] = WAJAH_DASAR[k] + (target[k] - WAJAH_DASAR[k]) * i;
+    return hasil;
+  }
+
+  global.Gesture = { hitung, poseKosong, KUNCI, GESTURE, TAHAN, POSTUR, EKSPRESI,
+    KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah };
 })(typeof window !== 'undefined' ? window : globalThis);

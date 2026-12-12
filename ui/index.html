@@ -28,6 +28,10 @@ input[type=range]{flex:1.2;accent-color:var(--acc)}
 #progres>div{height:100%;width:0;background:var(--acc2);transition:width .2s}
 textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,Consolas,monospace;padding:8px}
 .kecil{font-size:12px;color:var(--mut)}
+.katalog-judul{font-size:12px;color:var(--mut);margin:10px 0 5px;font-weight:700}
+.katalog-grid{display:flex;flex-wrap:wrap;gap:4px}
+.katalog-grid button{min-height:28px;font-size:12px;padding:0 8px;border-radius:999px;font-weight:500}
+.katalog-grid button.on{background:var(--acc);color:#2a1a00;border:0}
 .check{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--mut);font-size:13px}
 </style></head><body>
 <header>
@@ -61,6 +65,11 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Karakter</label><select id="gaya"><option value="blok">🧱 Blok (skin lokal)</option><option value="stickman">🕴️ Stickman</option></select></div>
     <div class="baris"><label>Kecepatan kamera</label><input type="range" id="kecKamera" min="0.3" max="2" step="0.1" value="1"></div>
 
+    <h2>Katalog gesture & wajah</h2>
+    <p class="kecil">Klik untuk pratinjau di pemeran pertama. Semua nama ini bisa ditulis di naskah.</p>
+    <div class="baris"><label>Intensitas wajah</label><input type="range" id="intensitasWajah" min="0" max="1" step="0.05" value="1"></div>
+    <div id="katalog"></div>
+
     <h2>Suara & teks</h2>
     <div class="baris"><label>Musik</label><select id="musik"><option value="ceria">Ceria</option><option value="tenang">Tenang</option><option value="malam">Malam</option><option value="sedih">😢 Sedih</option><option value="tanpa">Tanpa musik</option></select></div>
     <div class="baris"><label>Volume musik</label><input type="range" id="volMusik" min="0" max="1" step="0.05" value="0.5"></div>
@@ -92,6 +101,7 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 <script src="vendor/three.min.js"></script>
 <script src="modul/GLTFLoader.js"></script>
 <script src="modul/gesture.js"></script>
+<script src="modul/properti.js"></script>
 <script src="modul/blokman.js"></script>
 <script src="modul/stickman.js"></script>
 <script src="modul/panggung.js"></script>

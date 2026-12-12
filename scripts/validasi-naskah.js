@@ -41,6 +41,16 @@ for (const berkas of process.argv.slice(2)) {
       if (aksi.gesture && !G.GESTURE[aksi.gesture] && !G.TAHAN.includes(aksi.gesture))
         salah.push(`adegan ${i + 1}: gesture ${aksi.gesture}`);
       if (aksi.ekspresi && !G.EKSPRESI.includes(aksi.ekspresi)) salah.push(`adegan ${i + 1}: ekspresi ${aksi.ekspresi}`);
+      if (aksi.ekspresiIntensitas !== undefined &&
+          !(aksi.ekspresiIntensitas >= 0 && aksi.ekspresiIntensitas <= 1))
+        salah.push(`adegan ${i + 1}: ekspresiIntensitas di luar 0..1`);
+      if (aksi.lirikan !== undefined &&
+          (!Array.isArray(aksi.lirikan) || aksi.lirikan.length !== 2 ||
+           aksi.lirikan.some(v => Math.abs(v) > 1)))
+        salah.push(`adegan ${i + 1}: lirikan harus [x,y] -1..1`);
+      if (aksi.properti !== undefined && aksi.properti !== null &&
+          !G.PROPERTI.includes(aksi.properti))
+        salah.push(`adegan ${i + 1}: properti ${aksi.properti}`);
       if ((aksi.animasi === 'jalan' || aksi.animasi === 'lari') && !aksi.ke)
         salah.push(`adegan ${i + 1}: jalan tanpa ke`);
       if (aksi.ke && aksi.ke.some(v => Math.abs(v) > 8)) salah.push(`adegan ${i + 1}: ke di luar -8..8`);

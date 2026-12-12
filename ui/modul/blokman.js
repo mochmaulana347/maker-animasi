@@ -106,47 +106,157 @@
     return m;
   }
 
-  // Lapisan ekspresi wajah: alis/mulut/air mata digambar di kanvas transparan,
-  // ditempel tipis di depan wajah skin. Netral = kosong (wajah skin asli).
-  const ekspresiCache = new Map();
-  function teksturEkspresi(nama) {
-    if (ekspresiCache.has(nama)) return ekspresiCache.get(nama);
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d');
-    g.lineCap = 'round';
-    const alis = (x1, y1, x2, y2) => {
-      g.strokeStyle = 'rgba(40,26,18,.92)'; g.lineWidth = 3.4;
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-    };
-    const mulut = (y, lengkung, lebar) => {
-      g.strokeStyle = 'rgba(90,40,32,.95)'; g.lineWidth = 3.2;
-      g.beginPath(); g.arc(32, y, lebar || 8, lengkung > 0 ? 0.25 : Math.PI + 0.25,
-        lengkung > 0 ? Math.PI - 0.25 : Math.PI * 2 - 0.25); g.stroke();
-    };
-    const airMata = (x, panjang) => {
-      g.fillStyle = 'rgba(120,190,240,.95)';
-      g.beginPath(); g.ellipse(x, 30 + panjang / 2, 2.6, panjang / 2, 0, 0, 7); g.fill();
-      g.beginPath(); g.ellipse(x, 30 + panjang + 2, 2.2, 3.2, 0, 0, 7); g.fill();
-    };
-    if (nama === 'sedih' || nama === 'menangis' || nama === 'lelah') {
-      alis(14, 20, 25, 15); alis(50, 20, 39, 15);       // alis miring sedih
-      mulut(50, -1, 7);                                  // mulut melengkung ke bawah
-      if (nama !== 'lelah') { airMata(19, nama === 'menangis' ? 13 : 7); airMata(45, nama === 'menangis' ? 13 : 7); }
-    } else if (nama === 'senyum') {
-      alis(14, 15, 25, 14); alis(50, 15, 39, 14);
-      mulut(40, 1, 9);
-      g.fillStyle = 'rgba(255,150,160,.5)';
-      g.beginPath(); g.ellipse(13, 38, 5, 3.4, 0, 0, 7); g.fill();
-      g.beginPath(); g.ellipse(51, 38, 5, 3.4, 0, 0, 7); g.fill();
-    } else if (nama === 'kaget') {
-      alis(14, 11, 25, 10); alis(50, 11, 39, 10);
-      g.fillStyle = 'rgba(90,40,32,.95)';
-      g.beginPath(); g.ellipse(32, 45, 4.6, 6, 0, 0, 7); g.fill();
+  // Wajah dinamis: digambar ulang di kanvas tiap frame dari parameter
+  // Gesture.parameterWajah (alis/mata/mulut/lirikan/air mata/dll),
+  // di-blend halus antar ekspresi, berkedip otomatis, mulut bicara.
+  function warnaKulitDari(tex) {
+    try {
+      const img = tex && tex.image;
+      if (!img || !img.width) return '#e8b48c';
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, 64, 64);
+      const titik = [[9, 14], [14, 14], [10, 15], [13, 15]];
+      let r = 0, gg = 0, b = 0, n = 0;
+      for (const [x, y] of titik) {
+        const d = g.getImageData(x, y, 1, 1).data;
+        if (d[3] > 200) { r += d[0]; gg += d[1]; b += d[2]; n++; }
+      }
+      if (!n) return '#e8b48c';
+      return `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`;
+    } catch (e) { return '#e8b48c'; }
+  }
+  function gambarWajah(g, p, t, kulit) {
+    const S = 160;
+    g.clearRect(0, 0, S, S);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const mataY = 74, mataX = [52, 108];
+    // tambal wajah skin supaya fitur dinamis menggantikan fitur bawaan
+    g.fillStyle = kulit;
+    g.beginPath(); g.ellipse(80, 84, 62, 56, 0, 0, 7); g.fill();
+    // rona pipi
+    if (p.rona > 0.03) {
+      g.fillStyle = `rgba(255,120,140,${0.5 * p.rona})`;
+      for (const x of [32, 128]) { g.beginPath(); g.ellipse(x, 104, 15, 9, 0, 0, 7); g.fill(); }
     }
-    const t = new THREE.CanvasTexture(c);
-    t.encoding = THREE.sRGBEncoding; t.magFilter = THREE.NearestFilter;
-    ekspresiCache.set(nama, t);
-    return t;
+    // kantung mata lelah
+    if (p.kantung > 0.03) {
+      g.strokeStyle = `rgba(90,70,90,${0.55 * p.kantung})`; g.lineWidth = 4;
+      for (const x of mataX) { g.beginPath(); g.arc(x, mataY + 8, 15, 0.35, Math.PI - 0.35); g.stroke(); }
+    }
+    // mata
+    const buka = Math.max(0, Math.min(1.3, p.mataBuka));
+    for (let i = 0; i < 2; i++) {
+      const x = mataX[i], dalam = i === 0 ? 1 : -1;
+      if (p.mataSenyum > 0.55 && buka < 0.6) {
+        g.strokeStyle = '#2a1c12'; g.lineWidth = 6;
+        g.beginPath(); g.arc(x, mataY + 6, 13, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+      } else if (buka < 0.14) {
+        g.strokeStyle = '#2a1c12'; g.lineWidth = 5;
+        g.beginPath(); g.arc(x, mataY - 4, 13, 0.25, Math.PI - 0.25); g.stroke();
+      } else {
+        const h = 7 + 15 * buka;
+        g.fillStyle = '#fff';
+        g.beginPath(); g.ellipse(x, mataY, 14, h, 0, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(42,28,18,.85)'; g.lineWidth = 3;
+        g.beginPath(); g.ellipse(x, mataY, 14, h, 0, 0, 7); g.stroke();
+        const px = x + p.lirikanX * 7, py = mataY + p.lirikanY * 6;
+        g.fillStyle = '#2a1c12';
+        g.beginPath(); g.ellipse(px, py, 6.4, Math.min(8.5, h), 0, 0, 7); g.fill();
+        g.fillStyle = '#fff';
+        g.beginPath(); g.ellipse(px - 2, py - 3, 2, 2, 0, 0, 7); g.fill();
+        if (p.mataSempit > 0.05) {  // kelopak menyipit dari atas
+          g.fillStyle = kulit;
+          g.fillRect(x - 15, mataY - h - 2, 30, h * 1.15 * p.mataSempit);
+          g.strokeStyle = '#2a1c12'; g.lineWidth = 4;
+          g.beginPath(); g.moveTo(x - 14, mataY - h + h * 1.15 * p.mataSempit);
+          g.lineTo(x + 14, mataY - h + h * 1.15 * p.mataSempit); g.stroke();
+        }
+      }
+      // alis
+      const ay = 50 - p.alisY * 13;
+      const yDalam = ay + p.alisMiring * 11, yLuar = ay - p.alisMiring * 6;
+      g.strokeStyle = 'rgba(40,26,18,.95)'; g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(x - dalam * 16, yLuar);
+      g.quadraticCurveTo(x, Math.min(yDalam, yLuar) - 4, x + dalam * 15, yDalam);
+      g.stroke();
+    }
+    // hidung + kerutan
+    g.strokeStyle = 'rgba(120,70,45,.8)'; g.lineWidth = 3.4;
+    g.beginPath(); g.moveTo(80, 84); g.lineTo(76, 98); g.quadraticCurveTo(80, 102, 86, 99); g.stroke();
+    if (p.hidung > 0.05) {
+      g.strokeStyle = `rgba(120,70,45,${0.85 * p.hidung})`; g.lineWidth = 3.6;
+      for (const dy of [0, 7]) {
+        g.beginPath(); g.moveTo(66, 76 + dy); g.quadraticCurveTo(80, 82 + dy, 94, 76 + dy); g.stroke();
+      }
+    }
+    // mulut
+    const getar = p.bibirGetar > 0.03 ? Math.sin(t * 42) * 2.2 * p.bibirGetar : 0;
+    const mx = 80 + getar, my = 118;
+    const lebar = 13 + 24 * p.mulutLebar;
+    if (p.mulutBuka > 0.07) {
+      const h = 5 + 30 * p.mulutBuka;
+      const lengkungY = p.mulutLengkung * 8;
+      g.fillStyle = '#6e2a24';
+      g.beginPath();
+      g.moveTo(mx - lebar, my - lengkungY);
+      g.quadraticCurveTo(mx, my - h * 0.55 - lengkungY, mx + lebar, my - lengkungY);
+      g.quadraticCurveTo(mx, my + h, mx - lebar, my - lengkungY);
+      g.fill();
+      if (p.gigi > 0.4) {
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.moveTo(mx - lebar * .92, my - lengkungY - 1);
+        g.quadraticCurveTo(mx, my - h * 0.5 - lengkungY, mx + lebar * .92, my - lengkungY - 1);
+        g.lineTo(mx + lebar * .8, my + h * 0.24);
+        g.quadraticCurveTo(mx, my + h * 0.4, mx - lebar * .8, my + h * 0.24);
+        g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(160,160,160,.7)'; g.lineWidth = 2;
+        for (const fx of [-0.45, 0, 0.45]) {
+          g.beginPath(); g.moveTo(mx + fx * lebar, my - lengkungY);
+          g.lineTo(mx + fx * lebar, my + h * 0.3); g.stroke();
+        }
+      }
+      g.fillStyle = 'rgba(232,110,120,.9)';
+      g.beginPath(); g.ellipse(mx, my + h * 0.62, lebar * .5, h * .26, 0, 0, 7); g.fill();
+    } else {
+      g.strokeStyle = '#7a352a'; g.lineWidth = 6;
+      const l = p.mulutLengkung;
+      g.beginPath();
+      if (l >= 0) g.arc(mx, my - lebar * l * 0.75, lebar, 0.3, Math.PI - 0.3);
+      else g.arc(mx, my + lebar * -l * 0.75 + 8, lebar, Math.PI + 0.35, Math.PI * 2 - 0.35);
+      g.stroke();
+    }
+    // air mata mengalir
+    if (p.airMata > 0.04) {
+      g.fillStyle = `rgba(110,185,245,${0.92 * Math.min(1, p.airMata + .25)})`;
+      for (const x of mataX) {
+        const panjang = 26 + 52 * p.airMata;
+        g.beginPath(); g.ellipse(x, mataY + 12 + panjang / 2, 4.6, panjang / 2, 0, 0, 7); g.fill();
+        const jatuh = ((t * 55 + x) % 46);
+        g.beginPath(); g.ellipse(x, mataY + 16 + panjang + jatuh * 0.7, 4, 6, 0, 0, 7); g.fill();
+      }
+    }
+    // keringat
+    if (p.keringat > 0.04) {
+      g.fillStyle = `rgba(150,210,250,${0.95 * p.keringat})`;
+      for (const [x, fase] of [[26, 0], [134, 22], [38, 40]]) {
+        const y = 34 + ((t * 34 + fase) % 52);
+        g.beginPath(); g.ellipse(x, y, 4.4, 7, 0.25, 0, 7); g.fill();
+      }
+    }
+    // urat marah
+    if (p.urat > 0.04) {
+      g.strokeStyle = `rgba(220,60,50,${0.95 * p.urat})`; g.lineWidth = 5;
+      const ux = 126, uy = 40, r = 11 * p.urat + 3;
+      for (const a of [0.6, 2.2, 3.7, 5.3]) {
+        g.beginPath();
+        g.moveTo(ux + Math.cos(a) * 2, uy + Math.sin(a) * 2);
+        g.quadraticCurveTo(ux + Math.cos(a + .5) * r * .7, uy + Math.sin(a + .5) * r * .7,
+          ux + Math.cos(a) * r, uy + Math.sin(a) * r);
+        g.stroke();
+      }
+    }
   }
 
   class BlokKarakter {
@@ -187,10 +297,21 @@
       const kepala = new THREE.Group(); kepala.position.y = 4 * U; leher.add(kepala);
       kepala.add(K(8, 8, 8, 0, 0));
       kepala.add(K(8, 8, 8, 32, 0, 0, 1, 1.07));   // lapisan rambut/topi
+      this.wajahKanvas = document.createElement('canvas');
+      this.wajahKanvas.width = this.wajahKanvas.height = 160;
+      this.wajahTekstur = new THREE.CanvasTexture(this.wajahKanvas);
+      this.wajahTekstur.encoding = THREE.sRGBEncoding;
+      this.wajahTekstur.anisotropy = 4;
+      this.kulit = warnaKulitDari(tex);
       this.wajah = new THREE.Mesh(new THREE.PlaneGeometry(8 * U, 8 * U),
-        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+        new THREE.MeshBasicMaterial({ map: this.wajahTekstur, transparent: true, depthWrite: false, opacity: 0 }));
       this.wajah.position.z = 4.45 * U; this.wajah.renderOrder = 3;
       kepala.add(this.wajah);
+      const G0 = global.Gesture;
+      this.wajahParams = G0 ? G0.parameterWajah('netral', 1) : {};
+      this.wajahTarget = Object.assign({}, this.wajahParams);
+      this.wajahAlpha = 0; this.kedipT = 1.5 + Math.random() * 3; this.kedipFase = 0;
+      this.propertiAktif = undefined; this.propertiObj = null;
       this.kepala = kepala; this.leher = leher;
 
       // lengan: bahu di y badan atas, atas 6px + bawah 6px (siku di tengah)
@@ -259,17 +380,30 @@
       Object.assign(this.keadaan, k || {});
       this.animasi = this.keadaan.animasi || 'idle';
       this.saatIni = this.keadaan.gesture || this.keadaan.postur || this.animasi;
-      if (k && k.ekspresi !== undefined) this.setEkspresi(k.ekspresi);
+      if (k && (k.ekspresi !== undefined || k.ekspresiIntensitas !== undefined || k.lirikan !== undefined))
+        this.setEkspresi(k.ekspresi !== undefined ? k.ekspresi : this.keadaan.ekspresi, k.ekspresiIntensitas, k.lirikan);
       return true;
     }
-    setEkspresi(nama) {
-      if (this.keadaan.ekspresi === (nama || 'netral') && this._ekspresiTerpasang) return true;
-      this._ekspresiTerpasang = true;
+    setEkspresi(nama, intensitas, lirikan) {
       this.keadaan.ekspresi = nama || 'netral';
-      const t = teksturEkspresi(this.keadaan.ekspresi);
-      this.wajah.material.map = t;
-      this.wajah.material.opacity = this.keadaan.ekspresi === 'netral' ? 0 : 1;
-      this.wajah.material.needsUpdate = true;
+      if (intensitas !== undefined) this.keadaan.ekspresiIntensitas = intensitas;
+      if (lirikan !== undefined) this.keadaan.lirikan = lirikan;
+      const G = global.Gesture;
+      if (G) this.wajahTarget = G.parameterWajah(this.keadaan.ekspresi,
+        this.keadaan.ekspresiIntensitas == null ? 1 : this.keadaan.ekspresiIntensitas);
+      return true;
+    }
+    setProperti(nama) {
+      if (this.propertiAktif === nama) return true;
+      this.propertiAktif = nama;
+      if (this.propertiObj) { this.propertiObj.parent.remove(this.propertiObj); this.propertiObj = null; }
+      if (nama && global.Properti) {
+        this.propertiObj = global.Properti.buat(nama);
+        if (this.propertiObj) {
+          if (global.Properti.KENDARAAN.includes(nama)) this.group.add(this.propertiObj);
+          else this.lenganKanan.pergelangan.add(this.propertiObj);
+        }
+      }
       return true;
     }
     mainkan(nama) { return this.setAnimasi(nama); }
@@ -387,6 +521,42 @@
       this.kakiKanan.pangkal.rotation.z = -P.kakiKananZ;
       this.kakiKanan.lutut.rotation.x = P.lututKananX;
       this.kakiKanan.pergelangan.rotation.x = P.pergelanganKakiKananX;
+
+      // properti: dari naskah, atau otomatis mengikuti gesture
+      const propMau = this.keadaan.properti !== undefined ? this.keadaan.properti
+        : (G && keadaan.gesture ? G.PROPERTI_GESTURE[keadaan.gesture] || null : null);
+      this.setProperti(propMau || null);
+
+      // wajah dinamis: blend parameter, kedip, mulut bicara, lirikan
+      const bw = 1 - Math.exp(-9 * dt);
+      for (const kunci of Object.keys(this.wajahTarget))
+        this.wajahParams[kunci] += (this.wajahTarget[kunci] - this.wajahParams[kunci]) * bw;
+      const alphaMau = this.keadaan.ekspresi === 'netral' ? 0 : 1;
+      this.wajahAlpha += (alphaMau - this.wajahAlpha) * (1 - Math.exp(-7 * dt));
+      if (this.wajahAlpha > 0.01) {
+        this.kedipT -= dt;
+        if (this.kedipT <= 0) { this.kedipFase = 0.17; this.kedipT = 2.1 + Math.random() * 3.2; }
+        let kedip = 1;
+        if (this.kedipFase > 0) {
+          this.kedipFase -= dt;
+          kedip = Math.max(0.05, Math.abs(this.kedipFase / 0.17 - 0.5) * 2);
+        }
+        const p = Object.assign({}, this.wajahParams);
+        p.mataBuka *= kedip;
+        const bicara = this.keadaan.bicara || a === 'ngobrol';
+        if (bicara) {
+          p.mulutBuka = Math.max(p.mulutBuka,
+            0.16 + Math.abs(Math.sin(t * 9.5) * Math.sin(t * 3.7)) * 0.5);
+          p.alisY += Math.sin(t * 4.6) * 0.14;      // alis ikut bicara
+        }
+        if (this.keadaan.lirikan) {
+          p.lirikanX = this.keadaan.lirikan[0] || 0;
+          p.lirikanY = this.keadaan.lirikan[1] || 0;
+        }
+        gambarWajah(this.wajahKanvas.getContext('2d'), p, t, this.kulit);
+        this.wajahTekstur.needsUpdate = true;
+        this.wajah.material.opacity = this.wajahAlpha;
+      } else this.wajah.material.opacity = 0;
     }
   }
 

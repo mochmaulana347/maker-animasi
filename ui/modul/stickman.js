@@ -86,8 +86,34 @@
       const kepala = new THREE.Group(); kepala.position.y = .3; leher.add(kepala);
       bola(.34, kulit, 0, 0, 0, kepala);
       // wajah: mata + senyum (menghadap +Z)
-      bola(.045, garis, -.12, .05, .315, kepala);
-      bola(.045, garis, .12, .05, .315, kepala);
+      this.mataKanan = bola(.045, garis, -.12, .05, .315, kepala);
+      this.mataKiri = bola(.045, garis, .12, .05, .315, kepala);
+      // mulut terbuka (tertawa/kaget/bicara) + gigi
+      this.mulutBukaMesh = bola(.09, 0x6e2a24, 0, -.13, .3, kepala);
+      this.mulutBukaMesh.scale.set(.1, .05, .03); this.mulutBukaMesh.visible = false;
+      this.gigiMesh = new THREE.Mesh(new THREE.BoxGeometry(.13, .045, .02), MAT(0xffffff));
+      this.gigiMesh.position.set(0, -.09, .325); this.gigiMesh.visible = false; kepala.add(this.gigiMesh);
+      // hidung kerut, keringat, urat marah, kantung mata
+      this.hidungKerut = [];
+      for (const dy of [0, .045]) {
+        const hk = new THREE.Mesh(new THREE.BoxGeometry(.15, .018, .015), MAT(0x9a6a4a));
+        hk.position.set(0, .0 + dy, .335); hk.visible = false; kepala.add(hk); this.hidungKerut.push(hk);
+      }
+      this.keringatMesh = bola(.035, 0x96d2fa, .3, .18, .22, kepala);
+      this.keringatMesh.scale.set(.035, .06, .03); this.keringatMesh.visible = false;
+      this.uratMesh = new THREE.Group(); this.uratMesh.position.set(.24, .24, .28); kepala.add(this.uratMesh);
+      for (const a of [.6, 2.2, 3.7, 5.3]) {
+        const u = new THREE.Mesh(new THREE.BoxGeometry(.09, .022, .015), MAT(0xdc3c32));
+        u.position.set(Math.cos(a) * .045, Math.sin(a) * .045, 0); u.rotation.z = a;
+        this.uratMesh.add(u);
+      }
+      this.uratMesh.visible = false;
+      this.kantungMesh = [];
+      for (const sisi of [-1, 1]) {
+        const km = new THREE.Mesh(new THREE.TorusGeometry(.075, .014, 6, 14, Math.PI), MAT(0x8a7a8a));
+        km.position.set(sisi * .12, -.035, .315); km.rotation.z = Math.PI; km.visible = false;
+        kepala.add(km); this.kantungMesh.push(km);
+      }
       const senyum = new THREE.Mesh(new THREE.TorusGeometry(.13, .028, 8, 16, Math.PI * .8), MAT(garis));
       senyum.position.set(0, -.06, .31); senyum.rotation.z = Math.PI * 1.1; kepala.add(senyum);
       this.mulut = senyum;
@@ -101,8 +127,10 @@
         am.scale.set(.035, .09, .02); am.visible = false; return am;
       };
       this.airMataKiri = buatAirMata(1); this.airMataKanan = buatAirMata(-1);
-      bola(.07, 0xffa8b8, -.2, -.08, .27, kepala).scale.set(.07, .05, .03); // pipi
-      bola(.07, 0xffa8b8, .2, -.08, .27, kepala).scale.set(.07, .05, .03);
+      this.pipiKanan = bola(.07, 0xffa8b8, -.2, -.08, .27, kepala);
+      this.pipiKanan.scale.set(.07, .05, .03);
+      this.pipiKiri = bola(.07, 0xffa8b8, .2, -.08, .27, kepala);
+      this.pipiKiri.scale.set(.07, .05, .03);
       this.kepala = kepala; this.leher = leher;
 
       // aksesori kepala sederhana
@@ -168,6 +196,11 @@
       this.kepalaLag = { x: 0, z: 0, vx: 0, vz: 0 }; // pegas follow-through kepala
       this.tujuan = null;
       this.kecepatanPutar = opsi.kecepatanPutar || 10;
+      const G0 = global.Gesture;
+      this.wajahParams = G0 ? G0.parameterWajah('netral', 1) : {};
+      this.wajahTarget = Object.assign({}, this.wajahParams);
+      this.kedipT = 1.5 + Math.random() * 3; this.kedipFase = 0;
+      this.propertiAktif = undefined; this.propertiObj = null;
     }
 
     setAnimasi(nama) {
@@ -189,25 +222,31 @@
       Object.assign(this.keadaan, k || {});
       this.animasi = this.keadaan.animasi || 'idle';
       this.saatIni = this.keadaan.gesture || this.keadaan.postur || this.animasi;
-      if (k && k.ekspresi !== undefined) this.setEkspresi(k.ekspresi);
+      if (k && (k.ekspresi !== undefined || k.ekspresiIntensitas !== undefined || k.lirikan !== undefined))
+        this.setEkspresi(k.ekspresi !== undefined ? k.ekspresi : this.keadaan.ekspresi, k.ekspresiIntensitas, k.lirikan);
       return true;
     }
-    setEkspresi(nama) {
-      if (this.keadaan.ekspresi === (nama || 'netral') && this._ekspresiTerpasang) return true;
-      this._ekspresiTerpasang = true;
+    setEkspresi(nama, intensitas, lirikan) {
       this.keadaan.ekspresi = nama || 'netral';
-      const sedih = nama === 'sedih' || nama === 'menangis' || nama === 'lelah';
-      // mulut: senyum melengkung ke atas, sedih terbalik, kaget mengecil bulat
-      this.mulut.rotation.z = sedih ? Math.PI * 0.1 : Math.PI * 1.1;
-      this.mulut.position.y = sedih ? -.17 : -.06;
-      this.mulut.scale.setScalar(nama === 'kaget' ? .45 : 1);
-      this.alisKiri.rotation.z = sedih ? -0.55 : nama === 'kaget' ? 0.15 : 0.08;
-      this.alisKanan.rotation.z = sedih ? 0.55 : nama === 'kaget' ? -0.15 : -0.08;
-      this.alisKiri.position.y = this.alisKanan.position.y = nama === 'kaget' ? .22 : .17;
-      const am = nama === 'sedih' || nama === 'menangis';
-      this.airMataKiri.visible = this.airMataKanan.visible = am;
-      const panjang = nama === 'menangis' ? .16 : .09;
-      this.airMataKiri.scale.y = this.airMataKanan.scale.y = panjang;
+      if (intensitas !== undefined) this.keadaan.ekspresiIntensitas = intensitas;
+      if (lirikan !== undefined) this.keadaan.lirikan = lirikan;
+      const G = global.Gesture;
+      if (G) this.wajahTarget = G.parameterWajah(this.keadaan.ekspresi,
+        this.keadaan.ekspresiIntensitas == null ? 1 : this.keadaan.ekspresiIntensitas);
+      return true;
+    }
+    setProperti(nama) {
+      if (this.propertiAktif === nama) return true;
+      this.propertiAktif = nama;
+      if (this.propertiObj) { this.propertiObj.parent.remove(this.propertiObj); this.propertiObj = null; }
+      if (nama && global.Properti) {
+        this.propertiObj = global.Properti.buat(nama);
+        if (this.propertiObj) {
+          // lenganKiri stickman = sisi kanan karakter (tangan gesture utama)
+          if (global.Properti.KENDARAAN.includes(nama)) this.group.add(this.propertiObj);
+          else this.lenganKiri.pergelangan.add(this.propertiObj);
+        }
+      }
       return true;
     }
     mainkan(nama) { return this.setAnimasi(nama); }
@@ -326,6 +365,82 @@
       this.kakiKiri.pangkal.rotation.z = -P.kakiKananZ;
       this.kakiKiri.lutut.rotation.x = P.lututKananX;
       this.kakiKiri.pergelangan.rotation.x = P.pergelanganKakiKananX;
+
+      // properti otomatis mengikuti gesture / naskah
+      const propMau = this.keadaan.properti !== undefined ? this.keadaan.properti
+        : (G && keadaan.gesture ? G.PROPERTI_GESTURE[keadaan.gesture] || null : null);
+      this.setProperti(propMau || null);
+
+      // wajah dinamis: blend parameter, kedip, lirikan, mulut bicara
+      const bw = 1 - Math.exp(-9 * dt);
+      for (const kunci of Object.keys(this.wajahTarget))
+        this.wajahParams[kunci] += (this.wajahTarget[kunci] - this.wajahParams[kunci]) * bw;
+      const p = Object.assign({}, this.wajahParams);
+      this.kedipT -= dt;
+      if (this.kedipT <= 0) { this.kedipFase = 0.17; this.kedipT = 2.1 + Math.random() * 3.2; }
+      if (this.kedipFase > 0) {
+        this.kedipFase -= dt;
+        p.mataBuka *= Math.max(0.05, Math.abs(this.kedipFase / 0.17 - 0.5) * 2);
+      }
+      const bicara = this.keadaan.bicara || a === 'ngobrol';
+      if (bicara) {
+        p.mulutBuka = Math.max(p.mulutBuka,
+          0.16 + Math.abs(Math.sin(t * 9.5) * Math.sin(t * 3.7)) * 0.5);
+        p.alisY += Math.sin(t * 4.6) * 0.14;
+      }
+      if (this.keadaan.lirikan) {
+        p.lirikanX = this.keadaan.lirikan[0] || 0;
+        p.lirikanY = this.keadaan.lirikan[1] || 0;
+      }
+      const buka = Math.max(0.03, Math.min(1.3, p.mataBuka));
+      for (const [mata, sisi] of [[this.mataKiri, 1], [this.mataKanan, -1]]) {
+        const senyumMata = p.mataSenyum > 0.55 && buka < 0.6;
+        mata.scale.set(senyumMata ? .075 : .045 + buka * .012,
+          senyumMata ? .02 : .012 + buka * .04, .03);
+        mata.position.x = sisi * .12 + p.lirikanX * .035;
+        mata.position.y = .05 - p.lirikanY * .03;
+      }
+      const ay = .17 + p.alisY * .07;
+      this.alisKiri.position.y = ay; this.alisKanan.position.y = ay;
+      this.alisKiri.rotation.z = -p.alisMiring * .62;
+      this.alisKanan.rotation.z = p.alisMiring * .62;
+      const getar = p.bibirGetar > 0.03 ? Math.sin(t * 42) * .008 * p.bibirGetar : 0;
+      if (p.mulutBuka > 0.07) {
+        this.mulut.visible = false;
+        this.mulutBukaMesh.visible = true;
+        this.mulutBukaMesh.position.x = getar;
+        this.mulutBukaMesh.position.y = -.1 - p.mulutBuka * .05;
+        this.mulutBukaMesh.scale.set(.05 + p.mulutLebar * .085, .02 + p.mulutBuka * .085, .03);
+        this.gigiMesh.visible = p.gigi > 0.4;
+        this.gigiMesh.position.x = getar;
+        this.gigiMesh.scale.x = .6 + p.mulutLebar * .6;
+      } else {
+        this.mulut.visible = true; this.mulutBukaMesh.visible = false;
+        this.gigiMesh.visible = p.gigi > 0.4 && p.mulutLengkung > 0.3;
+        const l = p.mulutLengkung;
+        this.mulut.rotation.z = l >= 0 ? Math.PI * 1.1 : Math.PI * 0.1;
+        this.mulut.position.y = l >= 0 ? -.06 : -.17;
+        this.mulut.position.x = getar;
+        this.mulut.scale.set(.65 + p.mulutLebar * .55, .5 + Math.abs(l) * .8, 1);
+      }
+      const am = p.airMata > 0.04;
+      this.airMataKiri.visible = this.airMataKanan.visible = am;
+      if (am) {
+        const panjang = .05 + p.airMata * .15;
+        this.airMataKiri.scale.y = this.airMataKanan.scale.y = panjang;
+        const jatuh = Math.sin(t * 6) * .012;
+        this.airMataKiri.position.y = this.airMataKanan.position.y = -.05 - panjang / 2 + jatuh;
+      }
+      const ronaSkala = .35 + p.rona * .95;
+      this.pipiKiri.scale.set(.07 * ronaSkala, .05 * ronaSkala, .03);
+      this.pipiKanan.scale.set(.07 * ronaSkala, .05 * ronaSkala, .03);
+      this.hidungKerut.forEach(h => h.visible = p.hidung > 0.25);
+      this.keringatMesh.visible = p.keringat > 0.15;
+      if (this.keringatMesh.visible)
+        this.keringatMesh.position.y = .2 - ((t * .16) % .22);
+      this.uratMesh.visible = p.urat > 0.15;
+      if (this.uratMesh.visible) this.uratMesh.scale.setScalar(.5 + p.urat * .8);
+      this.kantungMesh.forEach(k2 => k2.visible = p.kantung > 0.2);
     }
   }
 

@@ -127,7 +127,9 @@ function posisiPemeran(id, t) {
   const p = pemeran.get(id); if (!p) return null;
   const G = window.Gesture;
   let pos = p.awal.clone(), hadap = p.hadapAwal;
-  let postur = 'berdiri', ekspresi = 'netral', anim = 'idle', animAdegan = -1;
+  let postur = 'berdiri', ekspresi = 'netral', ekspresiIntensitas = 1, lirikan = null;
+  let properti = undefined;
+  let anim = 'idle', animAdegan = -1;
   let gestureTahan = null, gestureAktif = null, bergerak = false;
   for (let i = 0; i < naskah.adegan.length; i++) {
     const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
@@ -146,13 +148,21 @@ function posisiPemeran(id, t) {
         postur = 'berdiri'; gestureTahan = null;
         if (prog < 1 && dari.distanceTo(tujuan) > 0.05) {
           hadap = Math.atan2(tujuan.x - dari.x, tujuan.z - dari.z);
-          anim = aksi.animasi === 'lari' ? 'lari' : 'jalan';
+          // animasi gerak khusus: naik motor/sepeda/gerobak/mengendap/panik
+          const gerakKhusus = { 'naik-motor': 'idle', 'bersepeda': 'idle',
+            'mendorong-gerobak': 'jalan', 'mengendap': 'jalan', 'berlari-panik': 'lari' };
+          if (gerakKhusus[aksi.animasi]) {
+            gestureTahan = aksi.animasi; anim = gerakKhusus[aksi.animasi];
+          } else anim = aksi.animasi === 'lari' ? 'lari' : 'jalan';
           animAdegan = i; bergerak = true;
         } else { pos = tujuan; if (animAdegan === i) anim = 'idle'; bergerak = false; }
         continue;
       }
       if (aksi.postur) postur = aksi.postur;
       if (aksi.ekspresi) ekspresi = aksi.ekspresi;
+      if (aksi.ekspresiIntensitas !== undefined) ekspresiIntensitas = aksi.ekspresiIntensitas;
+      if (aksi.lirikan !== undefined) lirikan = aksi.lirikan;
+      if (aksi.properti !== undefined) properti = aksi.properti;
       if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
       if (aksi.y !== undefined) pos.y = aksi.y;
       const namaAnim = aksi.animasi;
@@ -182,7 +192,7 @@ function posisiPemeran(id, t) {
     gestureT = t - gestureAktif.mulai;
     gestureDurasi = gestureAktif.durasi;
   }
-  return { pos, hadap, anim, bergerak, postur, ekspresi, gesture, gestureT, gestureDurasi };
+  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, properti, gesture, gestureT, gestureDurasi };
 }
 // posisi kasar pemeran lain (untuk hadap target) tanpa rekursi gesture
 function posisiPemeranDasar(id, t) {
@@ -247,14 +257,24 @@ function aturKamera(t) {
 function gambarFrame(t, dtAnim) {
   if (!naskah || !panggung) return;
   const { i, a } = adeganPada(t);
+  const tLokalDialog = t - adeganMulai[i];
+  const dialogAktif = (a.dialog || []).find(d => d.mulai !== undefined
+    ? (tLokalDialog >= d.mulai && tLokalDialog < d.mulai + (d.durasi || 3)) : true);
+  let pemeranPertama = true;
   for (const [id, p] of pemeran) {
     const st = posisiPemeran(id, t);
     p.karakter.grup.position.copy(st.pos);
     p.karakter.grup.rotation.y = st.hadap;
-    p.karakter.setKeadaan({
+    const keadaan = {
       animasi: st.anim, postur: st.postur, ekspresi: st.ekspresi,
+      ekspresiIntensitas: st.ekspresiIntensitas, lirikan: st.lirikan,
+      properti: st.properti,
       gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
-    });
+      bicara: !!(dialogAktif && dialogAktif.pemeran === id),
+    };
+    if (katalogAktif && pemeranPertama) Object.assign(keadaan, keadaanKatalog());
+    pemeranPertama = false;
+    p.karakter.setKeadaan(keadaan);
     p.karakter.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   }
   panggung.update(dtAnim !== undefined ? dtAnim : 1 / 30);
@@ -367,9 +387,77 @@ function ucapNarasi(teks) {
   speechSynthesis.speak(u);
 }
 
+// ---------- katalog gesture/ekspresi (pratinjau klik) ----------
+let katalogAktif = null, katalogT = 0, katalogRaf = null;
+let katalogEkspresi = 'senyum';
+function keadaanKatalog() {
+  const G = window.Gesture;
+  const k = { animasi: 'idle', postur: 'berdiri', ekspresi: katalogEkspresi,
+    ekspresiIntensitas: +$('intensitasWajah').value, lirikan: null,
+    properti: undefined, gesture: null, gestureT: null, gestureDurasi: 0,
+    bicara: katalogAktif && katalogAktif.jenis === 'ekspresi' };
+  if (!katalogAktif) return k;
+  if (katalogAktif.jenis === 'postur') k.postur = katalogAktif.nama;
+  else if (katalogAktif.jenis === 'gesture') {
+    k.gesture = katalogAktif.nama;
+    if (G.TAHAN.includes(katalogAktif.nama)) k.gestureT = null;
+    else {
+      const dur = G.GESTURE[katalogAktif.nama] || 2;
+      k.gestureDurasi = dur;
+      k.gestureT = katalogT % (dur + 0.7);
+    }
+    if (['makan', 'menulis', 'menjahit', 'berhitung-uang'].includes(katalogAktif.nama))
+      k.postur = 'duduk';
+  }
+  return k;
+}
+function mulaiKatalog(jenis, nama) {
+  pause();
+  if (jenis === 'ekspresi') katalogEkspresi = nama;
+  katalogAktif = { jenis, nama };
+  katalogT = 0;
+  document.querySelectorAll('#katalog button').forEach(b =>
+    b.classList.toggle('on', b.dataset.jenis === jenis && b.dataset.nama === nama));
+  status('Pratinjau katalog: ' + nama + ' — tekan Putar untuk kembali ke naskah.');
+  cancelAnimationFrame(katalogRaf);
+  let lalu = performance.now();
+  const langkah = now => {
+    if (!katalogAktif) return;
+    katalogT += Math.min(0.05, (now - lalu) / 1000); lalu = now;
+    gambarFrame(tSekarang, 1 / 60);
+    katalogRaf = requestAnimationFrame(langkah);
+  };
+  katalogRaf = requestAnimationFrame(langkah);
+}
+function hentiKatalog() {
+  katalogAktif = null; cancelAnimationFrame(katalogRaf);
+  document.querySelectorAll('#katalog button.on').forEach(b => b.classList.remove('on'));
+}
+function bangunKatalog() {
+  const G = window.Gesture, wadah = $('katalog');
+  if (!G || !wadah) return;
+  const buatGrup = (judul, daftar, jenis) => {
+    const h = document.createElement('div'); h.className = 'katalog-judul';
+    h.textContent = judul; wadah.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'katalog-grid';
+    for (const nama of daftar) {
+      const b = document.createElement('button');
+      b.textContent = nama; b.dataset.jenis = jenis; b.dataset.nama = nama;
+      b.onclick = () => mulaiKatalog(jenis, nama);
+      grid.appendChild(b);
+    }
+    wadah.appendChild(grid);
+  };
+  buatGrup('😊 Ekspresi wajah', G.EKSPRESI, 'ekspresi');
+  buatGrup('🧍 Postur', G.POSTUR, 'postur');
+  for (const [kelompok, daftar] of Object.entries(G.KATALOG))
+    buatGrup(kelompok, daftar, 'gesture');
+}
+
 // ---------- transport ----------
 let rafId = null, tDinding = 0;
 function putar() {
+  hentiKatalog();
   if (main) return pause();
   main = true; $('btnMain').textContent = '⏸ Jeda';
   tDinding = performance.now() - tSekarang * 1000;
@@ -393,7 +481,7 @@ function pause(selesai) {
 }
 $('btnMain').onclick = putar;
 $('btnAwal').onclick = () => { pause(); tSekarang = 0; narasiTerakhir = -1; gambarFrame(0); };
-$('seek').oninput = e => { pause(); tSekarang = e.target.value / 1000 * totalDurasi; narasiTerakhir = -1; gambarFrame(tSekarang); };
+$('seek').oninput = e => { hentiKatalog(); pause(); tSekarang = e.target.value / 1000 * totalDurasi; narasiTerakhir = -1; gambarFrame(tSekarang); };
 
 // ---------- render ----------
 function progres(p, teks) {
@@ -579,6 +667,7 @@ window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran,
     if (selC.value === '') return;
     await terapkanNaskah(JSON.parse(JSON.stringify(window.CONTOH_NASKAH[+selC.value])));
   };
+  bangunKatalog();
   const awal = (window.CONTOH_NASKAH || [])[0] || { judul: 'Video Pertama', pemeran: [{ id: 'pakrt', nama: 'Pak RT', skin: 'pak-rt', posisi: [0, 0] }], adegan: [{ durasi: 5, kamera: { preset: 'mata', gerakan: 'dolly-maju' }, aksi: [{ pemeran: 'pakrt', animasi: 'lambai' }], dialog: [{ pemeran: 'pakrt', teks: 'Halo warga!' }] }] };
   await terapkanNaskah(JSON.parse(JSON.stringify(awal)));
 })();

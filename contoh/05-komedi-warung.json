@@ -1,0 +1,264 @@
+{
+  "judul": "Utang yang Tertawa",
+  "rasio": "9:16",
+  "resolusi": 1080,
+  "fps": 30,
+  "panggung": "warung-kopi",
+  "waktu": "siang",
+  "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": {
+    "jenis": "ceria",
+    "volume": 0.35
+  },
+  "pemeran": [
+    {
+      "id": "busari",
+      "nama": "Bu Sari",
+      "skin": "ibu-daster",
+      "posisi": [
+        -1.6,
+        -0.6
+      ],
+      "hadap": 25
+    },
+    {
+      "id": "badrun",
+      "nama": "Pak Badrun",
+      "skin": "bapak-ronda",
+      "posisi": [
+        1.8,
+        1.2
+      ],
+      "hadap": 320
+    },
+    {
+      "id": "ojol",
+      "nama": "Mas Ojol",
+      "skin": "mas-ojol",
+      "posisi": [
+        4.6,
+        2.2
+      ],
+      "hadap": 300
+    }
+  ],
+  "adegan": [
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-maju"
+      },
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "memasak",
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "badrun",
+          "postur": "duduk",
+          "y": 0.55,
+          "gesture": "pegang-cangkir",
+          "ekspresi": "senyum-lebar"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "jalan",
+          "ke": [
+            2.9,
+            1.6
+          ],
+          "durasi": 4
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Bu Sari, kopi satu. Catat dulu ya, seperti biasa.",
+          "mulai": 1,
+          "durasi": 4
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Pagi di warung Bu Sari"
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "berhitung-uang",
+          "ekspresi": "curiga"
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "tepuk-jidat",
+          "ekspresi": "kesal",
+          "mulai": 3.4,
+          "durasi": 1.8
+        },
+        {
+          "pemeran": "badrun",
+          "postur": "duduk",
+          "y": 0.55,
+          "ekspresi": "malu",
+          "lirikan": [
+            0.7,
+            0.4
+          ]
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "busari",
+          "teks": "Pak Badrun... ini catatan utangnya sudah tiga halaman!",
+          "mulai": 0.6,
+          "durasi": 5
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "badrun",
+          "postur": "berdiri",
+          "y": 0,
+          "gesture": "angkat-bahu",
+          "ekspresi": "bingung"
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "tepuk-tangan",
+          "ekspresi": "tertawa"
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "geleng-keras",
+          "ekspresi": "kesal",
+          "mulai": 2.5,
+          "durasi": 1.6
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Tiga halaman? Berarti saya pelanggan setia dong, Bu.",
+          "mulai": 0.5,
+          "durasi": 4
+        },
+        {
+          "pemeran": "ojol",
+          "teks": "Setia utang, Pak!",
+          "mulai": 4.8,
+          "durasi": 2
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "pan-kiri"
+      },
+      "aksi": [
+        {
+          "pemeran": "ojol",
+          "gesture": "berhitung-uang",
+          "ekspresi": "bangga"
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "serahkan",
+          "target": "busari",
+          "mulai": 3.2,
+          "durasi": 2.4
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "tutup-mulut-kaget",
+          "ekspresi": "kaget",
+          "mulai": 3.4,
+          "durasi": 2.2
+        },
+        {
+          "pemeran": "busari",
+          "ekspresi": "terharu",
+          "mulai": 4
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ojol",
+          "teks": "Sudah, Bu. Utang Pak Badrun saya yang bayar. Dulu beliau yang nolong saya.",
+          "mulai": 0.8,
+          "durasi": 6
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "dolly-mundur"
+      },
+      "aksi": [
+        {
+          "pemeran": "badrun",
+          "gesture": "peluk",
+          "target": "ojol",
+          "ekspresi": "terharu"
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "joget",
+          "ekspresi": "tertawa",
+          "mulai": 3.2,
+          "durasi": 3.6
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "tos",
+          "target": "badrun",
+          "ekspresi": "senyum-lebar",
+          "mulai": 3.4,
+          "durasi": 1.4
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "tepuk-tangan",
+          "ekspresi": "tertawa",
+          "mulai": 3.6,
+          "durasi": 2
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Mulai besok saya bayar tunai! ...Mulai besoknya lagi.",
+          "mulai": 4.2,
+          "durasi": 3.4
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Utang lunas, tawa meledak"
+    }
+  ]
+}

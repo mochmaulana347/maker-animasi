@@ -36,6 +36,19 @@ let panggungSemua = new Map(), efekSemua = new Map(), kunciAktif = '';
 let naskah = null, totalDurasi = 0, adeganMulai = [];
 let tSekarang = 0, main = false, renderAktif = false, batalRender = false;
 window.Cinematic = { halus: 1 };
+// ---------- fisik (v1.6): state per pemeran, QC, visualisasi ----------
+let fisikState = new Map();       // id -> {mesin,jarakTempuh,posSbl,tSbl,hadapHalus,jejak}
+let kecepatanQC = 1;              // 0.25 | 0.5 | 1 | 2
+let hasilValidator = [];
+const grupViz = new THREE.Group(); grupViz.visible = false; scene.add(grupViz);
+function fisikAktif() { const el = $('fisikOn'); return !el || el.checked; }
+function stateFisik(id) {
+  if (!fisikState.has(id))
+    fisikState.set(id, { mesin: window.Fisik ? new window.Fisik.MesinKeadaan() : null,
+      jarakTempuh: 0, posSbl: null, tSbl: null, hadapHalus: null, jejak: [] });
+  return fisikState.get(id);
+}
+function resetFisik() { fisikState.clear(); }
 const debuGeo = new THREE.BufferGeometry();
 {
   const N = 240, posArr = new Float32Array(N * 3);
@@ -112,6 +125,7 @@ async function terapkanNaskah(obj, dariEditor) {
   totalDurasi = naskah.adegan.reduce((s, a) => s + a.durasi, 0);
   adeganMulai = []; let acc = 0;
   for (const a of naskah.adegan) { adeganMulai.push(acc); acc += a.durasi; }
+  resetFisik();
   if (!dariEditor) $('editor').value = JSON.stringify(naskah, null, 2);
   sinkronPanel();
   await bangunDunia();
@@ -119,10 +133,18 @@ async function terapkanNaskah(obj, dariEditor) {
   gambarFrame(0);
   $('infoNaskah').textContent = `${naskah.adegan.length} adegan • ${totalDurasi.toFixed(0)} detik • ${naskah.pemeran.length} pemeran`;
   bangunDirector();
-  status('Naskah siap. Tekan Putar untuk pratinjau, atau Render MP4.');
+  status('Naskah siap. Tekan Putar untuk pratinjau, atau Render MP4.' +
+    ((naskah._peringatanSchema || []).length
+      ? ' ⚠ ' + naskah._peringatanSchema[0] : ''));
 }
 function normalisasi(o) {
   if (!o || typeof o !== 'object') throw new Error('Naskah harus objek JSON');
+  if (window.Fisik) {
+    const skema = window.Fisik.validasiSchema(o);
+    if (!skema.sah) throw new Error('Schema naskah: ' + skema.error.join('; '));
+    if (skema.warning.length) console.warn('Naskah:', skema.warning.join('; '));
+    o._peringatanSchema = skema.warning;
+  }
   const n = Object.assign({
     judul: 'Tanpa Judul', rasio: '9:16', resolusi: 720, fps: 30,
     panggung: 'pos-ronda', waktu: 'malam', cuaca: 'cerah', gayaKarakter: 'blok',
@@ -251,7 +273,7 @@ function posisiPemeran(id, t) {
   let postur = 'berdiri', ekspresi = 'netral', ekspresiIntensitas = 1, lirikan = null, aksen = undefined;
   let properti = undefined;
   let anim = 'idle', animAdegan = -1;
-  let gestureTahan = null, gestureAktif = null, bergerak = false, lihat = null;
+  let gestureTahan = null, gestureAktif = null, bergerak = false, lihat = null, interaksi = null;
   for (let i = 0; i < naskah.adegan.length; i++) {
     const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
     if (t < mulaiAdegan) break;
@@ -306,9 +328,26 @@ function posisiPemeran(id, t) {
           } else anim = aksi.animasi === 'lari' ? 'lari' : 'jalan';
           animAdegan = i; bergerak = true;
         } else { pos = tujuan; if (animAdegan === i) anim = 'idle'; bergerak = false; }
+        if (aksi.interaksi && prog >= 1) interaksi = aksi.interaksi;
         continue;
       }
-      if (aksi.postur) postur = aksi.postur;
+      if (aksi.interaksi) {
+        interaksi = aksi.interaksi;
+        const kor = window.Fisik && window.Fisik.koreksiInteraksi(aksi.interaksi, pos);
+        if (kor) {
+          if (kor.pos) pos = new THREE.Vector3(kor.pos.x, kor.pos.y, kor.pos.z);
+          if (kor.postur) postur = kor.postur;
+          if (kor.hadap !== undefined && kor.hadap !== null) hadap = kor.hadap * Math.PI / 180;
+          if (kor.properti !== undefined) properti = kor.properti;
+          if (!kor.pos && postur !== 'duduk' && window.Fisik)
+            pos.y = window.Fisik.tinggiTanah(pos.x, pos.z,
+              window.Fisik.permukaanDariNaskah(naskah));
+        }
+      }
+      if (aksi.postur) { postur = aksi.postur;
+        if (postur === 'berdiri' && window.Fisik)
+          pos.y = window.Fisik.tinggiTanah(pos.x, pos.z,
+            window.Fisik.permukaanDariNaskah(naskah)); }
       if (aksi.ekspresi) {
         ekspresi = aksi.ekspresi;
         if (aksi.aksen === undefined) aksen = undefined; // kembali otomatis
@@ -379,7 +418,7 @@ function posisiPemeran(id, t) {
     gestureT = t - gestureAktif.mulai;
     gestureDurasi = gestureAktif.durasi;
   }
-  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi, lihat };
+  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi, lihat, interaksi };
 }
 // posisi kasar pemeran lain (untuk hadap target) tanpa rekursi gesture
 function posisiPemeranDasar(id, t) {
@@ -670,13 +709,79 @@ function gambarFrame(t, dtAnim) {
   const tLokalDialog = t - adeganMulai[i];
   const dialogAktif = (a.dialog || []).find(d => d.mulai !== undefined
     ? (tLokalDialog >= d.mulai && tLokalDialog < d.mulai + (d.durasi || 3)) : true);
-  let pemeranPertama = true;
+  // --- pass fisik: kecepatan root, collision swept, pisah antarkarakter,
+  // state machine, hadap halus (belok tidak patah) ---
+  const F = window.Fisik;
+  const permukaan = F ? F.permukaanDariNaskah(naskah) : [];
+  const penghalang = F ? F.penghalangDariNaskah(naskah, suasanaAdegan(i).panggung) : [];
+  const keadaanSemua = new Map();
   for (const [id, p] of pemeran) {
-    // "tampil": daftar pemeran yang hadir di adegan ini (naskah banyak
-    // lokasi); tanpa field ini semua pemeran tampil seperti dulu.
     p.karakter.grup.visible = !a.tampil || a.tampil.includes(id);
     if (!p.karakter.grup.visible) continue;
     const st = posisiPemeran(id, t);
+    const fs = stateFisik(id);
+    const tDepan = Math.min(totalDurasi, t + 0.06);
+    const posDepan = posisiPemeranDasar(id, tDepan);
+    let kecepatan = 0;
+    if (posDepan && tDepan > t)
+      kecepatan = Math.hypot(posDepan.x - st.pos.x, posDepan.z - st.pos.z) / (tDepan - t);
+    if (st.bergerak && kecepatan < 0.05) kecepatan = st.anim === 'lari' ? 3.4 : 1.55;
+    const berurutan = fs.tSbl !== null && t >= fs.tSbl && t - fs.tSbl <= 0.12;
+    if (berurutan && fs.posSbl) {
+      const d = Math.hypot(st.pos.x - fs.posSbl.x, st.pos.z - fs.posSbl.z);
+      if (d < 1.2) fs.jarakTempuh += d;
+    } else if (fs.tSbl !== null && t < fs.tSbl) { fs.jarakTempuh = 0; if (fs.mesin) fs.mesin.reset(); }
+    if (F && fisikAktif()) {
+      const dari = berurutan && fs.posSbl &&
+        Math.hypot(st.pos.x - fs.posSbl.x, st.pos.z - fs.posSbl.z) < 1.2
+        ? fs.posSbl : st.pos;
+      const hasil = F.sweptAABB(dari, st.pos, { x: 0.34, z: 0.24 }, penghalang);
+      st.pos = new THREE.Vector3(hasil.pos.x, st.pos.y, hasil.pos.z);
+      st.tabrak = hasil.tabrak;
+      if (permukaan.length && st.postur === 'berdiri' &&
+          st.gesture !== 'lompat' && st.gesture !== 'lompat-kegirangan')
+        st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan);
+    }
+    // hadap halus: belok dengan laju terbatas, snap saat seek/cut
+    if (fs.hadapHalus === null || !berurutan) fs.hadapHalus = st.hadap;
+    else {
+      let beda = st.hadap - fs.hadapHalus;
+      while (beda > Math.PI) beda -= Math.PI * 2;
+      while (beda < -Math.PI) beda += Math.PI * 2;
+      const maksPutar = 3.4 * Math.max(0.001, t - fs.tSbl);
+      fs.hadapHalus += jepit(beda, -maksPutar, maksPutar);
+      st.belok = beda / Math.max(0.001, t - fs.tSbl);
+    }
+    st.hadap = fs.hadapHalus;
+    st.kecepatan = kecepatan;
+    st.jarakTempuh = fs.jarakTempuh;
+    if (fs.mesin) {
+      const lompat = st.gesture === 'lompat' || st.gesture === 'lompat-kegirangan';
+      st.stateMesin = fs.mesin.update({
+        kecepatan, diTanah: !lompat, kecepatanVertikal: lompat ? 1 : 0,
+        postur: st.postur, interaksi: st.interaksi && st.interaksi.jenis,
+        belok: st.belok || 0,
+      }, berurutan ? Math.max(0.001, t - fs.tSbl) : 1 / 30);
+    }
+    fs.posSbl = st.pos.clone(); fs.tSbl = t;
+    if (berurutan) { fs.jejak.push({ x: st.pos.x, y: st.pos.y + 0.05, z: st.pos.z });
+      if (fs.jejak.length > 240) fs.jejak.shift(); }
+    keadaanSemua.set(id, st);
+  }
+  if (F && fisikAktif() && keadaanSemua.size > 1) {
+    const daftar = [...keadaanSemua.entries()].map(([id, st]) => ({
+      id, x: st.pos.x, z: st.pos.z, y: st.pos.y,
+      diam: !st.bergerak }));
+    for (const h of F.pisahAntarkarakter(daftar)) {
+      const st = keadaanSemua.get(h.id);
+      st.pos.x = h.x; st.pos.z = h.z;
+    }
+  }
+  let pemeranPertama = true;
+  for (const [id, p] of pemeran) {
+    if (!p.karakter.grup.visible) continue;
+    const st = keadaanSemua.get(id);
+    if (!st) continue;
     p.karakter.grup.position.copy(st.pos);
     p.karakter.grup.rotation.y = st.hadap;
     // Look-at system: aksi.lihat eksplisit, atau pendengar menatap
@@ -716,6 +821,26 @@ function gambarFrame(t, dtAnim) {
         ? Math.max(0, Math.min(1, (tLokalDialog - (dialogAktif.mulai || 0)) /
             (dialogAktif.durasi || a.durasi || 3))) : 0,
     };
+    if (F && fisikAktif()) {
+      const kor = st.interaksi ? F.koreksiInteraksi(st.interaksi, st.pos) : null;
+      let tanganLokal = null;
+      if (kor && kor.tanganTarget) {
+        const dx = kor.tanganTarget.x - st.pos.x, dz = kor.tanganTarget.z - st.pos.z;
+        const depan = dx * Math.sin(st.hadap) + dz * Math.cos(st.hadap);
+        tanganLokal = { depan, atas: kor.tanganTarget.y - (st.pos.y + F.DIM.bahuY) };
+      }
+      keadaan.fisik = {
+        bergerak: st.bergerak, kecepatan: st.kecepatan || 0,
+        jarakTempuh: st.jarakTempuh || 0, tanganLokal,
+        duaTangan: !!(kor && kor.duaTangan),
+        tanahDi: (zRel, sisi) => {
+          const wx = st.pos.x + Math.sin(st.hadap) * zRel + Math.cos(st.hadap) * sisi * 0.17;
+          const wz = st.pos.z + Math.cos(st.hadap) * zRel - Math.sin(st.hadap) * sisi * 0.17;
+          return F.tinggiTanah(wx, wz, permukaan) - st.pos.y;
+        },
+      };
+      st.kontak = kor && kor.kontak;
+    }
     if (katalogAktif && pemeranPertama) Object.assign(keadaan, keadaanKatalog());
     pemeranPertama = false;
     p.karakter.setKeadaan(keadaan);
@@ -755,6 +880,7 @@ function gambarFrame(t, dtAnim) {
     const ds = grupShaft.getObjectByName('debuShaft');
     if (ds) { ds.position.y = Math.sin(t * 0.13) * 0.3; ds.position.x = Math.sin(t * 0.09 + 1) * 0.4 * (0.4 + angin); }
   }
+  gambarVizFisik(keadaanSemua, penghalang);
   // render: lewat post shader bila cinematic menyala
   if (cineTotal > 0.03) {
     siapkanPost(layar.width, layar.height);
@@ -973,17 +1099,222 @@ function bangunKatalog() {
     buatGrup(kelompok, daftar, 'gesture');
 }
 
+// ---------- visualisasi fisik & validator (QC) ----------
+function gambarVizFisik(keadaanSemua, penghalang) {
+  const mau = id => { const el = $(id); return el && el.checked; };
+  const aktif = mau('vizCollider') || mau('vizKontak') || mau('vizCG') ||
+    mau('vizJejak') || mau('vizSendi');
+  grupViz.visible = !!aktif;
+  while (grupViz.children.length) {
+    const c = grupViz.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+  }
+  if (!aktif || !window.Fisik) return;
+  const F = window.Fisik;
+  const garis = (titik, warna) => {
+    const g = new THREE.BufferGeometry().setFromPoints(
+      titik.map(p => new THREE.Vector3(p.x, p.y, p.z)));
+    grupViz.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: warna })));
+  };
+  const kotakGaris = (x, y, z, w, h, d, warna) => {
+    const e = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
+    const m = new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: warna }));
+    m.position.set(x, y, z); grupViz.add(m);
+  };
+  if (mau('vizCollider'))
+    for (const k of penghalang || [])
+      kotakGaris(k.x || 0, (k.tinggi || 3) / 2, k.z || 0, k.w || 1, k.tinggi || 3, k.d || 1, 0xe4572e);
+  for (const [id, st] of keadaanSemua || []) {
+    const p = pemeran.get(id);
+    if (mau('vizCollider'))
+      kotakGaris(st.pos.x, st.pos.y + F.DIM.tinggi / 2, st.pos.z,
+        F.DIM.lebar, F.DIM.tinggi, F.DIM.kedalaman, 0xffb02e);
+    if (mau('vizKontak') && p) {
+      for (const sisi of [-1, 1]) {
+        const k = F.targetKaki(sisi, st.jarakTempuh || 0, st.kecepatan || 0);
+        const wx = st.pos.x + Math.sin(st.hadap) * k.z + Math.cos(st.hadap) * k.x;
+        const wz = st.pos.z + Math.cos(st.hadap) * k.z - Math.sin(st.hadap) * k.x;
+        kotakGaris(wx, st.pos.y + k.y + 0.03, wz, 0.3, 0.06, 0.42,
+          k.stance ? 0x2ea36b : 0x3a7bd5);
+      }
+    }
+    if (mau('vizCG')) {
+      const cg = F.pusatGravitasi({ kecepatan: st.kecepatan || 0,
+        fase: (st.jarakTempuh || 0) * 2 });
+      kotakGaris(st.pos.x + Math.cos(st.hadap) * cg.x + Math.sin(st.hadap) * cg.z,
+        st.pos.y + cg.y,
+        st.pos.z - Math.sin(st.hadap) * cg.x + Math.cos(st.hadap) * cg.z,
+        0.16, 0.16, 0.16, 0xff4fd8);
+      garis([{ x: st.pos.x, y: st.pos.y + cg.y, z: st.pos.z },
+             { x: st.pos.x, y: st.pos.y, z: st.pos.z }], 0xff4fd8);
+    }
+    if (mau('vizJejak')) {
+      const fs = stateFisik(id);
+      if (fs.jejak.length > 1) garis(fs.jejak, 0xffe08a);
+    }
+    if (mau('vizSendi') && p && p.karakter.sendiDilanggar &&
+        p.karakter.sendiDilanggar.length)
+      kotakGaris(st.pos.x, st.pos.y + 2.9, st.pos.z, 0.5, 0.18, 0.5, 0xff2222);
+  }
+}
+// Sampel seluruh timeline (tanpa render) lalu validasi fisik.
+function jalankanValidator() {
+  if (!window.Fisik || !naskah) return [];
+  const F = window.Fisik;
+  // sampling adaptif: naskah panjang tidak membuat validator menggantung
+  const fpsSampel = Math.max(2, Math.min(15, 1200 / Math.max(1, totalDurasi)));
+  const frames = [];
+  const permukaan = F.permukaanDariNaskah(naskah);
+  const interaksi = [];
+  let acc = 0;
+  naskah.adegan.forEach(a => {
+    for (const aksi of a.aksi || [])
+      if (aksi.interaksi && aksi.interaksi.titik &&
+          ['meja','pintu','ambil','dorong'].includes(aksi.interaksi.jenis))
+        interaksi.push({ pemeran: aksi.pemeran, jenis: aksi.interaksi.jenis,
+          titik: aksi.interaksi.titik, tinggi: aksi.interaksi.tinggi,
+          mulai: acc + (aksi.mulai || 0), selesai: acc + a.durasi });
+    acc += a.durasi;
+  });
+  const jarak = new Map(), hadapHalus = new Map();
+  const penghalangAwal = F.penghalangDariNaskah(naskah, suasanaAdegan(0).panggung);
+  for (let t = 0; t <= totalDurasi; t += 1 / fpsSampel) {
+    const { i, a } = adeganPada(t);
+    const frame = { t, pemeran: {} };
+    for (const id of pemeran.keys()) {
+      if (a.tampil && !a.tampil.includes(id)) continue;
+      const st = posisiPemeran(id, t);
+      const sbl = frames.length && frames[frames.length - 1].pemeran[id];
+      if (permukaan.length && st.postur === 'berdiri' &&
+          st.gesture !== 'lompat' && st.gesture !== 'lompat-kegirangan')
+        st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan);
+      if (sbl && Math.hypot(st.pos.x - sbl.pos.x, st.pos.z - sbl.pos.z) < 1.2) {
+        const hasil = F.sweptAABB(sbl.pos, st.pos, { x: 0.34, z: 0.24 }, penghalangAwal);
+        st.pos.x = hasil.pos.x; st.pos.z = hasil.pos.z;
+      }
+      if (!hadapHalus.has(id)) hadapHalus.set(id, st.hadap);
+      else {
+        let beda = st.hadap - hadapHalus.get(id);
+        while (beda > Math.PI) beda -= Math.PI * 2;
+        while (beda < -Math.PI) beda += Math.PI * 2;
+        hadapHalus.set(id, hadapHalus.get(id) +
+          jepit(beda, -3.4 / fpsSampel, 3.4 / fpsSampel));
+      }
+      st.hadap = hadapHalus.get(id);
+      const d = sbl ? Math.hypot(st.pos.x - sbl.pos.x, st.pos.z - sbl.pos.z) : 0;
+      jarak.set(id, (jarak.get(id) || 0) + (d < 1.2 ? d : 0));
+      const v = d * fpsSampel;
+      const kaki = sisi => {
+        const k = F.targetKaki(sisi, jarak.get(id), st.bergerak ? Math.max(v, 0.8) : 0);
+        return { x: st.pos.x + Math.sin(st.hadap) * k.z + Math.cos(st.hadap) * k.x,
+          y: st.pos.y + k.y,
+          z: st.pos.z + Math.cos(st.hadap) * k.z - Math.sin(st.hadap) * k.x,
+          stance: k.stance };
+      };
+      let pose = {};
+      if (window.Gesture)
+        pose = window.Gesture.hitung({ animasi: st.anim, postur: st.postur,
+          gesture: st.gesture, gestureT: st.gestureT,
+          gestureDurasi: st.gestureDurasi, ekspresi: st.ekspresi },
+          t, (jarak.get(id) || 0) * 2, st.bergerak ? 1 : 0);
+      const kor = st.interaksi ? F.koreksiInteraksi(st.interaksi, st.pos) : null;
+      frame.pemeran[id] = {
+        pos: { x: st.pos.x, y: st.pos.y, z: st.pos.z }, hadap: st.hadap,
+        anim: st.anim, postur: st.postur, gesture: st.gesture, pose,
+        kakiKiri: kaki(-1), kakiKanan: kaki(1),
+        tanganKanan: kor && kor.tanganTarget
+          ? { x: kor.tanganTarget.x, y: kor.tanganTarget.y, z: kor.tanganTarget.z }
+          : { x: st.pos.x + 0.4, y: st.pos.y + 1.1, z: st.pos.z },
+        cut: !!(sbl && d > 1.2),
+      };
+    }
+    const daftarPisah = Object.entries(frame.pemeran).map(([id, k]) => ({
+      id, x: k.pos.x, z: k.pos.z, y: k.pos.y, diam: k.anim !== 'jalan' && k.anim !== 'lari' }));
+    for (const h of F.pisahAntarkarakter(daftarPisah)) {
+      const k = frame.pemeran[h.id];
+      const dx = h.x - k.pos.x, dz = h.z - k.pos.z;
+      k.pos.x = h.x; k.pos.z = h.z;
+      for (const sisi of ['kakiKiri', 'kakiKanan'])
+        if (k[sisi]) { k[sisi].x += dx; k[sisi].z += dz; }
+    }
+    frames.push(frame);
+  }
+  const penghalang = penghalangAwal;
+  hasilValidator = F.validasiTimeline(frames, { permukaan, penghalang, interaksi });
+  tampilkanValidator();
+  return hasilValidator;
+}
+function tampilkanValidator() {
+  const wadah = $('hasilValidator'); if (!wadah) return;
+  if (!hasilValidator.length) {
+    wadah.innerHTML = '<p class="kecil">✅ Validator: tidak ada masalah fisik.</p>';
+    return;
+  }
+  wadah.innerHTML = '';
+  const ringkas = document.createElement('p');
+  ringkas.className = 'kecil';
+  ringkas.textContent = `⚠ ${hasilValidator.length} masalah fisik:`;
+  wadah.appendChild(ringkas);
+  for (const m of hasilValidator.slice(0, 60)) {
+    const b = document.createElement('button');
+    b.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:4px;' +
+      'font-weight:500;font-size:12px;min-height:28px';
+    b.textContent = `${fmt(m.mulai)} · ${m.jenis} (${m.keparahan}) — ${m.pesan}`;
+    b.title = 'Lompat ke frame bermasalah';
+    b.onclick = () => { pause(); hentiKatalog();
+      tSekarang = Math.min(totalDurasi, m.mulai); gambarFrame(tSekarang); };
+    wadah.appendChild(b);
+  }
+}
+// Auto-fix aman: hanya perbaikan yang mempertahankan maksud gerakan —
+// teleport jadi jalan, durasi gerak disamakan kecepatan manusia,
+// y melayang diturunkan ke permukaan. Sisanya dilaporkan manual.
+function autoFixValidator() {
+  if (!hasilValidator.length) jalankanValidator();
+  let diperbaiki = 0;
+  for (const m of hasilValidator) {
+    const { i } = adeganPada(Math.min(totalDurasi - 0.01, m.mulai));
+    const a = naskah.adegan[i];
+    for (const aksi of a.aksi || []) {
+      if (aksi.pemeran !== m.pemeran) continue;
+      if (m.jenis === 'teleport' && aksi.posisi && !aksi.ke) {
+        aksi.ke = aksi.posisi; delete aksi.posisi;
+        aksi.durasi = Math.max(0.6, m.autofix.durasi || 1.5);
+        if (!aksi.animasi) aksi.animasi = 'jalan';
+        diperbaiki++;
+      } else if ((m.jenis === 'floating' || m.jenis === 'floor-penetration') &&
+          aksi.y !== undefined) {
+        aksi.y = m.autofix.y; diperbaiki++;
+      } else if (m.jenis === 'root-motion-mismatch' && aksi.ke) {
+        const dari = posisiPemeranDasar(m.pemeran, adeganMulai[i] + (aksi.mulai || 0));
+        if (dari) {
+          const jarak = Math.hypot(aksi.ke[0] - dari.x, aksi.ke[1] - dari.z);
+          aksi.durasi = Math.max(0.4, jarak / (aksi.animasi === 'lari' ? 3.4 : 1.55));
+          diperbaiki++;
+        }
+      }
+    }
+  }
+  if (diperbaiki) {
+    $('editor').value = JSON.stringify(naskah, null, 2);
+    resetFisik(); gambarFrame(tSekarang); jalankanValidator();
+    status(`Auto-fix: ${diperbaiki} perbaikan aman diterapkan. Sisa masalah: ${hasilValidator.length}.`);
+  } else status('Auto-fix: tidak ada perbaikan aman otomatis; sisanya perlu keputusan manual.');
+  return diperbaiki;
+}
+
 // ---------- transport ----------
 let rafId = null, tDinding = 0;
 function putar() {
   hentiKatalog();
   if (main) return pause();
   main = true; $('btnMain').textContent = '⏸ Jeda';
-  tDinding = performance.now() - tSekarang * 1000;
+  tDinding = performance.now() - tSekarang * 1000 / kecepatanQC;
   mulaiMusikPreview();
   const langkah = now => {
     if (!main) return;
-    tSekarang = (now - tDinding) / 1000;
+    tSekarang = (now - tDinding) / 1000 * kecepatanQC;
     if (tSekarang >= totalDurasi) { tSekarang = totalDurasi; gambarFrame(tSekarang); return pause(true); }
     const { i, a } = adeganPada(tSekarang);
     if (i !== narasiTerakhir) { narasiTerakhir = i; if (a.narasi) ucapNarasi(a.narasi); }
@@ -1240,7 +1571,22 @@ function gambarKurva() {
     c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill();
   }
 }
-window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran,
+['fisikOn','vizCollider','vizKontak','vizCG','vizJejak','vizSendi'].forEach(id => {
+  const el = $(id); if (el) el.onchange = () => gambarFrame(tSekarang);
+});
+document.querySelectorAll('#kecepatanQC button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#kecepatanQC button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); kecepatanQC = +b.dataset.v;
+  if (main) { tDinding = performance.now() - tSekarang * 1000 / kecepatanQC; }
+  status('Kecepatan QC ' + kecepatanQC + 'x');
+});
+{ const b = $('btnValidator'); if (b) b.onclick = () => {
+  const h = jalankanValidator();
+  status(h.length ? `Validator: ${h.length} masalah fisik (klik untuk lompat).`
+    : 'Validator: tidak ada masalah fisik.'); }; }
+{ const b = $('btnAutoFix'); if (b) b.onclick = autoFixValidator; }
+window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator,
+  autoFixValidator, get hasilValidator() { return hasilValidator; }, grupViz,
   get naskah() { return naskah; }, get totalDurasi() { return totalDurasi; },
   setWaktu(t) { tSekarang = t; gambarFrame(t); } };
 

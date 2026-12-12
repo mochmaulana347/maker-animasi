@@ -657,3 +657,55 @@ ATURAN:
     wajib ada, semua enum valid, semua id terdaftar, jumlah durasi
     sesuai target.
 ```
+
+## Fisik & interaksi (versiApi 2, v1.6.0)
+
+Naskah lama tetap sah tanpa perubahan. Field baru semuanya opsional:
+
+```json
+{
+  "versiApi": 2,
+  "fisik": {
+    "permukaan": [
+      {"jenis": "tangga", "x": 3.4, "z": 0.6, "w": 1.6, "d": 2.2,
+       "tinggi": 0.8, "anak": 4, "arah": "z+"},
+      {"jenis": "platform", "x": 3.4, "z": 2.4, "w": 1.8, "d": 1.6, "tinggi": 0.8},
+      {"jenis": "rampa", "x": -5, "z": 0, "w": 2, "d": 2, "tinggi": 0.6, "arah": "x+"}
+    ],
+    "penghalang": [
+      {"x": -1.8, "z": -1.2, "w": 1.6, "d": 0.7, "tinggi": 0.8, "nama": "meja pos"}
+    ],
+    "penghalangBawaan": true
+  }
+}
+```
+
+- `permukaan`: kaki dan root mengikuti tinggi permukaan (tangga anak
+  demi anak, rampa miring, platform datar). `arah` = arah naik.
+- `penghalang`: kotak AABB yang tidak bisa ditembus karakter (collision
+  swept + slide). Penghalang bawaan per panggung (dinding/bangunan tepi)
+  aktif kecuali `"penghalangBawaan": false`.
+- Aksi `interaksi`: kontak fisik dengan lingkungan.
+
+```json
+{"pemeran": "badrun", "interaksi": {"jenis": "duduk", "titik": [-1.8, -0.55], "tinggi": 0.55, "hadap": 0}}
+{"pemeran": "badrun", "interaksi": {"jenis": "meja", "titik": [-1.8, -1.05], "tinggi": 0.8}}
+{"pemeran": "kakek", "interaksi": {"jenis": "pintu", "titik": [-0.15, -2.75]}}
+{"pemeran": "badrun", "interaksi": {"jenis": "ambil", "titik": [-1.55, -1.0], "tinggi": 0.85, "properti": "cangkir"}}
+{"pemeran": "badrun", "interaksi": {"jenis": "lepas"}}
+{"pemeran": "badrun", "interaksi": {"jenis": "sandar", "titik": [2, -2.6], "hadap": 0}}
+{"pemeran": "badrun", "interaksi": {"jenis": "dorong", "titik": [0, 1], "tinggi": 0.9}}
+```
+
+Jenis: `duduk` (pinggul di permukaan kursi setinggi `tinggi`), `meja`
+(tangan menempel permukaan), `sandar` (titik kontak dinding), `pintu`
+(tangan ke handle, `tinggiHandle` bawaan 1.05), `ambil` (reach→grab,
+properti menempel tangan), `pegang`, `lepas`, `tangga`, `dorong`
+(dua tangan + badan condong). Interaksi boleh digabung `ke`: karakter
+jalan dulu, interaksi aktif setelah sampai.
+
+Panel **Fisik & QC**: saklar physical realism, kecepatan putar
+0.25/0.5/1/2x, visualisasi collider/kontak kaki/pusat gravitasi/jejak
+root/sendi melanggar, tombol **Validasi animasi** (daftar masalah,
+klik = lompat ke frame) dan **Auto-fix aman** (hanya perbaikan yang
+mempertahankan maksud gerakan). Contoh: `contoh/08-uji-fisik.json`.

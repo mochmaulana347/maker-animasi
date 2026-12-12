@@ -360,6 +360,47 @@
         this.pose[kunci] += (target[kunci] - this.pose[kunci]) * b;
       }
       const P = this.pose;
+      // --- koreksi fisik (v1.6): IK kaki stance-locked, IK tangan ke
+      // titik kontak, keseimbangan CG, batas sendi. Pose gesture tetap
+      // sumbernya; ini lapisan koreksi di atasnya. ---
+      if (global.Fisik && keadaan.fisik) {
+        const F = global.Fisik, fk = keadaan.fisik;
+        if (fk.bergerak && fk.kecepatan > 0.05 && this.amp > 0.02) {
+          P.akarY *= 0.55;   // bob dikecilkan: kaki stance harus menapak
+          for (const [sisi, kk, lk, pk] of [[-1, 'kakiKiriX', 'lututKiriX', 'pergelanganKakiKiriX'],
+                                            [1, 'kakiKananX', 'lututKananX', 'pergelanganKakiKananX']]) {
+            const target = F.targetKaki(sisi, fk.jarakTempuh || 0, fk.kecepatan,
+              fk.tanahDi || null);
+            const ik = F.ikDuaSendi({ depan: target.z,
+              atas: target.y - F.DIM.pinggulY - P.akarY });
+            const w = Math.min(1, this.amp * 1.15);
+            P[kk] += (ik.rotPangkalX - P[kk]) * w;
+            P[lk] += (ik.rotSendiX - P[lk]) * w;
+            P[pk] += ((-(P[kk] + P[lk]) * 0.85) - P[pk]) * w;  // telapak rata
+            if (sisi < 0) this.kontakKiri = target.stance; else this.kontakKanan = target.stance;
+          }
+          const cg = F.pusatGravitasi({ kecepatan: fk.kecepatan,
+            fase: (fk.jarakTempuh || 0) / Math.max(0.2, 2 * F.panjangLangkah(fk.kecepatan)) * Math.PI * 2,
+            beban: !!keadaan.properti });
+          P.badanZ += cg.x * 0.5;
+          P.badanX += cg.z * 0.3;
+          this.cgFisik = cg;
+        }
+        if (fk.tanganLokal) {
+          const ikT = F.ikDuaSendi(fk.tanganLokal, F.DIM.lenganAtas, F.DIM.lenganBawah, -1);
+          const w = fk.tanganBobot == null ? 0.88 : fk.tanganBobot;
+          P.bahuKananX += (ikT.rotPangkalX - P.bahuKananX) * w;
+          P.sikuKananX += (ikT.rotSendiX - P.sikuKananX) * w;
+          if (fk.duaTangan) {
+            P.bahuKiriX += (ikT.rotPangkalX - P.bahuKiriX) * w;
+            P.sikuKiriX += (ikT.rotSendiX - P.sikuKiriX) * w;
+            P.badanX += 0.14 * w;   // condong mendorong
+          }
+        }
+        const terbatas = F.batasiSendi(P);
+        Object.assign(P, terbatas.pose);
+        this.sendiDilanggar = terbatas.dilanggar;
+      }
       const lompatY = Math.max(0, P.akarY) * (keadaan.gesture === 'lompat' ? 1 : 0);
       const dasarSkala = this.group.userData.skalaDasar || (this.group.userData.skalaDasar = this.akar.scale.x);
       this.akar.position.y = P.akarY;

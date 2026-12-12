@@ -99,6 +99,21 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Deselerasi</label><input type="range" id="kurvaAkhir" min="0" max="1" step="0.05" value="0.65"></div>
     <p class="kecil">Seret titik hijau di kurva atau pakai slider. Mengatur cara gerakan & kamera mulai dan berhenti.</p>
 
+
+    <h2>Fisik & QC</h2>
+    <label class="check"><input type="checkbox" id="fisikOn" checked> Physical realism (IK kaki, collision, state machine)</label>
+    <div class="baris"><label>Kecepatan QC</label><div class="seg" id="kecepatanQC">
+      <button data-v="0.25">0.25x</button><button data-v="0.5">0.5x</button>
+      <button data-v="1" class="on">1x</button><button data-v="2">2x</button></div></div>
+    <label class="check"><input type="checkbox" id="vizCollider"> Visualisasi collider</label>
+    <label class="check"><input type="checkbox" id="vizKontak"> Kontak kaki (hijau=stance)</label>
+    <label class="check"><input type="checkbox" id="vizCG"> Pusat gravitasi</label>
+    <label class="check"><input type="checkbox" id="vizJejak"> Jejak root</label>
+    <label class="check"><input type="checkbox" id="vizSendi"> Sendi melanggar batas</label>
+    <div class="baris"><button id="btnValidator" style="flex:1">🔍 Validasi animasi</button>
+    <button id="btnAutoFix" style="flex:1">🛠 Auto-fix aman</button></div>
+    <div id="hasilValidator"><p class="kecil">Validator memeriksa foot sliding, melayang, tembus dinding/lantai, teleport, tumpuk badan, sendi mustahil, kontak objek, dan transisi.</p></div>
+
     <h2>Katalog gesture & wajah</h2>
     <p class="kecil">Klik untuk pratinjau di pemeran pertama. Semua nama ini bisa ditulis di naskah.</p>
     <div class="baris"><label>Intensitas wajah</label><input type="range" id="intensitasWajah" min="0" max="1" step="0.05" value="1"></div>
@@ -135,6 +150,7 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 <script src="vendor/three.min.js"></script>
 <script src="modul/GLTFLoader.js"></script>
 <script src="modul/gesture.js"></script>
+<script src="modul/fisik.js"></script>
 <script src="modul/aksen.js"></script>
 <script src="modul/properti.js"></script>
 <script src="modul/blokman.js"></script>

@@ -2,6 +2,7 @@
 const fs = require('fs');
 global.window = global;
 require('../ui/modul/gesture.js');
+const Fisik = require('../ui/modul/fisik.js');
 const G = global.Gesture;
 const PANG = ['jalan-kampung', 'pos-ronda', 'warung-kopi', 'dalam-rumah', 'mushola'];
 const SKIN = ('pak-rt bapak-ronda bapak-warung ibu-daster ibu-kerudung mas-ojol satpam ' +
@@ -18,6 +19,9 @@ for (const berkas of process.argv.slice(2)) {
   for (const f of ['judul', 'rasio', 'resolusi', 'fps', 'panggung', 'waktu', 'cuaca',
     'gayaKarakter', 'musik', 'pemeran', 'adegan'])
     if (n[f] === undefined) salah.push('field hilang: ' + f);
+  const skema = Fisik.validasiSchema(n);
+  salah.push(...skema.error);
+  for (const w of skema.warning) console.log(berkas, 'PERINGATAN:', w);
   if (!PANG.includes(n.panggung)) salah.push('panggung tidak dikenal: ' + n.panggung);
   if (!['ceria', 'tenang', 'malam', 'sedih', 'tanpa'].includes(n.musik && n.musik.jenis))
     salah.push('musik.jenis tidak valid');
@@ -76,6 +80,9 @@ for (const berkas of process.argv.slice(2)) {
           !Array.isArray(aksi.lihat) && !ids.has(aksi.lihat))
         salah.push(`adegan ${i + 1}: lihat tak dikenal ${aksi.lihat}`);
       if ((aksi.mulai || 0) >= a.durasi) salah.push(`adegan ${i + 1}: mulai melewati durasi`);
+      if (aksi.interaksi && aksi.interaksi.properti &&
+          !G.PROPERTI.includes(aksi.interaksi.properti))
+        salah.push(`adegan ${i + 1}: interaksi.properti ${aksi.interaksi.properti}`);
     }
     for (const d of a.dialog || [])
       if (!ids.has(d.pemeran)) salah.push(`adegan ${i + 1}: dialog pemeran ${d.pemeran}`);

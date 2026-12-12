@@ -9,7 +9,17 @@ karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, 
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
 (termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
 
-**Baru di v1.5.0 — cinematic tahap 2:** depth of field berdasarkan
+**Baru di v1.6.0 — physical realism + validator:** gait berbasis jarak
+tempuh dengan foot locking (kaki stance tidak meluncur), IK dua sendi
+kaki/tangan, collision swept anti-tembus dinding + pisah antarkarakter,
+state machine gerakan dengan blending, interaksi lingkungan dari naskah
+(`interaksi` duduk/meja/pintu/ambil/dorong, `fisik.permukaan` tangga/
+rampa/platform, `fisik.penghalang`), panel Fisik & QC (putar
+0.25–2x, visualisasi collider/kontak kaki/pusat gravitasi/jejak root,
+validator timeline + auto-fix aman), schema `versiApi` 2 (naskah lama
+tetap sah). Roadmap: `ROADMAP.md`. Uji: `node scripts/uji-fisik.js`.
+
+**v1.5.0 — cinematic tahap 2:** depth of field berdasarkan
 kedalaman sungguhan (foreground/background blur, fokus ke focus target,
 rack focus dari naskah), volumetric light shaft + debu di cahaya, handheld
 sangat halus, color grading warm highlights/cool shadows per mood adegan,

@@ -1,0 +1,255 @@
+{
+  "judul": "Ronda Mata Tertutup",
+  "rasio": "9:16",
+  "resolusi": 1080,
+  "fps": 30,
+  "panggung": "pos-ronda",
+  "waktu": "malam",
+  "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": {
+    "jenis": "malam",
+    "volume": 0.35
+  },
+  "pemeran": [
+    {
+      "id": "pakrt",
+      "skin": "pak-rt",
+      "posisi": [
+        -3.5,
+        0.5
+      ],
+      "hadap": 90
+    },
+    {
+      "id": "badrun",
+      "skin": "bapak-ronda",
+      "posisi": [
+        0,
+        0
+      ],
+      "hadap": 0
+    },
+    {
+      "id": "ojol",
+      "skin": "mas-ojol",
+      "posisi": [
+        7.5,
+        1.5
+      ],
+      "hadap": 270
+    }
+  ],
+  "adegan": [
+    {
+      "durasi": 5,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "jalan",
+          "ke": [
+            -1.5,
+            0.5
+          ]
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [],
+      "narasi": "Jam sebelas malam. Pak RT patroli keliling kampung.",
+      "subtitle": "Jam 23.00, patroli dimulai"
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "idle"
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Pak Badrun? Pak Badrun!"
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Hah? Siapa? Maling?!"
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Ronda kok tidur, Pak?"
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Ini strategi, Pak RT. Mata tertutup, kuping terbuka."
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Strategi ronda level dewa"
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "pan-kanan"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "geleng"
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "idle"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "jalan",
+          "ke": [
+            3,
+            1
+          ]
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ojol",
+          "teks": "Permisi, Pak. Rumah Bu Sari gang berapa, ya?"
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "angguk"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "idle"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Gang tiga, Mas. Rumah cat hijau, ada pohon mangganya."
+        },
+        {
+          "pemeran": "ojol",
+          "teks": "Siap, makasih banyak, Pak!"
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "lambai"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "jalan",
+          "ke": [
+            7.5,
+            1.5
+          ]
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Nah, itu baru ronda. Kupingnya memang terbuka."
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Saya hafal semua gang, Pak. Termasuk gang buntu."
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Hafal semua gang, termasuk yang buntu"
+    },
+    {
+      "durasi": 5,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-mundur"
+      },
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "badrun",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Ya sudah, saya temani. Kopinya masih ada?"
+        }
+      ],
+      "narasi": "Malam itu, pos ronda aman. Dan kopinya masih hangat.",
+      "subtitle": ""
+    }
+  ]
+}

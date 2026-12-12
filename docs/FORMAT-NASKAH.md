@@ -1,0 +1,469 @@
+# Format Naskah Maker Animasi
+
+Dokumen ini menjelaskan format file naskah (`.json`) untuk Maker Animasi.
+Satu file naskah = satu video. Naskah menentukan panggung, pemeran, dan
+rangkaian adegan (kamera, aksi, dialog, narasi, subtitle) yang akan
+dirender maker menjadi video.
+
+Contoh naskah utuh yang siap dipakai ada di folder `contoh/`:
+
+- [`contoh/01-pos-ronda-malam.json`](../contoh/01-pos-ronda-malam.json) — pos ronda, malam, 40 detik
+- [`contoh/02-warung-kopi-pagi.json`](../contoh/02-warung-kopi-pagi.json) — warung kopi, siang, 38 detik
+- [`contoh/03-dalam-rumah.json`](../contoh/03-dalam-rumah.json) — dalam rumah, malam hujan, 42 detik
+
+## Contoh minimal
+
+Naskah paling kecil yang valid: satu pemeran, satu adegan.
+
+```json
+{
+  "judul": "Sapa Pagi",
+  "rasio": "9:16",
+  "resolusi": 1080,
+  "fps": 30,
+  "panggung": "jalan-kampung",
+  "waktu": "siang",
+  "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": { "jenis": "ceria", "volume": 0.4 },
+  "pemeran": [
+    { "id": "pakrt", "skin": "pak-rt", "posisi": [0, 0], "hadap": 0 }
+  ],
+  "adegan": [
+    {
+      "durasi": 5,
+      "kamera": { "preset": "mata", "gerakan": "diam" },
+      "aksi": [{ "pemeran": "pakrt", "animasi": "lambai" }],
+      "dialog": [{ "pemeran": "pakrt", "teks": "Pagi, warga! Sehat semua, ya!" }],
+      "narasi": "",
+      "subtitle": "Pagi, warga!"
+    }
+  ]
+}
+```
+
+Untuk video utuh, tambahkan adegan sampai total durasi sesuai target
+(umumnya 30–45 detik).
+
+## Struktur umum
+
+```json
+{
+  "judul": "...",
+  "rasio": "9:16",
+  "resolusi": 1080,
+  "fps": 30,
+  "panggung": "pos-ronda",
+  "waktu": "malam",
+  "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": { "jenis": "malam", "volume": 0.35 },
+  "pemeran": [
+    { "id": "pakrt", "skin": "pak-rt", "posisi": [-2, 0], "hadap": 90 }
+  ],
+  "adegan": [
+    {
+      "durasi": 6,
+      "kamera": { "preset": "lebar", "gerakan": "diam" },
+      "aksi": [{ "pemeran": "pakrt", "animasi": "ngobrol" }],
+      "dialog": [{ "pemeran": "pakrt", "teks": "Malam ini kampung kita aman." }],
+      "narasi": "",
+      "subtitle": ""
+    }
+  ]
+}
+```
+
+Semua field tingkat atas wajib ada. Nilai string harus persis seperti yang
+tertera di dokumen ini (huruf kecil, tanda hubung `-` bila ada) — nilai di
+luar daftar tidak valid.
+
+## Field tingkat atas
+
+| Field | Tipe | Nilai valid | Keterangan |
+| --- | --- | --- | --- |
+| `judul` | string | bebas | Judul video. |
+| `rasio` | string | `"9:16"`, `"16:9"`, `"1:1"` | Rasio gambar. `9:16` untuk vertikal (TikTok/Reels/Shorts), `16:9` untuk horizontal, `1:1` untuk persegi. |
+| `resolusi` | angka | `720`, `1080` | Sisi terpanjang video dalam piksel. |
+| `fps` | angka | `30` | Frame per detik. |
+| `panggung` | string | lihat daftar panggung | Lokasi cerita. Satu naskah hanya memakai satu panggung. |
+| `waktu` | string | `"siang"`, `"sore"`, `"malam"` | Suasana cahaya. Pagi hari ditulis `"siang"`. |
+| `cuaca` | string | `"cerah"`, `"hujan"`, `"salju"` | Efek cuaca di panggung. |
+| `gayaKarakter` | string | `"blok"`, `"stickman"` | Gaya gambar semua pemeran. |
+| `musik` | objek | lihat di bawah | Musik latar. |
+| `pemeran` | array | minimal 1 pemeran | Daftar karakter yang tampil. |
+| `adegan` | array | minimal 1 adegan | Rangkaian adegan, dimainkan berurutan. |
+
+### Panggung
+
+| Nilai | Lokasi |
+| --- | --- |
+| `"jalan-kampung"` | Jalan di tengah kampung |
+| `"pos-ronda"` | Pos ronda / pos kamling |
+| `"warung-kopi"` | Warung kopi |
+| `"dalam-rumah"` | Interior rumah |
+| `"mushola"` | Mushola |
+
+### Musik
+
+```json
+"musik": { "jenis": "ceria", "volume": 0.4 }
+```
+
+| Field | Tipe | Nilai valid | Keterangan |
+| --- | --- | --- | --- |
+| `jenis` | string | `"ceria"`, `"tenang"`, `"malam"`, `"tanpa"` | Jenis musik latar. `"tanpa"` berarti tanpa musik. |
+| `volume` | angka | `0.0` – `1.0` | Volume musik. Untuk video berdialog, pakai sekitar `0.3`–`0.5` agar tidak menenggelamkan suara. |
+
+## Pemeran
+
+Setiap pemeran adalah satu karakter yang tampil di panggung:
+
+```json
+{ "id": "pakrt", "skin": "pak-rt", "posisi": [-2, 0], "hadap": 90 }
+```
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `id` | string | Nama panggilan unik pemeran di dalam naskah ini. Dipakai untuk merujuk pemeran di `aksi`, `dialog`, dan `kamera.target`. Gunakan huruf kecil tanpa spasi, misalnya `"pakrt"`, `"ibu"`, `"ojol"`. Setiap `id` hanya boleh dipakai satu pemeran. |
+| `skin` | string | Penampilan karakter, dari daftar skin di bawah. |
+| `posisi` | `[x, z]` | Posisi awal pemeran di panggung (lihat "Posisi dan arah hadap"). |
+| `hadap` | angka | Arah hadap awal dalam derajat, `0`–`359` (lihat "Posisi dan arah hadap"). |
+
+Sebaiknya satu naskah memakai 2–4 pemeran agar panggung tidak penuh dan
+cerita mudah diikuti.
+
+### Daftar skin
+
+Skin yang tersedia (26):
+
+| Kelompok | Skin |
+| --- | --- |
+| Warga kampung | `pak-rt`, `bapak-ronda`, `bapak-warung`, `ibu-daster`, `ibu-kerudung`, `petani-lokal`, `kakek-sarung`, `nenek-kebaya` |
+| Pekerja | `mas-ojol`, `satpam`, `mbak-kasir`, `bapak-kantor`, `mekanik`, `baker`, `pemadam`, `petani` |
+| Anak & remaja | `anak-sd`, `anak-smp`, `anak-sekolah`, `skater-cowo`, `skater-cewe`, `gamer-cowo`, `gamer-cewe` |
+| Lainnya | `pink-hoodie`, `streetwear`, `kakek` |
+
+Daftar lengkapnya, persis seperti yang harus ditulis di naskah:
+
+```text
+pak-rt, bapak-ronda, bapak-warung, ibu-daster, ibu-kerudung, mas-ojol,
+satpam, petani-lokal, anak-sd, anak-smp, mbak-kasir, kakek-sarung,
+nenek-kebaya, bapak-kantor, pink-hoodie, streetwear, mekanik, petani,
+kakek, baker, skater-cowo, skater-cewe, gamer-cowo, gamer-cewe,
+pemadam, anak-sekolah
+```
+
+### Posisi dan arah hadap
+
+Posisi ditulis `[x, z]` dalam satuan dunia panggung:
+
+- `x` adalah posisi kiri–kanan: negatif ke kiri, positif ke kanan.
+- `z` adalah posisi depan–belakang: negatif menjauhi kamera (ke belakang
+  panggung), positif mendekati kamera (ke depan panggung).
+- Rentang **-8 sampai 8** untuk `x` dan `z` adalah area aman di tengah
+  panggung. Pemeran yang "masuk" ke adegan bisa dimulai dari tepi,
+  misalnya `x` = `7.5` atau `-7.5`, lalu berjalan ke tengah.
+- Beri jarak antar pemeran minimal sekitar `1.2` satuan agar badan mereka
+  tidak tumpang tindih. Contoh: dua orang ngobrol di `[-1.5, 0]` dan
+  `[1.5, 0]`.
+
+Arah hadap (`hadap`) dalam derajat:
+
+| Nilai | Menghadap |
+| --- | --- |
+| `0` | Kamera (ke depan panggung) |
+| `90` | Kanan panggung |
+| `180` | Membelakangi kamera (ke belakang panggung) |
+| `270` | Kiri panggung |
+
+Jadi dua pemeran yang saling berhadapan: yang di kiri `hadap: 90`, yang di
+kanan `hadap: 270`. Pemeran yang bicara ke penonton: `hadap: 0`.
+
+Posisi pemeran berlanjut antar adegan: posisi akhir di satu adegan adalah
+posisi awal di adegan berikutnya. Aksi `jalan`/`lari` mengubah posisi;
+animasi lain tidak memindahkan pemeran.
+
+## Adegan
+
+`adegan` adalah array adegan yang dimainkan berurutan. Total durasi video
+adalah jumlah `durasi` semua adegan.
+
+```json
+{
+  "durasi": 6,
+  "kamera": { "preset": "mata", "gerakan": "diam" },
+  "aksi": [
+    { "pemeran": "pakrt", "animasi": "jalan", "ke": [0, 0] },
+    { "pemeran": "badrun", "animasi": "duduk" }
+  ],
+  "dialog": [
+    { "pemeran": "pakrt", "teks": "Pak Badrun, ronda kok tidur?" }
+  ],
+  "narasi": "",
+  "subtitle": "Ronda kok tidur?"
+}
+```
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `durasi` | angka | Lama adegan dalam detik. Untuk cerita pendek, 5–8 detik per adegan dan 5–7 adegan biasanya pas untuk total 30–45 detik. |
+| `kamera` | objek | Sudut dan gerakan kamera selama adegan (lihat "Kamera"). |
+| `aksi` | array | Animasi tiap pemeran selama adegan (lihat "Aksi"). Boleh kosong `[]` bila tidak ada yang bergerak khusus. |
+| `dialog` | array | Baris dialog yang diucapkan berurutan (lihat "Dialog"). Boleh kosong `[]`. |
+| `narasi` | string | Teks narasi yang dibacakan TTS. Kosongkan (`""`) bila tidak ada narasi. |
+| `subtitle` | string | Teks subtitle besar di layar. Kosongkan (`""`) bila tidak ada. |
+
+Semua field adegan wajib ada, termasuk `narasi` dan `subtitle` yang kosong.
+
+### Kamera
+
+```json
+"kamera": { "preset": "lebar", "gerakan": "follow", "target": "ibu" }
+```
+
+| Field | Nilai valid | Keterangan |
+| --- | --- | --- |
+| `preset` | `"lebar"`, `"mata"`, `"dekat"`, `"atas"` | Jarak/sudut awal kamera. `lebar` menampilkan seluruh panggung, `mata` setinggi mata dengan jarak menengah, `dekat` untuk fokus ke pemeran, `atas` dari atas panggung. |
+| `gerakan` | `"diam"`, `"dolly-maju"`, `"dolly-mundur"`, `"pan-kiri"`, `"pan-kanan"`, `"zoom-in"`, `"zoom-out"`, `"follow"` | Gerakan kamera selama adegan. `dolly-maju`/`dolly-mundur` kamera bergerak mendekat/menjauh, `pan-kiri`/`pan-kanan` kamera menoleh ke kiri/kanan, `zoom-in`/`zoom-out` memperbesar/memperkecil gambar, `follow` kamera mengikuti pemeran. |
+| `target` | `id` pemeran | Hanya untuk gerakan `"follow"`: `id` pemeran yang diikuti kamera. Untuk gerakan lain, field ini tidak ditulis. |
+
+Panduan memilih kamera:
+
+- Adegan pembuka dan penutup: `lebar` + `diam` atau `dolly-mundur`.
+- Dialog dua orang: `mata` + `diam`.
+- Punchline atau ekspresi penting: `dekat` + `zoom-in`.
+- Pemeran masuk/berjalan jauh: `lebar` + `pan-kiri`/`pan-kanan`, atau
+  `follow` dengan `target` pemeran yang berjalan.
+- Jangan memakai gerakan yang sama di semua adegan; variasikan secukupnya.
+
+### Aksi
+
+Setiap aksi memberi satu animasi ke satu pemeran selama adegan:
+
+```json
+{ "pemeran": "ojol", "animasi": "jalan", "ke": [3, 1] }
+```
+
+| Field | Keterangan |
+| --- | --- |
+| `pemeran` | `id` pemeran yang beraksi. Harus ada di daftar `pemeran`. |
+| `animasi` | Salah satu animasi dari daftar di bawah. |
+| `ke` | Posisi tujuan `[x, z]`. **Wajib** untuk animasi `jalan` dan `lari`; untuk animasi lain field ini tidak ditulis. |
+
+Animasi yang tersedia:
+
+| Animasi | Keterangan |
+| --- | --- |
+| `idle` | Berdiri diam |
+| `jalan` | Berjalan ke posisi `ke` |
+| `lari` | Berlari ke posisi `ke` |
+| `duduk` | Duduk |
+| `lambai` | Melambai |
+| `angguk` | Mengangguk |
+| `geleng` | Menggeleng |
+| `lompat` | Melompat |
+| `ngobrol` | Berdiri sambil mengangguk berkala, seperti sedang ngobrol. Maker yang menangani gerakan angguknya; penulis naskah cukup menulis `ngobrol`. |
+
+Aturan penulisan aksi:
+
+- Satu pemeran sebaiknya hanya punya satu aksi per adegan.
+- Tulis aksi untuk semua pemeran yang tampil di adegan itu, supaya jelas
+  siapa melakukan apa. Pemeran yang hanya diam ditulis `idle` (atau
+  `duduk` bila sedang duduk).
+- Pemeran yang sedang bicara cocok memakai `ngobrol`; lawan bicaranya
+  `idle`/`duduk`/`angguk`.
+- Jarak `jalan`/`lari` harus masuk akal dengan `durasi` adegan: jangan
+  menyuruh pemeran menyeberangi seluruh panggung (dari `-7` ke `7`) dalam
+  adegan 3 detik.
+- Posisi tujuan `ke` juga harus di dalam rentang aman -8 sampai 8 dan
+  tidak menabrak posisi pemeran lain.
+
+### Dialog
+
+```json
+"dialog": [
+  { "pemeran": "pakrt", "teks": "Ronda kok tidur, Pak?" },
+  { "pemeran": "badrun", "teks": "Ini strategi, Pak RT." }
+]
+```
+
+- `pemeran` adalah `id` pemeran yang bicara; harus ada di daftar
+  `pemeran`.
+- Baris dialog diucapkan berurutan sesuai urutan di array.
+- Boleh kosong (`[]`) untuk adegan tanpa dialog, misalnya adegan pembuka
+  yang hanya diisi narasi.
+- Patokan panjang: ucapan normal sekitar 2 kata per detik. Adegan 6 detik
+  cukup untuk total dialog sekitar 10–12 kata. Dialog yang terlalu panjang
+  untuk durasinya akan terasa terburu-buru; pecah ke adegan berikutnya
+  atau naikkan `durasi`.
+- Tulis dialog seperti orang bicara sehari-hari: pendek, natural, satu
+  gagasan per baris.
+
+### Narasi dan subtitle
+
+- `narasi` dibacakan TTS sebagai suara narator. Cocok untuk pembuka dan
+  penutup cerita. Kosongkan (`""`) bila adegan sudah penuh dialog —
+  narasi dan dialog panjang dalam satu adegan akan bertabrakan.
+- `subtitle` adalah teks besar di layar, cocok untuk hook atau punchline.
+  Tulis pendek, sekitar 2–6 kata, dan jangan menyalin persis dialog.
+  Kosongkan (`""`) di adegan yang tidak membutuhkannya; subtitle di setiap
+  adegan justru mengganggu.
+
+## Aturan validasi
+
+Naskah dianggap valid bila semua ini terpenuhi:
+
+1. File adalah JSON yang sah (tanda kutip ganda, tanpa koma berlebih di
+   akhir array/objek, tanpa komentar).
+2. Semua field tingkat atas ada: `judul`, `rasio`, `resolusi`, `fps`,
+   `panggung`, `waktu`, `cuaca`, `gayaKarakter`, `musik`, `pemeran`,
+   `adegan`.
+3. Setiap nilai enum (`rasio`, `panggung`, `waktu`, `cuaca`,
+   `gayaKarakter`, `musik.jenis`, `kamera.preset`, `kamera.gerakan`,
+   `animasi`, `skin`) persis salah satu nilai valid di dokumen ini.
+4. `resolusi` adalah `720` atau `1080`; `fps` adalah `30`;
+   `musik.volume` antara `0.0` dan `1.0`.
+5. Setiap `id` pemeran unik; setiap rujukan `pemeran` di `aksi`/`dialog`
+   dan `target` di kamera adalah `id` yang terdaftar.
+6. Setiap adegan punya `durasi`, `kamera`, `aksi`, `dialog`, `narasi`,
+   dan `subtitle`.
+7. Aksi `jalan`/`lari` punya `ke`; gerakan kamera `follow` punya
+   `target`.
+8. Semua posisi (`posisi` dan `ke`) berada di rentang -8 sampai 8.
+
+## Tips menulis cerita 30–45 detik
+
+- Struktur yang enak: **pembuka** (narasi + kamera lebar) → **masalah/
+  kejadian lucu** (2–3 adegan dialog) → **punchline** (kamera dekat) →
+  **penutup hangat** (narasi + kamera lebar dolly-mundur).
+- 5–7 adegan, masing-masing 5–8 detik. Jumlahkan `durasi` sebelum selesai;
+  totalnya harus sesuai target.
+- Satu panggung, 2–4 pemeran. Cerita pendek tidak butuh banyak tokoh.
+- Perhatikan kesinambungan posisi: pemeran yang berjalan ke `[3, 1]` di
+  adegan 3 masih berada di `[3, 1]` pada adegan 4.
+- Hadapkan pemeran ke lawan bicaranya (`90`/`270`) atau ke kamera (`0`)
+  untuk kalimat penutup.
+- Beri jeda visual: tidak semua adegan harus penuh dialog. Satu adegan
+  pembuka berisi narasi saja membuat cerita bernapas.
+
+## Kesalahan umum
+
+| Kesalahan | Akibat |
+| --- | --- |
+| Koma berlebih setelah item terakhir array/objek | JSON tidak bisa dibaca |
+| Tanda kutip tunggal (`'...'`) | JSON tidak bisa dibaca |
+| Nilai enum salah ketik, misalnya `"pos_ronda"` atau `"Malam"` | Nilai tidak dikenali |
+| `pemeran` di aksi/dialog memakai nama yang tidak ada di daftar `pemeran` | Rujukan menggantung |
+| Aksi `jalan` tanpa `ke` | Pemeran tidak tahu harus ke mana |
+| Kamera `follow` tanpa `target` | Kamera tidak tahu siapa yang diikuti |
+| Posisi di luar -8..8 | Pemeran keluar panggung |
+| Dialog 30 kata dalam adegan 4 detik | Ucapan tidak muat dalam durasi |
+| Dua pemeran di posisi yang sama | Badan tumpang tindih |
+
+## Untuk AI lain
+
+Bagian ini berisi prompt siap salin. Berikan prompt di bawah ini ke AI mana
+pun (ganti bagian dalam kurung siku), dan AI itu akan menulis naskah JSON
+yang valid sesuai format di dokumen ini.
+
+```text
+Kamu adalah penulis naskah untuk Maker Animasi, aplikasi pembuat video
+animasi pendek. Tulislah satu naskah dalam format JSON persis seperti
+spesifikasi di bawah ini.
+
+Tema cerita: [TULIS TEMA, mis. "Pak RT ronda malam menemukan warga yang
+tidur di pos"]
+Total durasi target: [30-45] detik
+Rasio video: [9:16 / 16:9 / 1:1]
+
+Keluarkan HANYA JSON yang valid. Tanpa penjelasan, tanpa teks pembuka
+atau penutup, tanpa pagar kode markdown (```).
+
+STRUKTUR JSON (semua field wajib ada):
+
+{
+  "judul": "judul video",
+  "rasio": "9:16" | "16:9" | "1:1",
+  "resolusi": 720 | 1080,
+  "fps": 30,
+  "panggung": "jalan-kampung" | "pos-ronda" | "warung-kopi" |
+              "dalam-rumah" | "mushola",
+  "waktu": "siang" | "sore" | "malam",
+  "cuaca": "cerah" | "hujan" | "salju",
+  "gayaKarakter": "blok" | "stickman",
+  "musik": { "jenis": "ceria" | "tenang" | "malam" | "tanpa",
+             "volume": angka 0.0-1.0 },
+  "pemeran": [
+    { "id": "idunik", "skin": "nama-skin",
+      "posisi": [x, z], "hadap": derajat }
+  ],
+  "adegan": [
+    {
+      "durasi": detik,
+      "kamera": { "preset": "lebar" | "mata" | "dekat" | "atas",
+                  "gerakan": "diam" | "dolly-maju" | "dolly-mundur" |
+                             "pan-kiri" | "pan-kanan" | "zoom-in" |
+                             "zoom-out" | "follow",
+                  "target": "idPemeran" },
+      "aksi": [
+        { "pemeran": "idPemeran",
+          "animasi": "idle" | "jalan" | "lari" | "duduk" | "lambai" |
+                     "angguk" | "geleng" | "lompat" | "ngobrol",
+          "ke": [x, z] }
+      ],
+      "dialog": [ { "pemeran": "idPemeran", "teks": "ucapan" } ],
+      "narasi": "teks narasi yang dibacakan TTS, atau string kosong",
+      "subtitle": "teks subtitle besar, atau string kosong"
+    }
+  ]
+}
+
+SKIN YANG TERSEDIA (pilih hanya dari daftar ini):
+pak-rt, bapak-ronda, bapak-warung, ibu-daster, ibu-kerudung, mas-ojol,
+satpam, petani-lokal, anak-sd, anak-smp, mbak-kasir, kakek-sarung,
+nenek-kebaya, bapak-kantor, pink-hoodie, streetwear, mekanik, petani,
+kakek, baker, skater-cowo, skater-cewe, gamer-cowo, gamer-cewe,
+pemadam, anak-sekolah
+
+ATURAN:
+
+1. Semua nilai string enum harus persis seperti di atas (huruf kecil,
+   tanda hubung). Jangan mengarang nilai baru.
+2. "id" pemeran unik, huruf kecil tanpa spasi. Setiap "pemeran" di aksi
+   dan dialog, serta "target" kamera, harus memakai id yang terdaftar
+   di daftar pemeran.
+3. Pakai 2-4 pemeran dan 5-7 adegan. Jumlah "durasi" semua adegan harus
+   sama dengan total durasi target. Satu adegan 5-8 detik.
+4. Posisi [x, z]: x negatif = kiri, positif = kanan; z negatif =
+   belakang panggung, positif = depan panggung. Semua posisi dan tujuan
+   "ke" harus di antara -8 dan 8. Jarak antar pemeran minimal 1.2 satuan
+   agar tidak tumpang tindih.
+5. "hadap" dalam derajat: 0 = menghadap kamera, 90 = kanan,
+   180 = membelakangi kamera, 270 = kiri. Dua orang yang ngobrol saling
+   berhadapan (yang di kiri 90, yang di kanan 270).
+6. Posisi berlanjut antar adegan: posisi akhir satu adegan adalah posisi
+   awal adegan berikutnya. Hanya aksi "jalan"/"lari" yang memindahkan
+   pemeran, dan keduanya WAJIB punya "ke". Animasi lain tidak memakai
+   "ke". Animasi "ngobrol" berarti berdiri sambil mengangguk berkala,
+   cocok untuk pemeran yang sedang bicara.
+7. Satu pemeran maksimal satu aksi per adegan. Tulis aksi untuk semua
+   pemeran yang tampil (yang diam ditulis "idle" atau "duduk").
+8. Kamera: "target" HANYA ditulis bila gerakan "follow", isinya id
+   pemeran yang diikuti. Variasikan preset dan gerakan antar adegan:
+   pembuka/penutup "lebar", dialog "mata" + "diam", punchline
+   "dekat" + "zoom-in".
+9. Dialog Bahasa Indonesia yang natural dan pendek, seperti orang bicara
+   sehari-hari. Patokan: 2 kata per detik, jadi adegan 6 detik maksimal
+   sekitar 12 kata dialog. Baris dialog diucapkan berurutan.
+10. "narasi" untuk pembuka/penutup cerita, dibacakan TTS. Kosongkan ("")
+    bila adegan sudah penuh dialog. "subtitle" pendek 2-6 kata untuk
+    hook/punchline, kosongkan ("") bila tidak perlu. Keduanya selalu
+    ditulis, walau kosong.
+11. Cerita lucu dan/atau hangat, dengan struktur: pembuka, kejadian,
+    punchline, penutup. Satu panggung saja untuk seluruh cerita.
+12. JSON harus sah: tanda kutip ganda, tanpa koma berlebih, tanpa
+    komentar. Sebelum mengeluarkan hasil, periksa ulang: semua field
+    wajib ada, semua enum valid, semua id terdaftar, jumlah durasi
+    sesuai target.
+```

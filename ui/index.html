@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maker Animasi Kampung</title>
+<style>
+:root{color-scheme:dark;--bg:#171310;--panel:#241d17;--panel2:#2e251c;--ink:#f6efe4;--mut:#c9b8a3;--acc:#ffb02e;--acc2:#2ea36b;--line:#463829;--bad:#e4572e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Segoe UI",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0 6px 0 0}header .sub{color:var(--mut);font-size:12.5px}
+button,select,input[type=text],input[type=number]{font:inherit;font-size:13.5px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:#1a140f;color:var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+button.utama{background:var(--acc);color:#2a1a00;border:0}button.hijau{background:var(--acc2);color:#fff;border:0}button.merah{background:var(--bad);color:#fff;border:0}
+main{flex:1;display:flex;min-height:0}
+#panel{width:300px;flex:none;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px}
+#panel h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:16px 0 8px}
+#panel h2:first-child{margin-top:0}
+.baris{display:flex;align-items:center;gap:8px;margin-bottom:8px}.baris label{flex:1;color:var(--mut);font-size:13px}
+.baris select,.baris input[type=text]{flex:1.2;min-width:0}
+input[type=range]{flex:1.2;accent-color:var(--acc)}
+.seg{display:flex;gap:4px}.seg button{flex:1;padding:0 4px}.seg button.on{background:var(--acc);color:#2a1a00;border:0}
+#view{flex:1;display:flex;flex-direction:column;min-width:0;background:#0f0c09}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:14px}
+#layar{max-width:100%;max-height:100%;background:#000;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+#transport{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
+#seek{flex:1;accent-color:var(--acc)}#waktu{font-variant-numeric:tabular-nums;color:var(--mut);min-width:96px;text-align:center}
+#status{padding:6px 14px;color:var(--mut);font-size:12.5px;background:var(--panel);border-top:1px solid var(--line);min-height:28px}
+#progres{height:8px;background:#1a140f;border-radius:4px;overflow:hidden;display:none;margin:8px 0}
+#progres>div{height:100%;width:0;background:var(--acc2);transition:width .2s}
+textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,Consolas,monospace;padding:8px}
+.kecil{font-size:12px;color:var(--mut)}
+.check{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--mut);font-size:13px}
+</style></head><body>
+<header>
+  <h1>🎬 Maker Animasi Kampung</h1><span class="sub">naskah JSON → render MP4 di laptopmu</span>
+  <span style="flex:1"></span>
+  <select id="contoh"><option value="">— Contoh naskah —</option></select>
+  <button id="btnBuka">📂 Buka naskah…</button>
+  <input type="file" id="fileNaskah" accept=".json,application/json" hidden>
+  <button id="btnSimpanNaskah">💾 Simpan naskah</button>
+</header>
+<main>
+  <aside id="panel">
+    <h2>Naskah</h2>
+    <div class="baris"><label>Judul</label><input type="text" id="judul"></div>
+    <textarea id="editor" spellcheck="false" title="Naskah JSON — bisa diedit langsung, lalu klik Terapkan"></textarea>
+    <div class="baris" style="margin-top:8px"><button id="btnTerapkan" class="utama" style="flex:1">✔ Terapkan naskah</button></div>
+    <p class="kecil" id="infoNaskah"></p>
+
+    <h2>Format video</h2>
+    <div class="baris"><label>Rasio</label><div class="seg" id="rasio">
+      <button data-v="9:16">9:16</button><button data-v="16:9">16:9</button><button data-v="1:1">1:1</button></div></div>
+    <div class="baris"><label>Resolusi</label><select id="resolusi"><option value="720">720p (cepat)</option><option value="1080">1080p (tajam)</option></select></div>
+    <div class="baris"><label>FPS</label><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></div>
+    <div class="baris"><label>Bayangan</label><select id="bayangan"><option value="0">Mati (paling cepat)</option><option value="1024">Sedang</option><option value="2048" selected>Tajam</option><option value="4096">Sangat tajam</option></select></div>
+
+    <h2>Dunia</h2>
+    <div class="baris"><label>Panggung</label><select id="panggung"></select></div>
+    <div class="baris"><label>Waktu</label><select id="waktuHari"><option value="siang">☀️ Siang</option><option value="sore">🌇 Sore</option><option value="malam">🌙 Malam</option></select></div>
+    <div class="baris"><label>Cuaca</label><select id="cuaca"><option value="cerah">Cerah</option><option value="hujan">🌧️ Hujan</option><option value="salju">❄️ Salju</option></select></div>
+    <div class="baris"><label>Karakter</label><select id="gaya"><option value="blok">🧱 Blok (skin lokal)</option><option value="stickman">🕴️ Stickman</option></select></div>
+    <div class="baris"><label>Kecepatan kamera</label><input type="range" id="kecKamera" min="0.3" max="2" step="0.1" value="1"></div>
+
+    <h2>Suara & teks</h2>
+    <div class="baris"><label>Musik</label><select id="musik"><option value="ceria">Ceria</option><option value="tenang">Tenang</option><option value="malam">Malam</option><option value="tanpa">Tanpa musik</option></select></div>
+    <div class="baris"><label>Volume musik</label><input type="range" id="volMusik" min="0" max="1" step="0.05" value="0.5"></div>
+    <label class="check"><input type="checkbox" id="narasiOn" checked> Bacakan narasi (suara AI perangkat)</label>
+    <div class="baris"><label>Volume narasi</label><input type="range" id="volNarasi" min="0" max="1" step="0.05" value="1"></div>
+    <label class="check"><input type="checkbox" id="subtitleOn" checked> Tampilkan subtitle & dialog</label>
+    <div class="baris"><label>Ukuran teks</label><input type="range" id="ukuranTeks" min="0.7" max="1.6" step="0.1" value="1"></div>
+
+    <h2>Render MP4</h2>
+    <div class="baris"><label>Mode</label><select id="modeRender">
+      <option value="kualitas">Kualitas (frame demi frame + ffmpeg)</option>
+      <option value="cepat">Cepat (rekam langsung)</option></select></div>
+    <div class="baris"><label>Folder hasil</label><input type="text" id="folderHasil" placeholder="(Video/MakerAnimasi)"></div>
+    <div id="progres"><div></div></div>
+    <div class="baris"><button id="btnRender" class="hijau" style="flex:1">🎥 Render MP4</button>
+    <button id="btnBatal" class="merah" disabled>Batal</button></div>
+    <p class="kecil">Mode Kualitas butuh <b>ffmpeg</b> terpasang (lihat README). Tanpa ffmpeg, pakai Mode Cepat — hasilnya WebM/MP4 tergantung perangkat, tetap bisa diunggah ke TikTok.</p>
+  </aside>
+  <section id="view">
+    <div id="stage"><canvas id="layar" width="720" height="1280"></canvas></div>
+    <div id="transport">
+      <button id="btnAwal">⏮</button><button id="btnMain" class="utama">▶ Putar</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span id="waktu">0:00 / 0:00</span>
+    </div>
+    <div id="status">Memuat…</div>
+  </section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="modul/GLTFLoader.js"></script>
+<script src="modul/blokman.js"></script>
+<script src="modul/stickman.js"></script>
+<script src="modul/panggung.js"></script>
+<script src="modul/effects/hujan.js"></script>
+<script src="modul/effects/salju.js"></script>
+<script src="contoh-naskah.js"></script>
+<script src="app.js"></script>
+</body></html>

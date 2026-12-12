@@ -1,0 +1,177 @@
+{
+ "sumber": "freeskineditor.com (PixelPelt) — skin orisinal digambar di kode, lisensi situs: free to use, edit, share and sell; no credit needed",
+ "catatan": "Bukan skin Steve/Alex resmi Mojang. Format 64x64 PNG.",
+ "skins": [
+  {
+   "id": "pink-hoodie",
+   "nama": "Hoodie Pink",
+   "berkas": "girl-pink-hoodie-slim.png",
+   "model": "slim"
+  },
+  {
+   "id": "streetwear",
+   "nama": "Streetwear",
+   "berkas": "boy-streetwear-hoodie-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "mekanik",
+   "nama": "Mekanik",
+   "berkas": "boy-mechanic-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "petani",
+   "nama": "Petani",
+   "berkas": "girl-cottagecore-farmer-slim.png",
+   "model": "slim"
+  },
+  {
+   "id": "kakek",
+   "nama": "Kakek",
+   "berkas": "funny-grumpy-grandpa-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "baker",
+   "nama": "Pembuat Roti",
+   "berkas": "cute-pastel-baker-slim.png",
+   "model": "slim"
+  },
+  {
+   "id": "skater-cowo",
+   "nama": "Skater",
+   "berkas": "boy-skater-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "skater-cewe",
+   "nama": "Skater Cewek",
+   "berkas": "girl-skater-slim.png",
+   "model": "slim"
+  },
+  {
+   "id": "gamer-cowo",
+   "nama": "Gamer",
+   "berkas": "boy-gamer-headset-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "gamer-cewe",
+   "nama": "Gamer Cewek",
+   "berkas": "girl-gamer-headset-slim.png",
+   "model": "slim"
+  },
+  {
+   "id": "pemadam",
+   "nama": "Pemadam",
+   "berkas": "boy-firefighter-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "anak-sekolah",
+   "nama": "Anak Sekolah",
+   "berkas": "anime-school-boy-classic.png",
+   "model": "classic"
+  },
+  {
+   "id": "pak-rt",
+   "nama": "Pak RT",
+   "berkas": "lokal-pak-rt.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "bapak-ronda",
+   "nama": "Bapak Ronda",
+   "berkas": "lokal-bapak-ronda.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "bapak-warung",
+   "nama": "Bapak Warung Kopi",
+   "berkas": "lokal-bapak-warung.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "ibu-daster",
+   "nama": "Ibu Daster",
+   "berkas": "lokal-ibu-daster.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "ibu-kerudung",
+   "nama": "Ibu Kerudung",
+   "berkas": "lokal-ibu-kerudung.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "mas-ojol",
+   "nama": "Mas Ojol",
+   "berkas": "lokal-mas-ojol.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "satpam",
+   "nama": "Satpam",
+   "berkas": "lokal-satpam.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "petani-lokal",
+   "nama": "Petani Lokal",
+   "berkas": "lokal-petani.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "anak-sd",
+   "nama": "Anak SD",
+   "berkas": "lokal-anak-sd.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "anak-smp",
+   "nama": "Anak SMP",
+   "berkas": "lokal-anak-smp.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "mbak-kasir",
+   "nama": "Mbak Kasir",
+   "berkas": "lokal-mbak-kasir.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "kakek-sarung",
+   "nama": "Kakek Sarung",
+   "berkas": "lokal-kakek-sarung.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "nenek-kebaya",
+   "nama": "Nenek Kebaya",
+   "berkas": "lokal-nenek-kebaya.png",
+   "model": "classic",
+   "lokal": true
+  },
+  {
+   "id": "bapak-kantor",
+   "nama": "Bapak Kantor",
+   "berkas": "lokal-bapak-kantor.png",
+   "model": "classic",
+   "lokal": true
+  }
+ ],
+ "catatan_lokal": "Skin lokal Indonesia: orisinal digambar prosedural di kode (bukan Steve/Alex, bukan skin orang lain)."
+}

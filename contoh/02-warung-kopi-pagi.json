@@ -1,0 +1,218 @@
+{
+  "judul": "Buku Utang Warung Kopi",
+  "rasio": "9:16",
+  "resolusi": 1080,
+  "fps": 30,
+  "panggung": "warung-kopi",
+  "waktu": "siang",
+  "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": {
+    "jenis": "ceria",
+    "volume": 0.4
+  },
+  "pemeran": [
+    {
+      "id": "bangjoko",
+      "skin": "bapak-warung",
+      "posisi": [
+        -2.5,
+        -0.5
+      ],
+      "hadap": 0
+    },
+    {
+      "id": "pakdarto",
+      "skin": "petani-lokal",
+      "posisi": [
+        0.5,
+        0.5
+      ],
+      "hadap": 270
+    },
+    {
+      "id": "ojol",
+      "skin": "mas-ojol",
+      "posisi": [
+        7.5,
+        1.5
+      ],
+      "hadap": 270
+    }
+  ],
+  "adegan": [
+    {
+      "durasi": 5,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-maju"
+      },
+      "aksi": [
+        {
+          "pemeran": "bangjoko",
+          "animasi": "idle"
+        },
+        {
+          "pemeran": "pakdarto",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [],
+      "narasi": "Pagi di warung Bang Joko selalu dimulai dengan kopi dan cerita.",
+      "subtitle": "Warung kopi, jam tujuh pagi"
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "bangjoko",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "pakdarto",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "bangjoko",
+          "teks": "Kopi hitam satu, Pak Darto. Seperti biasa?"
+        },
+        {
+          "pemeran": "pakdarto",
+          "teks": "Seperti biasa, Bang. Catat dulu, ya."
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in"
+      },
+      "aksi": [
+        {
+          "pemeran": "bangjoko",
+          "animasi": "geleng"
+        },
+        {
+          "pemeran": "pakdarto",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "bangjoko",
+          "teks": "Buku utang Bapak sudah tiga halaman, lho."
+        },
+        {
+          "pemeran": "pakdarto",
+          "teks": "Itu bukan utang, Bang. Itu tabungan kenangan."
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Tabungan kenangan: 3 halaman"
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "pan-kanan"
+      },
+      "aksi": [
+        {
+          "pemeran": "bangjoko",
+          "animasi": "idle"
+        },
+        {
+          "pemeran": "pakdarto",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "jalan",
+          "ke": [
+            3,
+            1
+          ]
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ojol",
+          "teks": "Bang, kopi satu! Hari ini saya yang traktir semua!"
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "bangjoko",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "pakdarto",
+          "animasi": "angguk"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "ngobrol"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakdarto",
+          "teks": "Wah, dapat orderan besar, Mas?"
+        },
+        {
+          "pemeran": "ojol",
+          "teks": "Kemarin Bapak yang nolong saya waktu motor mogok."
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-mundur"
+      },
+      "aksi": [
+        {
+          "pemeran": "bangjoko",
+          "animasi": "lambai"
+        },
+        {
+          "pemeran": "pakdarto",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "ojol",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "bangjoko",
+          "teks": "Kalau begitu, halaman pertama saya coret. Lunas!"
+        }
+      ],
+      "narasi": "Di warung kopi, yang dicatat bukan cuma utang. Kebaikan juga.",
+      "subtitle": "Yang dicatat bukan cuma utang"
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "judul": "Hujan dan Teh Jahe",
+  "rasio": "16:9",
+  "resolusi": 720,
+  "fps": 30,
+  "panggung": "dalam-rumah",
+  "waktu": "malam",
+  "cuaca": "hujan",
+  "gayaKarakter": "stickman",
+  "musik": {
+    "jenis": "tenang",
+    "volume": 0.3
+  },
+  "pemeran": [
+    {
+      "id": "ibu",
+      "skin": "ibu-daster",
+      "posisi": [
+        -3,
+        0
+      ],
+      "hadap": 90
+    },
+    {
+      "id": "dimas",
+      "skin": "anak-sd",
+      "posisi": [
+        0.5,
+        0.5
+      ],
+      "hadap": 270
+    },
+    {
+      "id": "kakek",
+      "skin": "kakek-sarung",
+      "posisi": [
+        3,
+        0
+      ],
+      "hadap": 270
+    }
+  ],
+  "adegan": [
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "animasi": "idle"
+        },
+        {
+          "pemeran": "dimas",
+          "animasi": "jalan",
+          "ke": [
+            -0.5,
+            0.5
+          ]
+        },
+        {
+          "pemeran": "kakek",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "dimas",
+          "teks": "Bu, hujannya deras banget. Listriknya kedip-kedip."
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Hujan deras, listrik kedip-kedip"
+    },
+    {
+      "durasi": 6,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "dimas",
+          "animasi": "idle"
+        },
+        {
+          "pemeran": "kakek",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ibu",
+          "teks": "Sini duduk dekat Ibu. Ibu buatkan teh jahe."
+        },
+        {
+          "pemeran": "dimas",
+          "teks": "Pakai gula yang banyak, ya, Bu."
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "pan-kiri"
+      },
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "animasi": "jalan",
+          "ke": [
+            -4.5,
+            0
+          ]
+        },
+        {
+          "pemeran": "dimas",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "kakek",
+          "animasi": "ngobrol"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "kakek",
+          "teks": "Dulu, hujan begini Kakek tetap jalan ke sawah."
+        },
+        {
+          "pemeran": "dimas",
+          "teks": "Pakai payung, Kek?"
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "aksi": [
+        {
+          "pemeran": "dimas",
+          "animasi": "ngobrol"
+        },
+        {
+          "pemeran": "kakek",
+          "animasi": "geleng"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "kakek",
+          "teks": "Pakai daun pisang. Payungnya cuma satu, buat Nenekmu."
+        },
+        {
+          "pemeran": "dimas",
+          "teks": "Kakek romantis juga, ya."
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Payung satu-satunya buat Nenek"
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "follow",
+        "target": "ibu"
+      },
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "animasi": "jalan",
+          "ke": [
+            -1.8,
+            0
+          ]
+        },
+        {
+          "pemeran": "dimas",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "kakek",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ibu",
+          "teks": "Teh jahenya datang. Hati-hati, masih panas."
+        },
+        {
+          "pemeran": "kakek",
+          "teks": "Nah, ini lebih hangat dari daun pisang."
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-mundur"
+      },
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "dimas",
+          "animasi": "duduk"
+        },
+        {
+          "pemeran": "kakek",
+          "animasi": "duduk"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "dimas",
+          "teks": "Hujannya masih deras, tapi di sini hangat."
+        }
+      ],
+      "narasi": "Kadang, rumah paling hangat justru saat hujan paling deras.",
+      "subtitle": "Di sini tetap hangat"
+    }
+  ]
+}

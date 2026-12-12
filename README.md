@@ -1,0 +1,55 @@
+# 🎬 Maker Animasi Kampung
+
+Aplikasi desktop ringan (Tauri + Rust) untuk membuat video animasi 3D kampung Indonesia:
+naskah ditulis sebagai file JSON (oleh Muse, AI lain, atau kamu sendiri), maker yang
+mengeksekusi dan me-render MP4 di laptopmu memakai GPU sendiri.
+
+Isi: 5 panggung (jalan kampung + gang, pos ronda, warung kopi, dalam rumah, mushola),
+karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, ibu daster,
+mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural,
+narasi suara perangkat, subtitle otomatis.
+
+## Install (Windows)
+
+1. Unduh installer `.msi` atau `.exe` dari halaman **Releases/Actions** repo ini.
+2. Jalankan. Kalau Windows SmartScreen protes ("Windows protected your PC"):
+   klik **More info** → **Run anyway**. Itu wajar karena aplikasi ini tidak ditandatangani
+   sertifikat berbayar; kodenya terbuka di repo ini.
+3. Untuk **Mode Render Kualitas** (MP4 frame demi frame), pasang ffmpeg sekali:
+   buka PowerShell lalu `winget install Gyan.FFmpeg`, kemudian buka lagi Maker.
+   Tanpa ffmpeg pun bisa render pakai **Mode Cepat**.
+
+## Cara pakai
+
+1. Buka Maker — contoh naskah "Ronda Mata Tertutup" langsung termuat.
+2. Tekan **▶ Putar** untuk pratinjau. Geser garis waktu untuk loncat adegan.
+3. Ganti contoh dari menu **Contoh naskah**, atau **Buka naskah…** file `.json` punyamu.
+4. Atur rasio, resolusi, panggung, waktu, cuaca, karakter, musik dari panel kiri —
+   semua tanpa kode. Editor JSON di panel bisa diedit langsung lalu **Terapkan naskah**.
+5. Tekan **🎥 Render MP4**. Hasil masuk folder `Video/MakerAnimasi` (bisa diganti di panel).
+   Ada progress bar dan tombol Batal.
+
+## Menulis naskah (termasuk pakai AI lain)
+
+Format lengkap: [docs/FORMAT-NASKAH.md](docs/FORMAT-NASKAH.md) — di dalamnya ada prompt
+siap salin untuk AI mana pun. Contoh jadi di folder [contoh/](contoh/).
+Naskah adalah file teks terbuka; tidak ada kunci khusus, AI apa pun bisa menulisnya
+selama formatnya diikuti.
+
+## Mode render
+
+| Mode | Cara kerja | Hasil |
+|---|---|---|
+| Kualitas | Render tiap frame deterministik → ffmpeg H.264 CRF18 + musik AAC | MP4 paling mulus, butuh ffmpeg |
+| Cepat | Rekam canvas langsung (MediaRecorder) | MP4/WebM, tanpa ffmpeg, bisa patah kalau laptop sibuk |
+
+Catatan jujur: narasi suara AI terdengar saat pratinjau; di hasil render yang terekam
+adalah musik + subtitle/dialog teks. Suara dialog per pemeran belum direkam ke MP4.
+
+## Bangun sendiri
+
+Butuh Rust + Tauri v2. `cargo tauri build` di folder ini (frontend di `ui/`, murni
+HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
+`.github/workflows/build-windows.yml`.
+
+Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.

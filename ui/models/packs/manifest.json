@@ -1,0 +1,396 @@
+{
+ "packs": [
+  {
+   "nama": "City Builder Bits 1.0",
+   "pembuat": "Kay Lousberg (KayKit)",
+   "folder": "city",
+   "lisensi": "CC0 1.0",
+   "models": [
+    {
+     "nama": "building A",
+     "berkas": "building_A_withoutBase.glb",
+     "ukuran": 30196
+    },
+    {
+     "nama": "building B",
+     "berkas": "building_B_withoutBase.glb",
+     "ukuran": 40224
+    },
+    {
+     "nama": "building C",
+     "berkas": "building_C_withoutBase.glb",
+     "ukuran": 44928
+    },
+    {
+     "nama": "building D",
+     "berkas": "building_D_withoutBase.glb",
+     "ukuran": 57064
+    },
+    {
+     "nama": "building E",
+     "berkas": "building_E_withoutBase.glb",
+     "ukuran": 63468
+    },
+    {
+     "nama": "building F",
+     "berkas": "building_F_withoutBase.glb",
+     "ukuran": 72576
+    },
+    {
+     "nama": "building G",
+     "berkas": "building_G_withoutBase.glb",
+     "ukuran": 70264
+    },
+    {
+     "nama": "building H",
+     "berkas": "building_H_withoutBase.glb",
+     "ukuran": 88260
+    },
+    {
+     "nama": "car taxi",
+     "berkas": "car_taxi.glb",
+     "ukuran": 63452
+    },
+    {
+     "nama": "car sedan",
+     "berkas": "car_sedan.glb",
+     "ukuran": 60080
+    },
+    {
+     "nama": "car hatchback",
+     "berkas": "car_hatchback.glb",
+     "ukuran": 58332
+    },
+    {
+     "nama": "streetlight",
+     "berkas": "streetlight.glb",
+     "ukuran": 8508
+    },
+    {
+     "nama": "trafficlight A",
+     "berkas": "trafficlight_A.glb",
+     "ukuran": 32044
+    },
+    {
+     "nama": "bench",
+     "berkas": "bench.glb",
+     "ukuran": 4156
+    },
+    {
+     "nama": "bush",
+     "berkas": "bush.glb",
+     "ukuran": 4388
+    },
+    {
+     "nama": "box A",
+     "berkas": "box_A.glb",
+     "ukuran": 3592
+    },
+    {
+     "nama": "watertower",
+     "berkas": "watertower.glb",
+     "ukuran": 9636
+    },
+    {
+     "nama": "firehydrant",
+     "berkas": "firehydrant.glb",
+     "ukuran": 9428
+    }
+   ]
+  },
+  {
+   "nama": "Restaurant Bits 1.0",
+   "pembuat": "Kay Lousberg (KayKit)",
+   "folder": "restaurant",
+   "lisensi": "CC0 1.0",
+   "models": [
+    {
+     "nama": "table round A",
+     "berkas": "table_round_A.glb",
+     "ukuran": 13832
+    },
+    {
+     "nama": "table round B",
+     "berkas": "table_round_B.glb",
+     "ukuran": 14300
+    },
+    {
+     "nama": "chair A",
+     "berkas": "chair_A.glb",
+     "ukuran": 18216
+    },
+    {
+     "nama": "chair B",
+     "berkas": "chair_B.glb",
+     "ukuran": 18216
+    },
+    {
+     "nama": "chair stool",
+     "berkas": "chair_stool.glb",
+     "ukuran": 11328
+    },
+    {
+     "nama": "kitchencounter straight A decorated",
+     "berkas": "kitchencounter_straight_A_decorated.glb",
+     "ukuran": 64792
+    },
+    {
+     "nama": "kitchencounter straight B",
+     "berkas": "kitchencounter_straight_B.glb",
+     "ukuran": 9328
+    },
+    {
+     "nama": "crate tomatoes",
+     "berkas": "crate_tomatoes.glb",
+     "ukuran": 83252
+    },
+    {
+     "nama": "crate carrots",
+     "berkas": "crate_carrots.glb",
+     "ukuran": 64532
+    },
+    {
+     "nama": "crate buns",
+     "berkas": "crate_buns.glb",
+     "ukuran": 104120
+    },
+    {
+     "nama": "crate cheese",
+     "berkas": "crate_cheese.glb",
+     "ukuran": 51592
+    },
+    {
+     "nama": "food burger",
+     "berkas": "food_burger.glb",
+     "ukuran": 63676
+    },
+    {
+     "nama": "plate",
+     "berkas": "plate.glb",
+     "ukuran": 7496
+    },
+    {
+     "nama": "menu",
+     "berkas": "menu.glb",
+     "ukuran": 6748
+    },
+    {
+     "nama": "fridge A decorated",
+     "berkas": "fridge_A_decorated.glb",
+     "ukuran": 91124
+    },
+    {
+     "nama": "oven",
+     "berkas": "oven.glb",
+     "ukuran": 36728
+    },
+    {
+     "nama": "pot A stew",
+     "berkas": "pot_A_stew.glb",
+     "ukuran": 28372
+    },
+    {
+     "nama": "jar A large",
+     "berkas": "jar_A_large.glb",
+     "ukuran": 7780
+    }
+   ]
+  },
+  {
+   "nama": "Furniture Bits 1.0",
+   "pembuat": "Kay Lousberg (KayKit)",
+   "folder": "furniture",
+   "lisensi": "CC0 1.0",
+   "models": [
+    {
+     "nama": "couch",
+     "berkas": "couch.glb",
+     "ukuran": 22740
+    },
+    {
+     "nama": "couch pillows",
+     "berkas": "couch_pillows.glb",
+     "ukuran": 28964
+    },
+    {
+     "nama": "armchair",
+     "berkas": "armchair.glb",
+     "ukuran": 18636
+    },
+    {
+     "nama": "table medium",
+     "berkas": "table_medium.glb",
+     "ukuran": 10604
+    },
+    {
+     "nama": "table low",
+     "berkas": "table_low.glb",
+     "ukuran": 13704
+    },
+    {
+     "nama": "chair A wood",
+     "berkas": "chair_A_wood.glb",
+     "ukuran": 17840
+    },
+    {
+     "nama": "lamp standing",
+     "berkas": "lamp_standing.glb",
+     "ukuran": 12984
+    },
+    {
+     "nama": "lamp table",
+     "berkas": "lamp_table.glb",
+     "ukuran": 14148
+    },
+    {
+     "nama": "shelf B large decorated",
+     "berkas": "shelf_B_large_decorated.glb",
+     "ukuran": 27132
+    },
+    {
+     "nama": "cabinet medium decorated",
+     "berkas": "cabinet_medium_decorated.glb",
+     "ukuran": 50372
+    },
+    {
+     "nama": "rug oval A",
+     "berkas": "rug_oval_A.glb",
+     "ukuran": 7836
+    },
+    {
+     "nama": "cactus medium A",
+     "berkas": "cactus_medium_A.glb",
+     "ukuran": 18908
+    },
+    {
+     "nama": "bed single A",
+     "berkas": "bed_single_A.glb",
+     "ukuran": 23356
+    },
+    {
+     "nama": "book set",
+     "berkas": "book_set.glb",
+     "ukuran": 12932
+    }
+   ]
+  },
+  {
+   "nama": "Nature Kit 2.1",
+   "pembuat": "Kenney",
+   "folder": "nature",
+   "lisensi": "CC0 1.0",
+   "models": [
+    {
+     "nama": "tree oak",
+     "berkas": "tree_oak.glb",
+     "ukuran": 14644
+    },
+    {
+     "nama": "tree default",
+     "berkas": "tree_default.glb",
+     "ukuran": 9428
+    },
+    {
+     "nama": "tree pineRoundA",
+     "berkas": "tree_pineRoundA.glb",
+     "ukuran": 14488
+    },
+    {
+     "nama": "tree pineTallA",
+     "berkas": "tree_pineTallA.glb",
+     "ukuran": 7200
+    },
+    {
+     "nama": "tree palm",
+     "berkas": "tree_palm.glb",
+     "ukuran": 13616
+    },
+    {
+     "nama": "plant bush",
+     "berkas": "plant_bush.glb",
+     "ukuran": 4396
+    },
+    {
+     "nama": "plant bushLarge",
+     "berkas": "plant_bushLarge.glb",
+     "ukuran": 6436
+    },
+    {
+     "nama": "flower redA",
+     "berkas": "flower_redA.glb",
+     "ukuran": 7104
+    },
+    {
+     "nama": "flower yellowA",
+     "berkas": "flower_yellowA.glb",
+     "ukuran": 7120
+    },
+    {
+     "nama": "flower purpleA",
+     "berkas": "flower_purpleA.glb",
+     "ukuran": 7112
+    },
+    {
+     "nama": "grass large",
+     "berkas": "grass_large.glb",
+     "ukuran": 18504
+    },
+    {
+     "nama": "rock largeA",
+     "berkas": "rock_largeA.glb",
+     "ukuran": 7552
+    },
+    {
+     "nama": "rock smallA",
+     "berkas": "rock_smallA.glb",
+     "ukuran": 3044
+    },
+    {
+     "nama": "stone largeA",
+     "berkas": "stone_largeA.glb",
+     "ukuran": 7124
+    },
+    {
+     "nama": "mushroom redGroup",
+     "berkas": "mushroom_redGroup.glb",
+     "ukuran": 14960
+    },
+    {
+     "nama": "log stack",
+     "berkas": "log_stack.glb",
+     "ukuran": 10896
+    },
+    {
+     "nama": "campfire logs",
+     "berkas": "campfire_logs.glb",
+     "ukuran": 9284
+    },
+    {
+     "nama": "campfire stones",
+     "berkas": "campfire_stones.glb",
+     "ukuran": 17344
+    },
+    {
+     "nama": "tent detailedOpen",
+     "berkas": "tent_detailedOpen.glb",
+     "ukuran": 15324
+    },
+    {
+     "nama": "fence simple",
+     "berkas": "fence_simple.glb",
+     "ukuran": 5712
+    },
+    {
+     "nama": "bridge wood",
+     "berkas": "bridge_wood.glb",
+     "ukuran": 15692
+    },
+    {
+     "nama": "canoe",
+     "berkas": "canoe.glb",
+     "ukuran": 15780
+    }
+   ]
+  }
+ ]
+}

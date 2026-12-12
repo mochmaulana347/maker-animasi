@@ -88,9 +88,10 @@ Generate dialog. Uji mock tanpa kunci asli:
 2. Jalankan. Kalau Windows SmartScreen protes ("Windows protected your PC"):
    klik **More info** → **Run anyway**. Itu wajar karena aplikasi ini tidak ditandatangani
    sertifikat berbayar; kodenya terbuka di repo ini.
-3. Untuk **Mode Render Kualitas** (MP4 frame demi frame), pasang ffmpeg sekali:
-   buka PowerShell lalu `winget install Gyan.FFmpeg`, kemudian buka lagi Maker.
-   Tanpa ffmpeg pun bisa render pakai **Mode Cepat**.
+3. **Mode Render Kualitas** (MP4 frame demi frame) langsung bisa dipakai:
+   ffmpeg minimal sudah ikut terpasang bersama Maker (auto-install lewat
+   installer, tanpa winget dan tanpa unduhan terpisah). Kalau di komputermu
+   sudah ada ffmpeg sistem, Maker tetap memakai yang bawaan dulu.
 
 ## Cara pakai
 
@@ -113,7 +114,7 @@ selama formatnya diikuti.
 
 | Mode | Cara kerja | Hasil |
 |---|---|---|
-| Kualitas | Render tiap frame deterministik → ffmpeg H.264 CRF18 + musik AAC | MP4 paling mulus, butuh ffmpeg |
+| Kualitas | Render tiap frame deterministik → ffmpeg bawaan (H.264 Media Foundation) + audio AAC | MP4 paling mulus, tanpa install apa pun |
 | Cepat | Rekam canvas langsung (MediaRecorder) | MP4/WebM, tanpa ffmpeg, bisa patah kalau laptop sibuk |
 
 Catatan jujur: suara dialog ElevenLabs yang sudah digenerate ikut
@@ -131,6 +132,19 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
+
+## v2.1.0 — ffmpeg bawaan (tanpa winget)
+
+- Installer kini membawa **ffmpeg minimal** (build sendiri di CI dari sumber
+  resmi FFmpeg, lisensi **LGPL-2.1+**, tanpa komponen GPL/nonfree; encoder
+  H.264 memakai Media Foundation bawaan Windows). Render **Mode Kualitas**
+  langsung jalan setelah install Maker — tidak perlu `winget install
+  Gyan.FFmpeg` atau unduhan lain. Lisensi + notice ikut di folder aplikasi
+  (`ffmpeg/LICENSE-ffmpeg.md`, `ffmpeg/NOTICE-ffmpeg.txt`); resep build-nya
+  terbuka di `scripts/build-ffmpeg-minimal.sh`.
+- Urutan pencarian ffmpeg: bawaan Maker → di sebelah executable → PATH
+  sistem (libx264 CRF18 bila ada). CI menguji render MP4 ber-audio memakai
+  ffmpeg bawaan sebelum installer dibangun (`scripts/uji-render-ffmpeg.py`).
 
 ## v2.0.1 — Pengaturan Sederhana/Lanjutan, Reset, Motion & Collision Recovery
 

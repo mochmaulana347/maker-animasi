@@ -4,3 +4,4 @@ dist/
 .render-*/
 # Local secrets written by `elevenlabs onboard`
 /.env
+src-tauri/resources/ffmpeg/ffmpeg.exe

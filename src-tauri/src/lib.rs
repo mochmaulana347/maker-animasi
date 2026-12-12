@@ -2,6 +2,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use tauri::Manager;
 
 fn folder_default() -> PathBuf {
     if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
@@ -18,6 +19,49 @@ fn bersihkan_nama(s: &str) -> String {
         .collect();
     let bersih = bersih.trim_matches('-').to_string();
     if bersih.is_empty() { "video".into() } else { bersih }
+}
+
+/// Kandidat ffmpeg, urut prioritas:
+/// 1. ffmpeg bawaan yang ikut terpasang bersama Maker (auto-install lewat
+///    installer — user tidak perlu winget/install apa pun),
+/// 2. ffmpeg.exe di sebelah executable Maker (portable/manual),
+/// 3. ffmpeg sistem dari PATH (mis. hasil winget user sendiri).
+/// Mengembalikan (path, apakah_bawaan).
+fn kandidat_ffmpeg(app: &tauri::AppHandle) -> Vec<(PathBuf, bool)> {
+    let mut daftar: Vec<(PathBuf, bool)> = Vec::new();
+    if let Ok(res) = app.path().resource_dir() {
+        daftar.push((res.join("ffmpeg").join("ffmpeg.exe"), true));
+        daftar.push((res.join("ffmpeg.exe"), true));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            daftar.push((dir.join("ffmpeg").join("ffmpeg.exe"), true));
+            daftar.push((dir.join("ffmpeg.exe"), true));
+        }
+    }
+    daftar.retain(|(p, _)| p.is_file());
+    daftar.push((PathBuf::from("ffmpeg"), false));
+    daftar
+}
+
+/// Ukuran frame dari header JPEG (SOF0/SOF2) untuk menghitung bitrate.
+fn ukuran_jpeg(path: &PathBuf) -> Option<(u32, u32)> {
+    let data = fs::read(path).ok()?;
+    let mut i = 2usize;
+    while i + 9 < data.len() {
+        if data[i] != 0xFF {
+            return None;
+        }
+        let marker = data[i + 1];
+        let len = ((data[i + 2] as usize) << 8) | data[i + 3] as usize;
+        if marker == 0xC0 || marker == 0xC2 {
+            let h = ((data[i + 5] as u32) << 8) | data[i + 6] as u32;
+            let w = ((data[i + 7] as u32) << 8) | data[i + 8] as u32;
+            return Some((w, h));
+        }
+        i += 2 + len;
+    }
+    None
 }
 
 #[tauri::command]
@@ -41,8 +85,72 @@ fn simpan_frame(folder: String, indeks: u32, data: String) -> Result<(), String>
     fs::write(&path, bytes).map_err(|e| format!("Tidak bisa menulis {}: {e}", path.display()))
 }
 
+/// Satu percobaan encode. `encoder` menentukan argumen video:
+/// - libx264: kualitas CRF 18 (ffmpeg sistem hasil winget dsb.)
+/// - h264_mf: encoder H.264 bawaan Windows (ffmpeg minimal bawaan Maker,
+///   build LGPL tanpa libx264) — bitrate VBR dari resolusi/fps.
+fn coba_encode(
+    ffmpeg: &PathBuf,
+    encoder: &str,
+    dir: &PathBuf,
+    fps: u32,
+    ada_audio: bool,
+    hasil: &PathBuf,
+) -> Result<(), String> {
+    let mut cmd = Command::new(ffmpeg);
+    cmd.args(["-y", "-framerate", &fps.to_string()])
+        .arg("-i")
+        .arg(dir.join("frame-%06d.jpg"));
+    if ada_audio {
+        cmd.arg("-i").arg(dir.join("musik.wav"));
+    }
+    match encoder {
+        "libx264" => {
+            cmd.args([
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium",
+            ]);
+        }
+        _ => {
+            // h264_mf: nv12 paling kompatibel (termasuk hardware encoder).
+            let (w, h) = ukuran_jpeg(&dir.join("frame-000000.jpg")).unwrap_or((1080, 1920));
+            let bitrate = ((w as u64 * h as u64 * fps as u64) / 7).clamp(2_000_000, 20_000_000);
+            cmd.args([
+                "-c:v", "h264_mf", "-pix_fmt", "nv12",
+                "-rate_control", "pc_vbr",
+                "-b:v", &bitrate.to_string(),
+                "-maxrate", &(bitrate * 3 / 2).to_string(),
+                "-bufsize", &(bitrate * 2).to_string(),
+            ]);
+        }
+    }
+    cmd.args(["-movflags", "+faststart"]);
+    if ada_audio {
+        cmd.args(["-c:a", "aac", "-b:a", "160k", "-shortest"]);
+    }
+    cmd.arg(hasil);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let out = cmd
+        .output()
+        .map_err(|e| format!("tidak bisa menjalankan {}: {e}", ffmpeg.display()))?;
+    if out.status.success() && hasil.is_file() {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr);
+    let ekor: String = err.chars().rev().take(600).collect::<String>().chars().rev().collect();
+    Err(format!("{} ({encoder}) gagal: {ekor}", ffmpeg.display()))
+}
+
 #[tauri::command]
-fn encode_mp4(folder: String, fps: u32, audio_wav: Option<String>) -> Result<String, String> {
+fn encode_mp4(
+    app: tauri::AppHandle,
+    folder: String,
+    fps: u32,
+    audio_wav: Option<String>,
+) -> Result<String, String> {
     let dir = PathBuf::from(&folder);
     let nama = dir
         .file_name()
@@ -51,42 +159,39 @@ fn encode_mp4(folder: String, fps: u32, audio_wav: Option<String>) -> Result<Str
     let induk = dir.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from("."));
     let hasil = induk.join(format!("{nama}.mp4"));
 
-    let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-y", "-framerate", &fps.to_string()])
-        .arg("-i")
-        .arg(dir.join("frame-%06d.jpg"));
     let audio_path = dir.join("musik.wav");
     if let Some(wav) = audio_wav {
         let bytes = STANDARD.decode(wav).map_err(|e| format!("Data audio rusak: {e}"))?;
         fs::write(&audio_path, bytes).map_err(|e| format!("Tidak bisa menulis audio: {e}"))?;
-        cmd.arg("-i").arg(&audio_path);
     }
-    cmd.args([
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium",
-        "-movflags", "+faststart",
-    ]);
-    if audio_path.exists() {
-        cmd.args(["-c:a", "aac", "-b:a", "160k", "-shortest"]);
-    }
-    cmd.arg(&hasil);
+    let ada_audio = audio_path.exists();
 
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    // Bawaan dulu (h264_mf), lalu sistem (libx264, cadangan h264_mf).
+    let mut percobaan: Vec<(PathBuf, &str)> = Vec::new();
+    for (path, bawaan) in kandidat_ffmpeg(&app) {
+        if bawaan {
+            percobaan.push((path, "h264_mf"));
+        } else {
+            percobaan.push((path.clone(), "libx264"));
+            percobaan.push((path, "h264_mf"));
+        }
     }
-    let out = cmd.output().map_err(|_| {
-        "ffmpeg tidak ditemukan. Pasang ffmpeg (winget install Gyan.FFmpeg) lalu buka lagi Maker, \
-         atau pakai Mode Cepat."
-            .to_string()
-    })?;
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        let ekor: String = err.chars().rev().take(600).collect::<String>().chars().rev().collect();
-        return Err(format!("ffmpeg gagal: {ekor}"));
+    let mut kesalahan: Vec<String> = Vec::new();
+    for (ffmpeg, encoder) in &percobaan {
+        match coba_encode(ffmpeg, encoder, &dir, fps, ada_audio, &hasil) {
+            Ok(()) => {
+                let _ = fs::remove_dir_all(&dir);
+                return Ok(hasil.to_string_lossy().into_owned());
+            }
+            Err(e) => kesalahan.push(e),
+        }
     }
-    let _ = fs::remove_dir_all(&dir);
-    Ok(hasil.to_string_lossy().into_owned())
+    Err(format!(
+        "Render Kualitas gagal di semua ffmpeg yang dicoba. \
+         ffmpeg bawaan Maker seharusnya ikut terpasang; coba pasang ulang Maker versi terbaru, \
+         atau pakai Mode Cepat. Detail: {}",
+        kesalahan.join(" | ")
+    ))
 }
 
 #[tauri::command]

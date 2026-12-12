@@ -829,3 +829,18 @@ Model dipilih di panel: Multilingual v2 (bawaan, Indonesia paling
 natural), Flash v2.5 (cepat/hemat), Turbo v2.5.
 Uji tanpa kunci asli: `node scripts/uji-elevenlabs.js` (mock API) dan
 `xvfb-run -a node scripts/uji-elevenlabs-browser.mjs` (mock di browser).
+
+
+## v2.0.0 — maksud gerakan (opsional)
+
+Selain `gesture`/`animasi` lama, aksi boleh menyatakan maksud saja dan
+runtime menerjemahkannya ke gesture/postur natural:
+
+```json
+{"pemeran":"rudi","maksud":{"maksud":"serahkan","intensity":0.6,"speed":1,"handPreference":"kanan"},"durasi":2.5}
+```
+
+Maksud: `jalan`, `ambil`, `serahkan`, `dengarkan`, `tunjuk`, `pikir`,
+`menoleh`, `duduk`, `bangkit`, `bicara`. Parameter opsional:
+`intensity`, `speed`, `target`, `duration`, `style`, `handPreference`.
+JSON lama tanpa `maksud` tetap jalan persis seperti sebelumnya.

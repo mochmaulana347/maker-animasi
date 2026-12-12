@@ -320,7 +320,7 @@ function posisiPemeran(id, t) {
   let postur = 'berdiri', ekspresi = 'netral', ekspresiIntensitas = 1, lirikan = null, aksen = undefined;
   let properti = undefined;
   let anim = 'idle', animAdegan = -1;
-  let gestureTahan = null, gestureAktif = null, bergerak = false, lihat = null, interaksi = null;
+  let gestureTahan = null, gestureAktif = null, bergerak = false, lihat = null, interaksi = null, maksudAktif = null;
   for (let i = 0; i < naskah.adegan.length; i++) {
     const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
     if (t < mulaiAdegan) break;
@@ -429,6 +429,12 @@ function posisiPemeran(id, t) {
         else gestureAktif = { nama: aksi.gesture, mulai,
           durasi: aksi.durasi || (G && G.GESTURE[aksi.gesture]) || 2 };
       }
+      if (aksi.maksud !== undefined) {
+        maksudAktif = aksi.maksud
+          ? { ...(typeof aksi.maksud === 'string' ? { maksud: aksi.maksud } : aksi.maksud),
+              mulai, durasi: aksi.durasi }
+          : null;
+      }
       if (aksi.target && pemeran.get(aksi.target)) {
         const tp = posisiPemeranDasar(aksi.target, t);
         if (tp) hadap = Math.atan2(tp.x - pos.x, tp.z - pos.z);
@@ -474,7 +480,10 @@ function posisiPemeran(id, t) {
     gestureT = t - gestureAktif.mulai;
     gestureDurasi = gestureAktif.durasi;
   }
-  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi, lihat, interaksi };
+  const maksud = maksudAktif && t >= maksudAktif.mulai &&
+    (maksudAktif.durasi === undefined || t <= maksudAktif.mulai + maksudAktif.durasi)
+    ? maksudAktif : null;
+  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi, lihat, interaksi, maksud };
 }
 // posisi kasar pemeran lain (untuk hadap target) tanpa rekursi gesture
 function posisiPemeranDasar(id, t) {
@@ -646,12 +655,14 @@ function aturKamera(t) {
   // Smart camera: obstacle-aware + face-aware + composition evaluator.
   // Manual override sutradara: kamera.bebas=true melewati koreksi.
   window.__debugKamera = null;
-  if (window.Kamera && window.Fisik && st && !a.kamera.bebas) {
-    const colliderKamera = window.Fisik.daftarColliderLingkungan(
-      naskah, suasanaAdegan(idxAdegan).panggung);
-    const butuhWajah = preset === 'dekat' || presetMentah === 'close-up' ||
+  if (window.Kamera && window.Fisik && st && !a.kamera.bebas && setKamera.autoKamera !== false) {
+    const colliderKamera = setKamera.hindariPenghalang === false ? []
+      : window.Fisik.daftarColliderLingkungan(
+        naskah, suasanaAdegan(idxAdegan).panggung);
+    const butuhWajah = setKamera.prioritasWajah !== false &&
+      (preset === 'dekat' || presetMentah === 'close-up' ||
       presetMentah === 'medium' || presetMentah === 'shot-reverse' ||
-      presetMentah === 'over-shoulder' || presetMentah === 'ots';
+      presetMentah === 'over-shoulder' || presetMentah === 'ots');
     let sumbuKamera = null;
     if (lawan) {
       const sb = lawan.pos.clone().sub(st.pos); sb.y = 0;
@@ -844,6 +855,34 @@ function gambarFrame(t, dtAnim) {
       const hasil = F.sweptAABB(dari, st.pos, { x: F.RADIUS_KAPSUL, z: F.RADIUS_KAPSUL }, penghalang);
       st.pos = new THREE.Vector3(hasil.pos.x, st.pos.y, hasil.pos.z);
       st.tabrak = hasil.tabrak;
+      st.kontakFisik = hasil.kontak || [];
+      st.meluncur = !!hasil.meluncur;
+      // deteksi macet + pemulihan: perintah jalan tapi tidak berpindah
+      // berarti -> STUCK -> rencanakan ulang jalur dari posisi kini.
+      if (!fs.pelacak && F.PelacakMacet) fs.pelacak = new F.PelacakMacet();
+      if (fs.pelacak) {
+        const tujuanJalur = statusJalurTerakhir[id] && statusJalurTerakhir[id].tujuan;
+        const macet = fs.pelacak.update({
+          perintahJalan: st.bergerak, pos: { x: st.pos.x, z: st.pos.z },
+          tujuan: tujuanJalur ? { x: tujuanJalur.x, z: tujuanJalur.z } : null,
+          tabrak: hasil.tabrak, kontak: hasil.kontak, tertahan: hasil.tertahan, dt: berurutan ? Math.max(0.001, t - fs.tSbl) : 0,
+        });
+        st.statusGerak = macet.status;
+        if (macet.status === 'STUCK' && tujuanJalur && F.rencanakanUlang) {
+          const ulang = F.rencanakanUlang({ x: st.pos.x, z: st.pos.z },
+            { x: tujuanJalur.x, z: tujuanJalur.z }, penghalang);
+          if (ulang.status === 'ok' && ulang.jalur.length > 1) {
+            // jalur pemulihan menggantikan cache: frame berikut mengikuti
+            // rute aman baru, bukan terpin di penghalang yang sama.
+            cacheJalur.clear();
+            st.statusGerak = 'RECOVERING';
+            fs.pelacak.reset && fs.pelacak.reset();
+          } else {
+            st.statusGerak = 'unreachable';
+            st.penyebabMacet = ulang.penyebab || 'tujuan tidak terjangkau';
+          }
+        }
+      }
       if (st.postur === 'berdiri' &&
           st.gesture !== 'lompat' && st.gesture !== 'lompat-kegirangan')
         st.pos.y = F.tinggiTanah(st.pos.x, st.pos.z, permukaan); // ground snap
@@ -879,7 +918,7 @@ function gambarFrame(t, dtAnim) {
     const daftar = [...keadaanSemua.entries()].map(([id, st]) => ({
       id, x: st.pos.x, z: st.pos.z, y: st.pos.y,
       diam: !st.bergerak }));
-    for (const h of F.pisahAntarkarakter(daftar)) {
+    for (const h of F.pisahAntarkarakter(daftar, undefined, { penghalang })) {
       const st = keadaanSemua.get(h.id);
       st.pos.x = h.x; st.pos.z = h.z;
     }
@@ -917,6 +956,11 @@ function gambarFrame(t, dtAnim) {
       }
     }
     const keadaan = {
+      id, kualitas: pengaturan ? pengaturan.nilai('kualitasAnimasi') : 'standard',
+      emosi: st.ekspresi, bawaObjek: st.properti || null,
+      idleKonteks: st.bergerak ? null
+        : (dialogAktif && dialogAktif.pemeran !== id ? 'mendengarkan' : 'menunggu'),
+      maksud: st.maksud || null,
       animasi: st.anim, postur: st.postur, ekspresi: st.ekspresi,
       lihatYaw, lihatPitch,
       ekspresiIntensitas: st.ekspresiIntensitas, lirikan: lirikanEfektif, aksen: st.aksen,
@@ -997,6 +1041,9 @@ function gambarFrame(t, dtAnim) {
   if (elStatusFisik) {
     const baris = [...keadaanSemua.entries()].map(([id, st]) =>
       id + ': ' + (st.statusJalur || '-') +
+      (st.statusGerak && st.statusGerak !== 'bergerak' && st.statusGerak !== 'diam'
+        ? ' [' + st.statusGerak + (st.penyebabMacet ? ': ' + st.penyebabMacet : '') + ']' : '') +
+      (st.meluncur ? ' meluncur' : '') +
       (st.tabrak && st.tabrak.length ? ' tabrak ' + st.tabrak.join(',') : ''));
     elStatusFisik.textContent = baris.length ? baris.join(' · ') : '';
     const elKamera = $('statusKamera');
@@ -1837,6 +1884,291 @@ function autoFixValidator() {
   return diperbaiki;
 }
 
+
+// ---------- pengaturan terpusat: Simple / Advanced / reset ----------
+// Satu sumber default: ui/modul/pengaturan.js. UI dan runtime membaca
+// nilai yang sama; perubahan langsung diterapkan ke pratinjau (live
+// preview) lewat elemen panel yang sudah terhubung ke runtime.
+// Reset TIDAK menghapus naskah, scene, skin, background, audio/cache,
+// aset impor, proyek, maupun kunci ElevenLabs.
+const pengaturan = window.Pengaturan ? window.Pengaturan.buatPengaturan() : null;
+let modePengaturan = 'simple';
+const GRUP_TEKNIS = ['Format video', 'Dunia', 'Cinematic', 'Camera director',
+  'Motion curve', 'Fisik, QC & Developer Tools', 'Katalog gesture & wajah',
+  'Suara & teks'];
+function grupPanel() {
+  // kelompokkan anak panel per judul h2
+  const grup = []; let kini = null;
+  for (const el of $('panel').children) {
+    if (el.tagName === 'H2') { kini = { judul: el.textContent.trim(), elemen: [el] }; grup.push(kini); }
+    else if (kini) kini.elemen.push(el);
+  }
+  return grup;
+}
+function terapkanModePengaturan() {
+  document.querySelectorAll('#modePengaturan button').forEach(b =>
+    b.classList.toggle('on', b.dataset.v === modePengaturan));
+  const adv = modePengaturan === 'advanced';
+  $('pengaturanSimple').style.display = adv ? 'none' : '';
+  $('pengaturanAdvanced').style.display = adv ? '' : 'none';
+  for (const g of grupPanel())
+    if (GRUP_TEKNIS.includes(g.judul))
+      g.elemen.forEach(el => el.style.display = adv ? '' : 'none');
+}
+function nilaiElemen(el) {
+  if (!el) return undefined;
+  if (el.type === 'checkbox') return el.checked;
+  if (el.type === 'range' || el.type === 'number') return +el.value;
+  return el.value;
+}
+function aturElemenDariPengaturan(id, nilai, picu) {
+  const reg = pengaturan.registry.find(r => r.id === id);
+  if (!reg || !reg.el) return;
+  if (id === 'rasio') {
+    document.querySelectorAll('#rasio button').forEach(b =>
+      b.classList.toggle('on', b.dataset.v === nilai));
+    if (picu && naskah) ubahDariPanel();
+    return;
+  }
+  const el = $(reg.el); if (!el) return;
+  if (el.type === 'checkbox') el.checked = !!nilai;
+  else el.value = nilai;
+  if (picu) {
+    el.dispatchEvent(new Event(el.type === 'range' ? 'input' : 'change',
+      { bubbles: true }));
+    if (el.type === 'range') el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+function segarkanIndikatorPengaturan() {
+  if (!pengaturan) return;
+  for (const reg of pengaturan.registry) {
+    const badge = document.querySelector(`[data-badge="${reg.id}"]`);
+    if (badge) {
+      const custom = pengaturan.status(reg.id) === 'custom';
+      badge.textContent = custom ? 'Kustom' : 'Bawaan';
+      badge.className = 'badge' + (custom ? ' custom' : '');
+    }
+  }
+  // nilai Simple mengikuti pengaturan
+  document.querySelectorAll('[data-simple-grup]').forEach(sel => {
+    const grup = pengaturan.grupSimple.find(g => g.id === sel.dataset.simpleGrup);
+    if (grup && grup.pengaturan) sel.value = pengaturan.nilai(grup.pengaturan);
+  });
+  document.querySelectorAll('[data-simple-kontrol]').forEach(el => {
+    const v = pengaturan.nilai(el.dataset.simpleKontrol);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
+}
+function statusPengaturanTeks(teks) {
+  const el = $('statusPengaturan'); if (el) el.textContent = teks;
+}
+function bangunPengaturanSimple() {
+  const wadah = $('pengaturanSimple');
+  if (!wadah || !pengaturan) return;
+  wadah.innerHTML = '';
+  for (const grup of pengaturan.grupSimple) {
+    const judul = document.createElement('div');
+    judul.className = 'katalog-judul'; judul.textContent = grup.nama;
+    const desc = document.createElement('p');
+    desc.className = 'desc'; desc.textContent = grup.deskripsi;
+    wadah.append(judul, desc);
+    if (grup.jenis === 'pilihan') {
+      const baris = document.createElement('div'); baris.className = 'baris';
+      const sel = document.createElement('select');
+      sel.dataset.simpleGrup = grup.id; sel.style.flex = '1';
+      for (const p of grup.pilihan) {
+        const o = document.createElement('option');
+        o.value = p.id; o.textContent = p.label; o.title = p.deskripsi;
+        sel.appendChild(o);
+      }
+      sel.value = pengaturan.nilai(grup.pengaturan);
+      const info = document.createElement('p'); info.className = 'desc';
+      const perbaruiInfo = () => {
+        const p = grup.pilihan.find(x => x.id === sel.value);
+        info.textContent = p ? p.deskripsi : '';
+      };
+      perbaruiInfo();
+      sel.onchange = () => {
+        const hasil = pengaturan.terapkanPresetSimple(grup.id, sel.value);
+        for (const id of hasil.berubah)
+          aturElemenDariPengaturan(id, pengaturan.nilai(id), true);
+        perbaruiInfo(); segarkanIndikatorPengaturan(); gambarFrame(tSekarang);
+        statusPengaturanTeks('✔ Diterapkan: ' + grup.nama + ' = ' +
+          sel.options[sel.selectedIndex].textContent +
+          (hasil.perluReload ? ' (sebagian perlu muat ulang adegan)' : ''));
+      };
+      baris.appendChild(sel); wadah.append(baris, info);
+    } else {
+      for (const id of grup.kontrol) {
+        const reg = pengaturan.registry.find(r => r.id === id);
+        if (!reg) continue;
+        const baris = document.createElement('div'); baris.className = 'baris';
+        const label = document.createElement('label');
+        label.textContent = reg.nama; label.title = reg.deskripsi;
+        let kontrol;
+        if (reg.tipe === 'centang') {
+          kontrol = document.createElement('input'); kontrol.type = 'checkbox';
+          kontrol.checked = !!pengaturan.nilai(id);
+          kontrol.onchange = () => {
+            pengaturan.atur(id, kontrol.checked);
+            segarkanIndikatorPengaturan(); gambarFrame(tSekarang);
+            statusPengaturanTeks('✔ Diterapkan: ' + reg.nama + ' ' +
+              (kontrol.checked ? 'aktif' : 'mati'));
+          };
+          const bungkus = document.createElement('label');
+          bungkus.className = 'check'; bungkus.append(kontrol,
+            document.createTextNode(reg.nama));
+          wadah.appendChild(bungkus);
+          continue;
+        }
+        kontrol = document.createElement('input');
+        kontrol.type = 'range'; kontrol.min = reg.min; kontrol.max = reg.max;
+        kontrol.step = reg.step || 0.05; kontrol.value = pengaturan.nilai(id);
+        kontrol.dataset.simpleKontrol = id;
+        kontrol.oninput = () => {
+          pengaturan.atur(id, +kontrol.value);
+          aturElemenDariPengaturan(id, +kontrol.value, true);
+          segarkanIndikatorPengaturan();
+        };
+        baris.append(label, kontrol); wadah.appendChild(baris);
+      }
+    }
+  }
+}
+function anotasiPengaturanAdvanced() {
+  if (!pengaturan) return;
+  for (const reg of pengaturan.registry) {
+    if (!reg.el || reg.el === 'rasio') continue;
+    const el = $(reg.el); if (!el) continue;
+    const baris = el.closest('.baris') || el.closest('.check') || el.parentElement;
+    if (!baris || baris.querySelector(`[data-badge="${reg.id}"]`)) continue;
+    const badge = document.createElement('span');
+    badge.dataset.badge = reg.id; badge.className = 'badge';
+    baris.appendChild(badge);
+    const desc = document.createElement('p');
+    desc.className = 'desc';
+    desc.textContent = reg.deskripsi + ' Bawaan: ' + reg.default +
+      '. Dampak: ' + reg.dampak +
+      (reg.kebutuhan === 'reload' ? ' (perlu muat ulang adegan)' : '');
+    baris.after(desc);
+    el.title = reg.nama + ' — ' + reg.deskripsi;
+  }
+  const wadahReset = $('resetKategori');
+  if (wadahReset && !wadahReset.children.length) {
+    const labelKat = { kamera: 'Kamera', animasi: 'Animasi', audio: 'Audio',
+      visual: 'Visual', performa: 'Performa', fisika: 'Fisika' };
+    for (const kat of pengaturan.registry
+        .map(r => r.kategori).filter((v, i, a) => a.indexOf(v) === i)) {
+      const b = document.createElement('button');
+      b.textContent = '↺ ' + (labelKat[kat] || kat);
+      b.onclick = () => resetPengaturanKategori(kat);
+      wadahReset.appendChild(b);
+    }
+  }
+}
+function terapkanNilaiPengaturan(daftarId, picu) {
+  for (const id of daftarId)
+    aturElemenDariPengaturan(id, pengaturan.nilai(id), picu);
+  segarkanIndikatorPengaturan();
+}
+const PENGATURAN_MILIK_NASKAH = new Set(['rasio', 'resolusi', 'fps',
+  'panggung', 'waktu', 'cuaca', 'figuran', 'gayaKarakter', 'musik']);
+function resetPengaturanKategori(kat) {
+  if (!pengaturan) return;
+  const hasil = pengaturan.resetKategori(kat);
+  terapkanNilaiPengaturan(hasil.berubah
+    .filter(id => !PENGATURAN_MILIK_NASKAH.has(id)), true);
+  if (typeof sinkronPanel === 'function') sinkronPanel();
+  if (kat === 'audio') { elSetelan.pemetaan = {}; elSimpanSetelan(); elSegarkanPanel(); }
+  gambarFrame(tSekarang);
+  statusPengaturanTeks('✔ Pengaturan ' + kat + ' dikembalikan ke bawaan (' +
+    hasil.berubah.length + ' berubah). Naskah & aset tidak disentuh.');
+}
+function resetPengaturanSemua() {
+  if (!pengaturan) return;
+  const hasil = pengaturan.resetSemua();
+  // semua default diterapkan ke UI+runtime; kunci ElevenLabs, cache
+  // suara, naskah, scene, skin, aset, proyek TIDAK dihapus.
+  terapkanNilaiPengaturan(pengaturan.registry.map(r => r.id)
+    .filter(id => !PENGATURAN_MILIK_NASKAH.has(id)), true);
+  if (typeof sinkronPanel === 'function') sinkronPanel();
+  elSetelan.pemetaan = {}; elSimpanSetelan(); elSegarkanPanel();
+  gambarFrame(tSekarang);
+  statusPengaturanTeks('✔ Semua pengaturan kembali ke bawaan Maker (' +
+    hasil.berubah.length + ' berubah). Naskah, aset, cache suara, dan ' +
+    'kunci ElevenLabs tidak dihapus.');
+}
+{ // wiring pengaturan
+  document.querySelectorAll('#modePengaturan button').forEach(b => {
+    b.onclick = () => { modePengaturan = b.dataset.v; terapkanModePengaturan(); };
+  });
+  const cari = $('cariPengaturan');
+  if (cari) cari.oninput = () => {
+    const wadah = $('hasilCari'); wadah.innerHTML = '';
+    const teks = cari.value.trim();
+    if (!teks || !pengaturan) return;
+    for (const reg of pengaturan.cari(teks).slice(0, 14)) {
+      const b = document.createElement('button');
+      b.textContent = reg.nama;
+      b.title = reg.deskripsi + ' (bawaan: ' + reg.default + ')';
+      b.onclick = () => {
+        modePengaturan = 'advanced'; terapkanModePengaturan();
+        const el = reg.el && $(reg.el);
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus && el.focus(); }
+        statusPengaturanTeks(reg.nama + ' — ' + reg.deskripsi +
+          ' Nilai kini: ' + pengaturan.nilai(reg.id) +
+          ', bawaan: ' + reg.default + '.');
+      };
+      wadah.appendChild(b);
+    }
+    if (!wadah.children.length)
+      wadah.innerHTML = '<span class="kecil">Tidak ketemu. Coba: kamera, tangan, suara, hujan, FPS.</span>';
+  };
+  const btnReset = $('btnResetSemua');
+  if (btnReset) btnReset.onclick = () =>
+    { $('modalReset').style.display = 'flex'; };
+  const btnBatal = $('btnResetBatal');
+  if (btnBatal) btnBatal.onclick = () =>
+    { $('modalReset').style.display = 'none'; };
+  const btnSekarang = $('btnResetSekarang');
+  if (btnSekarang) btnSekarang.onclick = () => {
+    $('modalReset').style.display = 'none';
+    resetPengaturanSemua();
+  };
+  // sinkron elemen panel -> pengaturan terpusat (indikator Kustom/Bawaan)
+  if (pengaturan) {
+    const perElemen = new Map(pengaturan.registry
+      .filter(r => r.el).map(r => [r.el, r.id]));
+    $('panel').addEventListener('change', e => {
+      const id = perElemen.get(e.target.id);
+      if (id) { pengaturan.atur(id, nilaiElemen(e.target));
+        segarkanIndikatorPengaturan(); }
+    });
+    $('panel').addEventListener('input', e => {
+      const id = perElemen.get(e.target.id);
+      if (id && e.target.type === 'range') {
+        pengaturan.atur(id, +e.target.value); segarkanIndikatorPengaturan(); }
+    });
+  }
+}
+let pengaturanSiap = false;
+function initPengaturan() {
+  if (!pengaturan || pengaturanSiap) return;
+  pengaturanSiap = true;
+  bangunPengaturanSimple();
+  anotasiPengaturanAdvanced();
+  terapkanModePengaturan();
+  // terapkan hanya nilai KUSTOM tersimpan (default tidak menimpa naskah)
+  const custom = pengaturan.registry
+    .filter(r => pengaturan.status(r.id) === 'custom').map(r => r.id);
+  terapkanNilaiPengaturan(custom, true);
+  segarkanIndikatorPengaturan();
+  if (custom.length) statusPengaturanTeks(custom.length +
+    ' pengaturan kustom dimuat dari sesi sebelumnya.');
+}
+
+
 // ---------- transport ----------
 let rafId = null, tDinding = 0;
 function putar() {
@@ -2240,7 +2572,7 @@ document.querySelectorAll('#kecepatanQC button').forEach(b => b.onclick = () => 
   status(h.length ? `Validator: ${h.length} masalah fisik (klik untuk lompat).`
     : 'Validator: tidak ada masalah fisik.'); }; }
 { const b = $('btnAutoFix'); if (b) b.onclick = autoFixValidator; }
-window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator,
+window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator, pengaturan,
   autoFixValidator, get hasilValidator() { return hasilValidator; }, grupViz,
   get naskah() { return naskah; }, get totalDurasi() { return totalDurasi; },
   get tSekarang() { return tSekarang; }, get main() { return main; }, putar, pause,
@@ -2265,4 +2597,5 @@ window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator
   bangunKatalog(); gambarKurva();
   const awal = (window.CONTOH_NASKAH || [])[0] || { judul: 'Video Pertama', pemeran: [{ id: 'pakrt', nama: 'Pak RT', skin: 'pak-rt', posisi: [0, 0] }], adegan: [{ durasi: 5, kamera: { preset: 'mata', gerakan: 'dolly-maju' }, aksi: [{ pemeran: 'pakrt', animasi: 'lambai' }], dialog: [{ pemeran: 'pakrt', teks: 'Halo warga!' }] }] };
   await terapkanNaskah(JSON.parse(JSON.stringify(awal)));
+  initPengaturan();
 })();

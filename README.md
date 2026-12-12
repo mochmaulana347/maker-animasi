@@ -130,3 +130,37 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 `.github/workflows/build-windows.yml`.
 
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
+
+
+## v2.0.0 — Pengaturan Sederhana/Lanjutan, Reset, Motion & Collision Recovery
+
+- **Mode Sederhana (bawaan)**: Kualitas Animasi (Preview/Standard/Cinematic),
+  Kualitas Visual (Rendah/Sedang/Tinggi), Kamera (Auto Camera, Prioritas
+  wajah, Hindari penghalang), Suara (keseluruhan/musik/efek/lingkungan),
+  Performa (Prioritas FPS/Seimbang/Prioritas Kualitas). Tiap opsi ada
+  penjelasan Bahasa Indonesia dan langsung diterapkan ke pratinjau.
+- **Mode Lanjutan**: semua pengaturan teknis berkelompok, tiap baris ada
+  penjelasan, nilai bawaan, dampak, dan penanda Bawaan/Kustom. Debug
+  visual ada di Fisik, QC & Developer Tools.
+- **Pencarian pengaturan**: ketik kamera/tangan/gerakan/suara/hujan/
+  kualitas/FPS untuk lompat ke pengaturannya.
+- **Reset Semua Pengaturan** (dengan konfirmasi) dan reset per kategori
+  (Kamera/Animasi/Audio/Visual/Performa/Fisika). Reset TIDAK menghapus
+  naskah, scene, karakter/skin, background, audio/cache suara, aset
+  impor, proyek tersimpan, maupun kunci ElevenLabs.
+- Satu sumber default resmi (`ui/modul/pengaturan.js`, versi pengaturan 2,
+  migrasi konfigurasi lama aman) dipakai UI dan runtime yang sama.
+- **Collision recovery**: wall sliding (diagonal ke meja tetap meluncur
+  samping), deteksi STUCK, hitung ulang jalur otomatis, replanning saat
+  objek berpindah, anti-tunneling kecepatan tinggi, status
+  STUCK/RECOVERING/unreachable + penyebab di panel Fisik.
+- **Gerakan natural**: lapisan gerak terkoordinasi (mata→kepala→badan→
+  lengan→tangan), fase gesture (persiapan/antisipasi/utama/kontak/
+  follow-through/pemulihan), arc tangan melengkung, IK siku/pergelangan,
+  geser berat badan, idle kontekstual, bahasa tubuh emosi, micro acting,
+  momentum/follow-through, timing bervariasi deterministik per karakter.
+  Naskah bisa memakai maksud: `"maksud":{"maksud":"tunjuk","intensity":0.6}`
+  (jalan/ambil/serahkan/dengarkan/tunjuk/pikir/menoleh/duduk/bangkit/bicara);
+  JSON lama tetap kompatibel.
+- Uji: `node scripts/uji-pengaturan.js` (52), `node scripts/uji-motion.js`
+  (52), `xvfb-run -a node scripts/uji-pengaturan-browser.mjs`.

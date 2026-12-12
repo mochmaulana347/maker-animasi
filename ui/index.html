@@ -33,6 +33,12 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 .katalog-grid button{min-height:28px;font-size:12px;padding:0 8px;border-radius:999px;font-weight:500}
 .katalog-grid button.on{background:var(--acc);color:#2a1a00;border:0}
 .check{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--mut);font-size:13px}
+.badge{font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.badge.custom{color:#2a1a00;background:var(--acc);border:0;font-weight:700}
+.desc{font-size:11.5px;color:var(--mut);margin:-3px 0 8px}
+#modalReset{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;z-index:50}
+#modalReset .kotak{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:420px;margin:16px}
+#modalReset p{margin:0 0 16px;line-height:1.55}
 </style></head><body>
 <header>
   <h1>🎬 Maker Animasi Kampung</h1><span class="sub">naskah JSON → render MP4 di laptopmu</span>
@@ -44,6 +50,24 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 </header>
 <main>
   <aside id="panel">
+
+    <h2>Pengaturan</h2>
+    <div class="seg" id="modePengaturan">
+      <button data-v="simple" class="on">Sederhana</button>
+      <button data-v="advanced">Lanjutan</button></div>
+    <div class="baris" style="margin-top:8px">
+      <input type="text" id="cariPengaturan" placeholder="🔎 Cari: kamera, tangan, suara, hujan, FPS…"></div>
+    <div id="hasilCari" class="katalog-grid"></div>
+    <div id="pengaturanSimple"></div>
+    <div id="pengaturanAdvanced" style="display:none">
+      <p class="kecil">Semua pengaturan teknis berkelompok di bawah (Format video, Dunia, Cinematic, Kamera, Fisik &amp; Developer Tools, Suara). Tiap baris ada penjelasan, nilai bawaan, dampak, dan penanda Bawaan/Kustom. Perubahan langsung diterapkan ke pratinjau.</p>
+      <div class="katalog-judul">Reset per kategori</div>
+      <div class="katalog-grid" id="resetKategori"></div>
+    </div>
+    <div class="baris" style="margin-top:10px">
+      <button id="btnResetSemua" class="merah" style="flex:1">↺ Reset Semua Pengaturan</button></div>
+    <p class="kecil" id="statusPengaturan"></p>
+
     <h2>Naskah</h2>
     <div class="baris"><label>Judul</label><input type="text" id="judul"></div>
     <textarea id="editor" spellcheck="false" title="Naskah JSON — bisa diedit langsung, lalu klik Terapkan"></textarea>
@@ -79,8 +103,8 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Intensitas gerakan</label><input type="range" id="cineGerak" min="0.3" max="1.4" step="0.05" value="1"></div>
     <div class="baris"><label>Kehalusan animasi</label><input type="range" id="cineHalus" min="0.4" max="1.6" step="0.05" value="1"></div>
     <div class="baris"><label>Depth of field</label><input type="range" id="cineDof" min="0" max="1" step="0.05" value="0.25"></div>
-    <div class="baris"><label>Film grain</label><input type="range" id="cineGrain" min="0" max="1" step="0.05" value="0.18"></div>
-    <div class="baris"><label>Motion blur</label><input type="range" id="cineBlur" min="0" max="1" step="0.05" value="0.12"></div>
+    <div class="baris"><label>Film grain</label><input type="range" id="cineGrain" min="0" max="1" step="0.01" value="0.18"></div>
+    <div class="baris"><label>Motion blur</label><input type="range" id="cineBlur" min="0" max="1" step="0.01" value="0.12"></div>
     <div class="baris"><label>Partikel atmosfer</label><input type="range" id="cinePartikel" min="0" max="1" step="0.05" value="0.35"></div>
     <div class="baris"><label>Intensitas cahaya</label><input type="range" id="cineCahaya" min="0.5" max="1.5" step="0.05" value="1"></div>
     <div class="baris"><label>Handheld halus</label><input type="range" id="cineHandheld" min="0" max="1" step="0.05" value="0.25"></div>
@@ -100,7 +124,7 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <p class="kecil">Seret titik hijau di kurva atau pakai slider. Mengatur cara gerakan & kamera mulai dan berhenti.</p>
 
 
-    <h2>Fisik & QC</h2>
+    <h2>Fisik, QC & Developer Tools</h2>
     <label class="check"><input type="checkbox" id="fisikOn" checked> Physical realism (IK kaki, collision, state machine)</label>
     <div class="baris"><label>Kecepatan QC</label><div class="seg" id="kecepatanQC">
       <button data-v="0.25">0.25x</button><button data-v="0.5">0.5x</button>
@@ -170,6 +194,16 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div id="status">Memuat…</div>
   </section>
 </main>
+<div id="modalReset" role="dialog" aria-modal="true">
+  <div class="kotak">
+    <p>Semua pengaturan akan dikembalikan ke konfigurasi bawaan Maker. Pengaturan kustom akan hilang. Lanjutkan?</p>
+    <div class="baris" style="margin:0">
+      <button id="btnResetBatal" style="flex:1">Batal</button>
+      <button id="btnResetSekarang" class="merah" style="flex:1">Reset Sekarang</button>
+    </div>
+  </div>
+</div>
+
 <script src="vendor/three.min.js"></script>
 <script src="modul/GLTFLoader.js"></script>
 <script src="modul/gesture.js"></script>
@@ -177,6 +211,7 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 <script src="modul/kamera.js"></script>
 <script src="modul/suara.js"></script>
 <script src="modul/elevenlabs.js"></script>
+<script src="modul/pengaturan.js"></script>
 <script src="modul/interaksi.js"></script>
 <script src="modul/aksen.js"></script>
 <script src="modul/properti.js"></script>

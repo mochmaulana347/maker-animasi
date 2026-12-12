@@ -46,7 +46,7 @@
     'lambai': 1.6, 'lambai-pelan': 2.6, 'menunjuk': 2.0,
     'usap-air-mata': 3.2, 'tutup-wajah': 3.6, 'pegang-dada': 3.4,
     'angkat-bahu': 1.8, 'tepuk-bahu': 1.8, 'serahkan': 2.4,
-    'garuk-kepala': 2.8, 'menengadah': 3.6, 'tunduk': 3.4,
+    'garuk-kepala': 2.8, 'ambil': 2.2, 'ambil-gelas': 2.4, 'menengadah': 3.6, 'tunduk': 3.4,
     'angguk': 1.5, 'angguk-lemah': 2.2, 'geleng': 1.6, 'geleng-pelan': 2.6,
     'lompat': 0.9, 'acung-jempol': 1.8, 'tepuk-tangan': 2.0,
     'usap-dada': 3.4, 'tangan-di-pipi': 3.4,
@@ -979,6 +979,14 @@
         p.kepalaX += 0.34 * e; p.badanX += 0.1 * e;
         p.bahuKananX -= 0.32 * e; p.sikuKananX -= 0.55 * e;
         break;
+      case 'ambil': case 'ambil-gelas': {
+        // meraih setinggi meja, condong mengikuti tangan; tangan lain diam
+        p.bahuKananX -= 0.95 * e; p.sikuKananX -= 0.38 * e;
+        p.bahuKananZ -= 0.08 * e;
+        p.pergelanganKananX += Math.sin(t * 1.6) * 0.04 * e;
+        p.badanX += 0.15 * e; p.kepalaX += 0.18 * e; p.badanY -= 0.06 * e;
+        break;
+      }
       default: break;
     }
   }
@@ -989,6 +997,15 @@
    *   t: jam lokal karakter (detik), fase: fase langkah, amp: amplitudo jalan 0..1
    */
   function hitung(keadaan, t, fase, amp) {
+    // director maksud (v2.0): {maksud:'ambil', intensity, ...} diterjemah
+    // jadi keadaan biasa; field eksplisit keadaan tetap menang, JSON
+    // lama tanpa maksud tidak berubah.
+    if (keadaan && keadaan.maksud) {
+      const terjemah = terjemahMaksud(Object.assign({}, keadaan.maksud,
+        { id: keadaan.id || keadaan.karakterId }));
+      keadaan = Object.assign({}, terjemah.keadaan, keadaan);
+      delete keadaan.maksud;
+    }
     const p = poseKosong();
     const animasi = keadaan.animasi || 'idle';
     const postur = keadaan.postur || 'berdiri';
@@ -1228,8 +1245,75 @@
         terapkanGesture(p, nama, 1, t);
       } else if (GESTURE[nama]) {
         const dur = keadaan.gestureDurasi || GESTURE[nama];
-        const pr = jepit((keadaan.gestureT || 0) / dur, 0, 1);
-        terapkanGesture(p, nama, amplop(pr), t);
+        let pr = jepit((keadaan.gestureT || 0) / dur, 0, 1);
+        const KUNCI_FASE = ['menunjuk', 'serahkan', 'ambil', 'ambil-gelas',
+          'lambai', 'jabat-tangan', 'menangkap', 'melempar'];
+        if (KUNCI_FASE.includes(nama)) {
+          // fase berurutan + jeda antar lapisan: mata/kepala memimpin,
+          // badan penyeimbang kecil, tangan paling akhir (follow-through).
+          // Progres di-warp deterministik per id: timing asimetris &
+          // tidak serempak antar karakter, render tetap konsisten.
+          const idG = keadaan.id || keadaan.karakterId || 'karakter';
+          const warp = 2 - variasiKarakter(idG, nama).faktorDurasi;
+          pr = jepit(pr * warp, 0, 1);
+          const fg = faseGesture(nama, pr, { id: idG });
+          const sebelum = Object.assign({}, p);
+          terapkanGesture(p, nama, fg.bobotLengan, t);
+          const skala = (bobot) => fg.bobotLengan > 0.02
+            ? jepit(bobot / fg.bobotLengan, 0, 1.6) : 1;
+          for (const k of ['kepalaX', 'kepalaY', 'kepalaZ'])
+            p[k] = sebelum[k] + (p[k] - sebelum[k]) * skala(fg.bobotKepala);
+          for (const k of ['badanX', 'badanY', 'badanZ', 'akarX', 'akarY'])
+            p[k] = sebelum[k] + (p[k] - sebelum[k]) *
+              skala(fg.bobotBadan / 0.55) * 0.8;
+          for (const k of ['pergelanganKiriX', 'pergelanganKananX',
+              'sikuKiriX', 'sikuKananX'])
+            p[k] = sebelum[k] + (p[k] - sebelum[k]) * skala(fg.bobotTangan);
+          p.faseGesture = fg.fase;
+        } else {
+          terapkanGesture(p, nama, amplop(pr), t);
+        }
+      }
+    }
+    // --- lapisan v2.0: idle kontekstual & emosi eksplisit (field baru,
+    // naskah lama tanpa field ini tidak berubah), micro acting per
+    // preset kualitas, mata memimpin tatapan, kontak objek terjaga ---
+    const idK = keadaan.id || keadaan.karakterId || 'karakter';
+    const kualitas = presetKualitas(keadaan.kualitas);
+    if (!bergerak && keadaan.idleKonteks) {
+      const idleL = idleKontekstual(keadaan.idleKonteks, t, { id: idK });
+      for (const k of Object.keys(idleL)) if (p[k] != null) p[k] += idleL[k] * 0.7;
+    }
+    if (keadaan.emosi) {
+      const emosiL = emosiBahasaTubuh(keadaan.emosi,
+        keadaan.ekspresiIntensitas, t, { id: idK });
+      for (const k of Object.keys(emosiL)) if (p[k] != null) p[k] += emosiL[k];
+    }
+    if (kualitas.microActing > 0) {
+      const vK = variasiKarakter(idK, 'micro');
+      p.kepalaZ += Math.sin(t * 1.7 + vK.fase * 2) * 0.006 * kualitas.microActing;
+      p.pergelanganKananX += Math.sin(t * 2.3 + vK.fase) * 0.008 *
+        kualitas.microActing;
+      p.pergelanganKiriX -= Math.sin(t * 2.1 + vK.fase) * 0.007 *
+        kualitas.microActing;
+    }
+    if (keadaan.lihatYaw != null) {
+      const tatap = koordinasiTatap(keadaan.lihatYaw, keadaan.lihatPitch,
+        keadaan.waktuSejakLihat);
+      p.mataX = tatap.mataX; p.mataY = tatap.mataY;   // mata dulu, kepala menyusul
+    }
+    if (keadaan.bawaObjek || keadaan.pegangObjek) {
+      // lengan pembawa terkunci pose pegang (kontak terjaga saat jalan
+      // maupun gesture); gesture serahkan/ambil adalah pengecualian
+      if (!['serahkan', 'ambil', 'ambil-gelas'].includes(keadaan.gesture)) {
+        const sisi = keadaan.sisiBawa === 'kiri' ? 'Kiri' : 'Kanan';
+        const kunciPose = { ['bahu' + sisi + 'X']: -0.52,
+          ['siku' + sisi + 'X']: -0.92, ['bahu' + sisi + 'Z']: 0.14,
+          ['pergelangan' + sisi + 'X']: -0.08 };
+        for (const k of Object.keys(kunciPose))
+          p[k] += (kunciPose[k] - p[k]) * 0.88;
+        p.badanZ += sisi === 'Kanan' ? 0.04 : -0.04;  // penyeimbang beban
+        p.badanX -= 0.03;
       }
     }
     p.squash += napas * 0.006;
@@ -1374,10 +1458,622 @@
       gigi: b.gigi, rahang: b.rahang * denyut, pipi: b.mulutBuka * .5 };
   }
 
+
+  // =====================================================================
+  // v2.0 — gerak natural berlapis (procedural motion layers)
+  // Penyebab robotik sebelumnya: satu amplop simetris menskalakan SEMUA
+  // sendi serempak (mata/kepala/badan/tangan mulai & berhenti bersama),
+  // sinus global t yang sama untuk semua karakter, lintasan tangan
+  // lurus antar pose, tanpa antisipasi/follow-through/berat badan.
+  // Di bawah: fase gesture berurutan, lapisan terkoordinasi dengan
+  // jeda antar bagian tubuh, arc Bezier, IK dua tulang + pole siku,
+  // timing deterministik per karakter, emosi/idle kontekstual, preset
+  // kualitas, dan director maksud -> parameter. Tangan kebanyakan
+  // diam: gesture hanya menggerakkan lengan yang relevan + penyeimbang
+  // badan kecil, tidak mengubah seluruh tubuh.
+  // =====================================================================
+  const lerpG = (a, b, t) => a + (b - a) * t;
+  // hash deterministik id+konteks -> 0..1 (render konsisten antar frame/
+  // seek, beda antar karakter; bukan Math.random)
+  function hashDeterministik(teks) {
+    let h = 2166136261;
+    const str = String(teks == null ? '' : teks);
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+    return (h >>> 0) / 4294967296;
+  }
+  function variasiKarakter(id, konteks) {
+    const a = hashDeterministik(id + '|' + (konteks || ''));
+    const b = hashDeterministik(konteks + '|' + id + '|b');
+    const c = hashDeterministik(id + '|c|' + (konteks || ''));
+    return {
+      faktorDurasi: 0.88 + a * 0.26,          // 0.88..1.14
+      fase: b * Math.PI * 2,
+      amplitudo: 0.9 + c * 0.18,              // 0.90..1.08
+      sisiDominan: a < 0.5 ? 'kiri' : 'kanan',
+      jedaReaksi: 0.04 + b * 0.12,            // detik sebelum bereaksi
+      miringBawaan: (c - 0.5) * 0.035,
+    };
+  }
+  const EASING = {
+    linear: t => t,
+    halus: t => halus(t),
+    masuk: t => t * t * t,
+    keluar: t => 1 - Math.pow(1 - t, 3),
+    masukKeluar: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+    // overshoot sangat kecil lalu menetap (follow-through, bukan kartun)
+    pegas: t => 1 + Math.sin(t * Math.PI * 1.15) * (1 - t) * 0.07 - (1 - t) * 0.0,
+    antisipasi: t => t < 0.25 ? -Math.sin(t / 0.25 * Math.PI) * 0.08
+      : halus((t - 0.25) / 0.75),
+  };
+  function easing(nama, t) {
+    const f = EASING[nama] || EASING.halus;
+    return f(jepit(t, 0, 1));
+  }
+  // durasi gesture bervariasi deterministik per karakter/konteks;
+  // intensitas tinggi sedikit lebih cepat & besar, gaya lembut lebih lama
+  function durasiGesture(nama, opsi) {
+    opsi = opsi || {};
+    const dasar = GESTURE[nama] || 2;
+    const v = variasiKarakter(opsi.id || opsi.karakterId || 'karakter', nama);
+    let d = dasar * v.faktorDurasi;
+    if (opsi.intensity != null) d *= 1.08 - jepit(opsi.intensity, 0, 1.5) * 0.14;
+    if (opsi.speed) d /= Math.max(0.25, opsi.speed);
+    if (opsi.style === 'lembut' || opsi.gaya === 'lembut') d *= 1.18;
+    if (opsi.style === 'semangat' || opsi.gaya === 'semangat') d *= 0.86;
+    if (opsi.style === 'formal' || opsi.gaya === 'formal') d *= 1.08;
+    return Math.max(0.35, d);
+  }
+
+  // --- fase gesture: persiapan -> antisipasi -> utama -> kontak ->
+  // follow-through -> pemulihan. Batas fase bergeser sedikit per
+  // karakter (hash) sehingga dua karakter tidak bergerak serempak.
+  const FASE_URUTAN = ['persiapan', 'antisipasi', 'utama', 'kontak',
+    'follow-through', 'pemulihan'];
+  const BATAS_FASE = {
+    // [persiapan, antisipasi, utama, kontak, follow] akhir tiap fase
+    'ambil': [0.10, 0.20, 0.52, 0.68, 0.82],
+    'ambil-gelas': [0.10, 0.20, 0.52, 0.68, 0.82],
+    'serahkan': [0.08, 0.16, 0.46, 0.66, 0.82],
+    'menunjuk': [0.08, 0.15, 0.40, 0.70, 0.85],
+    'lambai': [0.08, 0.16, 0.38, 0.72, 0.86],
+    'jabat-tangan': [0.08, 0.16, 0.44, 0.70, 0.84],
+    'menangkap': [0.10, 0.22, 0.50, 0.66, 0.84],
+    'melempar': [0.10, 0.30, 0.52, 0.62, 0.85],
+    'menendang-bola': [0.10, 0.32, 0.55, 0.65, 0.86],
+    'lompat': [0.16, 0.24, 0.55, 0.72, 0.88],
+    'angguk': [0.10, 0.18, 0.48, 0.64, 0.84],
+  };
+  const BATAS_FASE_BAWAAN = [0.09, 0.18, 0.46, 0.68, 0.84];
+  function amplopFase(pr, batas) {
+    // nilai kunci kontinu: diam -> mundur kecil (antisipasi) -> naik
+    // ke kontak -> overshoot follow-through -> pulih asimetris ke 0
+    const kunci = [[0, 0], [batas[0], 0.02], [batas[1], -0.07],
+      [batas[2], 0.96], [batas[3], 1.0], [batas[4], 0.64], [1, 0]];
+    for (let i = 1; i < kunci.length; i++) {
+      if (pr <= kunci[i][0]) {
+        const [x0, y0] = kunci[i - 1], [x1, y1] = kunci[i];
+        const t = x1 - x0 < 1e-9 ? 1 : (pr - x0) / (x1 - x0);
+        // naik: ease-out (cepat berangkat, melambat ke kontak);
+        // turun/pulih: ease-in-out lebih lama (asimetris)
+        const e = easing('halus', t);  // melambat ke kontak & saat pulih
+        return lerpG(y0, y1, e);
+      }
+    }
+    return 0;
+  }
+  function faseGesture(nama, progres, opsi) {
+    opsi = opsi || {};
+    const pr = jepit(progres || 0, 0, 1);
+    const v = variasiKarakter(opsi.id || opsi.karakterId || 'karakter', nama);
+    const geser = (v.faktorDurasi - 1) * 0.35;   // batas fase per karakter
+    const batas = (BATAS_FASE[nama] || BATAS_FASE_BAWAAN)
+      .map((b, i) => jepit(b + geser * (i === 0 || i === 4 ? 0.4 : 1), 0.02, 0.97));
+    let idx = FASE_URUTAN.length - 1;
+    for (let i = 0; i < batas.length; i++) if (pr < batas[i]) { idx = i; break; }
+    if (pr >= 1) idx = FASE_URUTAN.length - 1;
+    const awalFase = idx === 0 ? 0 : batas[idx - 1];
+    const akhirFase = idx < batas.length ? batas[idx] : 1;
+    // lapisan dengan jeda: mata memimpin, kepala menyusul, badan
+    // penyeimbang, lengan utama, tangan/pergelangan paling akhir
+    const bobotPada = jeda => amplopFase(jepit(pr + jeda, 0, 1), batas);
+    return {
+      fase: pr >= 1 ? 'selesai' : FASE_URUTAN[idx],
+      indeksFase: idx,
+      progres: pr,
+      progresFase: akhirFase - awalFase < 1e-9 ? 1
+        : jepit((pr - awalFase) / (akhirFase - awalFase), 0, 1),
+      bobot: amplopFase(pr, batas),
+      bobotMata: bobotPada(0.07),
+      bobotKepala: bobotPada(0.035),
+      bobotBadan: bobotPada(0.0) * 0.55,   // badan hanya penyeimbang
+      bobotLengan: bobotPada(-0.015),
+      bobotTangan: bobotPada(-0.045),
+      kontak: FASE_URUTAN[idx] === 'kontak',
+      batas,
+    };
+  }
+
+  // --- arc tangan: Bezier kubik, tidak lurus, tidak menembus badan ---
+  function titikArcTangan(awal, akhir, progres, opsi) {
+    opsi = opsi || {};
+    const t = easing(opsi.easing || 'masukKeluar', progres || 0);
+    const jarak = Math.hypot(akhir.x - awal.x, akhir.y - awal.y, akhir.z - awal.z);
+    const angkat = opsi.tinggi == null ? Math.min(0.34, jarak * 0.28) : opsi.tinggi;
+    const keluar = opsi.keluar == null ? Math.min(0.22, jarak * 0.18) : opsi.keluar;
+    const sisi = opsi.sisi === 'kiri' ? 1 : -1;
+    // titik kontrol: naik + menjauh dari sumbu badan (x relatif badan)
+    const badan = opsi.badan || { x: 0, z: 0, radius: 0.34 };
+    const jauhDariBadan = (p, dorong) => {
+      let dx = p.x - badan.x, dz = p.z - badan.z;
+      let d = Math.hypot(dx, dz);
+      const min = (badan.radius || 0.34) + 0.06;
+      if (d < min) {
+        if (d < 1e-6) { dx = sisi; dz = 0.35; d = Math.hypot(dx, dz); }
+        const skala = (min + (dorong || 0)) / d;
+        return { x: badan.x + dx * skala, y: p.y, z: badan.z + dz * skala };
+      }
+      return { x: p.x + dx / d * (dorong || 0), y: p.y,
+        z: p.z + dz / d * (dorong || 0) };
+    };
+    const c1 = jauhDariBadan({ x: lerpG(awal.x, akhir.x, 0.28) + sisi * keluar * 0.4,
+      y: lerpG(awal.y, akhir.y, 0.28) + angkat, z: lerpG(awal.z, akhir.z, 0.28) }, keluar * 0.5);
+    const c2 = jauhDariBadan({ x: lerpG(awal.x, akhir.x, 0.74) + sisi * keluar * 0.25,
+      y: lerpG(awal.y, akhir.y, 0.74) + angkat * 0.72, z: lerpG(awal.z, akhir.z, 0.74) }, keluar * 0.35);
+    const u = 1 - t;
+    const titik = {
+      x: u*u*u*awal.x + 3*u*u*t*c1.x + 3*u*t*t*c2.x + t*t*t*akhir.x,
+      y: u*u*u*awal.y + 3*u*u*t*c1.y + 3*u*t*t*c2.y + t*t*t*akhir.y,
+      z: u*u*u*awal.z + 3*u*u*t*c1.z + 3*u*t*t*c2.z + t*t*t*akhir.z,
+    };
+    // simpangan dari garis lurus (bukti arc, untuk debug/uji)
+    const lurus = { x: lerpG(awal.x, akhir.x, t), y: lerpG(awal.y, akhir.y, t),
+      z: lerpG(awal.z, akhir.z, t) };
+    return Object.assign(titik, { kontrol: [c1, c2],
+      simpangan: Math.hypot(titik.x - lurus.x, titik.y - lurus.y, titik.z - lurus.z) });
+  }
+
+  // --- IK lengan natural: dua tulang 3D + elbow pole + pergelangan ---
+  // bahu/target {x,y,z} dunia (karakter menghadap +Z). Pole siku bawaan
+  // ke bawah-belakang-luar: siku tidak pernah menekuk ke arah aneh.
+  function ikTanganNatural(bahu, target, opsi) {
+    opsi = opsi || {};
+    const L1 = opsi.L1 || 0.4875, L2 = opsi.L2 || 0.4875;
+    const sisi = opsi.sisi === 'kiri' ? 1 : -1;
+    // contact constraint: dekat fase kontak target dikunci ke titik kontak
+    let sasaran = { x: target.x, y: target.y, z: target.z };
+    if (opsi.kontakTitik && opsi.bobotKontak > 0) {
+      const w = jepit(opsi.bobotKontak, 0, 1);
+      sasaran = { x: lerpG(sasaran.x, opsi.kontakTitik.x, w),
+        y: lerpG(sasaran.y, opsi.kontakTitik.y, w),
+        z: lerpG(sasaran.z, opsi.kontakTitik.z, w) };
+    }
+    let dx = sasaran.x - bahu.x, dy = sasaran.y - bahu.y, dz = sasaran.z - bahu.z;
+    let d = Math.hypot(dx, dy, dz);
+    const maks = (L1 + L2) * 0.995, mins = Math.abs(L1 - L2) + 0.04;
+    const tercapai = d <= maks;
+    const dJepit = jepit(d, mins, maks);
+    if (d < 1e-9) { dx = 0; dy = -1; dz = 0; d = 1; }
+    const ux = dx / d, uy = dy / d, uz = dz / d;
+    const tangan = { x: bahu.x + ux * dJepit, y: bahu.y + uy * dJepit,
+      z: bahu.z + uz * dJepit };
+    // jarak bahu->proyeksi siku sepanjang sumbu, tinggi siku dari sumbu
+    const a = (L1 * L1 - L2 * L2 + dJepit * dJepit) / (2 * dJepit);
+    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const pole = opsi.pole || { x: sisi * 0.55, y: -1, z: -0.45 };
+    // komponen pole tegak lurus sumbu bahu->tangan
+    let px = pole.x - ux * (pole.x * ux + pole.y * uy + pole.z * uz);
+    let py = pole.y - uy * (pole.x * ux + pole.y * uy + pole.z * uz);
+    let pz = pole.z - uz * (pole.x * ux + pole.y * uy + pole.z * uz);
+    let pd = Math.hypot(px, py, pz);
+    if (pd < 1e-6) { px = sisi; py = -0.4; pz = -0.3; pd = Math.hypot(px, py, pz); }
+    const siku = { x: bahu.x + ux * a + px / pd * h,
+      y: bahu.y + uy * a + py / pd * h,
+      z: bahu.z + uz * a + pz / pd * h };
+    // sudut pose dari vektor lengan atas & bawah (konvensi gesture.js)
+    const atas = { x: siku.x - bahu.x, y: siku.y - bahu.y, z: siku.z - bahu.z };
+    const bawah = { x: tangan.x - siku.x, y: tangan.y - siku.y, z: tangan.z - siku.z };
+    const bahuX = -Math.atan2(atas.z, -atas.y);
+    const bahuZ = Math.atan2(Math.abs(atas.x), Math.hypot(atas.y, atas.z));
+    const cosSiku = jepit((atas.x * bawah.x + atas.y * bawah.y + atas.z * bawah.z) /
+      (Math.max(1e-9, Math.hypot(atas.x, atas.y, atas.z)) *
+       Math.max(1e-9, Math.hypot(bawah.x, bawah.y, bawah.z))), -1, 1);
+    const sikuX = -Math.acos(cosSiku);
+    // orientasi pergelangan: menyelaraskan telapak ke normal kontak
+    // bila ada, selain itu mengikuti lengan bawah dengan lag kecil
+    let pergelanganX = jepit(sikuX * 0.18, -0.6, 0.6);
+    if (opsi.normalKontak) {
+      const n = opsi.normalKontak;
+      pergelanganX = jepit(-Math.atan2(n.z || 0, -(n.y || 0)) - bahuX - sikuX,
+        -1.1, 1.1);
+    }
+    const jarakKontak = opsi.kontakTitik
+      ? Math.hypot(tangan.x - opsi.kontakTitik.x, tangan.y - opsi.kontakTitik.y,
+          tangan.z - opsi.kontakTitik.z) : d;
+    return { siku, tangan, tercapai, jarak: d,
+      bahuX, bahuZ, sikuX, pergelanganX,
+      kontak: jarakKontak < 0.09,
+      genggaman: jepit(1 - jarakKontak / 0.35, 0, 1) };
+  }
+  // Rangkaian ambil gelas berurutan: mata -> bahu -> lengan -> siku ->
+  // pergelangan -> kontak -> genggaman, tangan menyusuri arc.
+  function rangkaianAmbil(progres, opsi) {
+    opsi = opsi || {};
+    const f = faseGesture('ambil', progres, opsi);
+    const awal = opsi.awal || { x: -0.42, y: 1.15, z: 0.08 };
+    const gelas = opsi.gelas || opsi.target || { x: -0.25, y: 1.45, z: 0.55 };
+    const bahu = opsi.bahu || { x: -0.36, y: 2.11, z: 0 };
+    const sisi = opsi.sisi || (gelas.x >= 0 ? 'kiri' : 'kanan');
+    const capai = jepit((progres - 0.14) / 0.46, 0, 1);   // tangan bergerak di fase utama
+    const titik = titikArcTangan(awal, gelas, capai,
+      { sisi, badan: opsi.badan });
+    const ik = ikTanganNatural(bahu, titik, { sisi,
+      kontakTitik: gelas, bobotKontak: f.kontak ? 1 : capai * 0.35,
+      normalKontak: opsi.normalKontak || { x: 0, y: 1, z: 0.25 } });
+    const urutan = [
+      { tahap: 'mata', bobot: f.bobotMata },
+      { tahap: 'bahu', bobot: f.bobotLengan },
+      { tahap: 'lengan', bobot: jepit(f.bobotLengan * 1.05, -0.1, 1) },
+      { tahap: 'siku', bobot: f.bobotTangan },
+      { tahap: 'pergelangan', bobot: jepit((progres - 0.34) / 0.3, 0, 1) },
+      { tahap: 'kontak', bobot: f.kontak ? 1 : jepit((progres - 0.5) / 0.14, 0, 1) },
+      { tahap: 'genggaman', bobot: jepit((progres - 0.58) / 0.16, 0, 1) },
+    ];
+    return { fase: f.fase, tangan: ik.tangan, siku: ik.siku,
+      bahuX: ik.bahuX, bahuZ: ik.bahuZ, sikuX: ik.sikuX,
+      pergelanganX: ik.pergelanganX, kontak: ik.kontak && progres > 0.5,
+      genggaman: urutan[6].bobot * ik.genggaman, urutan,
+      condongBadan: 0.14 * f.bobotBadan / 0.55 * jepit(capai + 0.2, 0, 1),
+      kepalaX: 0.16 * f.bobotKepala };
+  }
+
+  // --- berat badan / keseimbangan & idle kontekstual & emosi ---
+  function geserBeratBadan(t, opsi) {
+    opsi = opsi || {};
+    const v = variasiKarakter(opsi.id || 'karakter', 'berat');
+    // ritme tidak teratur: dua sinus tak seirama, bukan metronom
+    const s = Math.sin(t * 0.37 + v.fase) * 0.72 +
+      Math.sin(t * 0.149 + v.fase * 2.3) * 0.5;
+    const amp = (opsi.intensitas == null ? 1 : opsi.intensitas);
+    return { akarX: s * 0.02 * amp, badanZ: v.miringBawaan + s * 0.02 * amp,
+      lututKiriX: 0.03 + Math.max(0, s) * 0.045 * amp,
+      lututKananX: 0.03 + Math.max(0, -s) * 0.045 * amp,
+      tumpuan: s > 0.28 ? 'kiri' : s < -0.28 ? 'kanan' : 'tengah', nilai: s };
+  }
+  function idleKontekstual(jenis, t, opsi) {
+    opsi = opsi || {};
+    const v = variasiKarakter(opsi.id || 'karakter', 'idle:' + jenis);
+    const f = v.fase, p = {};
+    const berat = geserBeratBadan(t, opsi);
+    p.akarX = berat.akarX; p.badanZ = berat.badanZ;
+    p.lututKiriX = berat.lututKiriX; p.lututKananX = berat.lututKananX;
+    if (jenis === 'menunggu') {
+      p.kepalaY = Math.pow(Math.max(0, Math.sin(t * 0.31 + f)), 3) * 0.42;
+      p.badanY = Math.pow(Math.max(0, Math.sin(t * 0.31 + f - 0.5)), 3) * 0.13;
+      p.pergelanganKakiKananX = Math.abs(Math.sin(t * 3.0 + f)) * 0.09;
+      p.bahuKiriZ = 0.1; p.bahuKananZ = 0.1;      // tangan diam di samping
+    } else if (jenis === 'mendengarkan') {
+      p.kepalaX = 0.04 + Math.pow(Math.max(0,
+        Math.sin(t * 0.85 + f + Math.sin(t * 0.21) * 2)), 4) * 0.09;
+      p.kepalaZ = 0.03 + Math.sin(t * 0.55 + f) * 0.02;
+      p.badanX = 0.045;                            // condong sedikit ke pembicara
+      p.bahuKiriX = 0.01; p.bahuKananX = -0.01;    // tangan hampir diam total
+    } else if (jenis === 'berpikir') {
+      p.kepalaX = 0.17; p.kepalaY = 0.2 + Math.sin(t * 0.4 + f) * 0.05;
+      p.kepalaZ = 0.06; p.badanX = 0.05;
+    } else if (jenis === 'gugup') {
+      p.badanZ += Math.sin(t * 1.1 + f) * 0.028;
+      p.pergelanganKananX = Math.sin(t * 5.0 + f) * 0.08;  // jari gelisah kecil
+      p.kepalaY = Math.sin(t * 0.72 + f) * 0.13;
+      p.bahuKiriZ = 0.16; p.bahuKananZ = 0.16;
+    } else {                                       // santai
+      p.kepalaY = Math.sin(t * 0.27 + f) * 0.09;
+      p.kepalaZ = Math.sin(f) * 0.02 + Math.sin(t * 0.66 + f) * 0.013;
+      p.bahuKiriX = Math.sin(t * 1.35 + f) * 0.018;
+      p.bahuKananX = -Math.sin(t * 1.35 + f) * 0.018;
+      p.bahuKiriZ = 0.09; p.bahuKananZ = 0.09;
+    }
+    return p;
+  }
+  const EMOSI_TUBUH = {
+    // offset pose penuh (intensitas 1); tangan sengaja kecil/diam
+    sedih: { badanX: 0.13, kepalaX: 0.17, kepalaZ: 0.04, bahuKiriZ: -0.035,
+      bahuKananZ: -0.035, sikuKiriX: -0.05, sikuKananX: -0.05, akarY: -0.035 },
+    gugup: { badanX: 0.05, kepalaY: 0.1, bahuKiriZ: 0.09, bahuKananZ: 0.09,
+      sikuKiriX: -0.22, sikuKananX: -0.22, badanZ: 0.03 },
+    marah: { badanX: 0.09, kepalaX: 0.06, bahuKiriZ: 0.15, bahuKananZ: 0.15,
+      sikuKiriX: -0.38, sikuKananX: -0.38, akarY: 0.012 },
+    lelah: { badanX: 0.11, kepalaX: 0.15, bahuKiriZ: -0.04, bahuKananZ: -0.04,
+      sikuKiriX: -0.03, sikuKananX: -0.03, akarY: -0.045, lututKiriX: 0.07,
+      lututKananX: 0.07 },
+    senang: { badanX: -0.025, kepalaX: -0.04, kepalaZ: 0.03, bahuKiriZ: 0.06,
+      bahuKananZ: 0.06, akarY: 0.015 },
+    canggung: { badanX: 0.06, kepalaX: 0.16, kepalaY: 0.14, kepalaZ: 0.07,
+      bahuKiriZ: -0.02, bahuKananZ: -0.02, sikuKiriX: -0.18, sikuKananX: -0.18,
+      badanZ: 0.025 },
+  };
+  const EMOSI_ALIAS = { menangis: 'sedih', terharu: 'sedih', cemas: 'gugup',
+    takut: 'gugup', kesal: 'marah', jengkel: 'marah', mengantuk: 'lelah',
+    mager: 'lelah', tersenyum: 'senang', tertawa: 'senang', malu: 'canggung',
+    sungkan: 'canggung' };
+  function emosiBahasaTubuh(emosi, intensitas, t, opsi) {
+    opsi = opsi || {};
+    const nama = EMOSI_ALIAS[emosi] || emosi;
+    const dasar = EMOSI_TUBUH[nama] || {};
+    const i = intensitas == null ? 1 : jepit(intensitas, 0, 1.5);
+    const v = variasiKarakter(opsi.id || 'karakter', 'emosi:' + nama);
+    const p = {};
+    for (const k of Object.keys(dasar)) p[k] = dasar[k] * i * v.amplitudo;
+    // micro acting per emosi (kecil, tidak loop persis)
+    const tt = t || 0;
+    if (nama === 'sedih') p.badanX = (p.badanX || 0) +
+      Math.pow(Math.max(0, Math.sin(tt * 0.42 + v.fase)), 3) * 0.028 * i;
+    else if (nama === 'gugup') p.pergelanganKananX =
+      Math.sin(tt * 5.1 + v.fase) * 0.07 * i;
+    else if (nama === 'marah') p.badanZ = (p.badanZ || 0) +
+      Math.sin(tt * 7.6 + v.fase) * 0.008 * i;
+    else if (nama === 'lelah') p.kepalaX = (p.kepalaX || 0) +
+      Math.pow(Math.max(0, Math.sin(tt * 0.8 + v.fase)), 3) * 0.13 * i;
+    else if (nama === 'senang') p.akarY = (p.akarY || 0) +
+      Math.abs(Math.sin(tt * 2.2 + v.fase)) * 0.012 * i;
+    else if (nama === 'canggung') p.badanZ = (p.badanZ || 0) +
+      Math.sin(tt * 1.6 + v.fase) * 0.016 * i;
+    return p;
+  }
+  // koordinasi tatap: mata dulu & penuh, kepala menyusul, badan terakhir
+  function koordinasiTatap(lihatYaw, lihatPitch, waktuSejakLihat) {
+    const t = waktuSejakLihat == null ? 9 : Math.max(0, waktuSejakLihat);
+    const yaw = jepit(lihatYaw || 0, -1.3, 1.3);
+    const pitch = jepit(lihatPitch || 0, -0.6, 0.7);
+    const wMata = easing('keluar', t / 0.12);
+    const wKepala = easing('masukKeluar', (t - 0.09) / 0.38);
+    const wBadan = easing('masukKeluar', (t - 0.24) / 0.55);
+    return { mataX: jepit(yaw * 1.35, -1, 1) * wMata,
+      mataY: jepit(pitch * 1.4, -1, 1) * wMata,
+      kepalaY: yaw * 0.66 * wKepala, kepalaX: pitch * 0.6 * wKepala,
+      badanY: yaw * 0.2 * wBadan, bobotMata: wMata,
+      bobotKepala: wKepala, bobotBadan: wBadan };
+  }
+
+  // --- preset kualitas gerak (parameter hitung, bukan cuma label) ---
+  const PRESET_KUALITAS = {
+    preview: { nama: 'Preview', lapisan: 2, microActing: 0, secondary: 0,
+      substepBlend: 1, arcTitik: 6, ikIterasi: 1 },
+    standard: { nama: 'Standard', lapisan: 5, microActing: 0.55,
+      secondary: 0.6, substepBlend: 2, arcTitik: 14, ikIterasi: 2 },
+    cinematic: { nama: 'Cinematic', lapisan: 8, microActing: 1,
+      secondary: 1, substepBlend: 4, arcTitik: 28, ikIterasi: 3 },
+  };
+  function presetKualitas(nama) {
+    const kunci = String(nama || 'standard').toLowerCase();
+    return PRESET_KUALITAS[kunci] || PRESET_KUALITAS.standard;
+  }
+
+  /*
+   * Lapisan gerak terkoordinasi: offset per lapisan tubuh.
+   * keadaan: {id, animasi, postur, gesture, gestureT, gestureDurasi,
+   *   ekspresi/emosi, ekspresiIntensitas, idleKonteks, lihatYaw,
+   *   lihatPitch, waktuSejakLihat, bawaObjek, sisiBawa, kualitas,
+   *   kecepatan, beban}
+   * Gesture hanya menyentuh lengan relevan (+kepala/badan penyeimbang
+   * kecil); membawa objek mengunci lengan pembawa (kontak terjaga)
+   * dan gesture pindah ke tangan bebas.
+   */
+  function lapisanGerak(keadaan, t) {
+    keadaan = keadaan || {};
+    t = t || 0;
+    const id = keadaan.id || keadaan.karakterId || 'karakter';
+    const kualitas = presetKualitas(keadaan.kualitas);
+    const v = variasiKarakter(id, keadaan.gesture || keadaan.animasi || 'idle');
+    const bergerak = keadaan.animasi === 'jalan' || keadaan.animasi === 'lari';
+    const idle = bergerak ? {} : idleKontekstual(
+      keadaan.idleKonteks || (keadaan.animasi === 'ngobrol'
+        ? 'mendengarkan' : 'santai'), t, { id });
+    const emosi = emosiBahasaTubuh(keadaan.emosi || keadaan.ekspresi,
+      keadaan.ekspresiIntensitas, t, { id });
+    const tatap = keadaan.lihatYaw != null
+      ? koordinasiTatap(keadaan.lihatYaw, keadaan.lihatPitch,
+          keadaan.waktuSejakLihat) : null;
+    const napas = Math.sin(t * 2.05 + v.fase);
+    const fase = keadaan.gesture && GESTURE[keadaan.gesture]
+      ? faseGesture(keadaan.gesture,
+          (keadaan.gestureT || 0) /
+            (keadaan.gestureDurasi || durasiGesture(keadaan.gesture, { id })),
+          { id }) : null;
+    const bawa = !!(keadaan.bawaObjek || keadaan.pegangObjek || keadaan.beban);
+    const sisiBawa = keadaan.sisiBawa === 'kiri' ? 'Kiri' : 'Kanan';
+    const sisiBebas = sisiBawa === 'Kiri' ? 'Kanan' : 'Kiri';
+    const micro = kualitas.microActing;
+    const lapisan = {
+      kualitas: kualitas.nama,
+      base: { akarY: (emosi.akarY || 0) + napas * 0.004,
+        akarX: idle.akarX || 0, squash: napas * 0.006 * kualitas.secondary },
+      root: { akarX: idle.akarX || 0, akarY: emosi.akarY || 0 },
+      body: { badanX: (idle.badanX || 0) + (emosi.badanX || 0) +
+          (bawa ? -0.035 : 0),
+        badanY: (idle.badanY || 0) + (tatap ? tatap.badanY : 0),
+        badanZ: (idle.badanZ || 0) + (emosi.badanZ || 0) +
+          (bawa ? (sisiBawa === 'Kanan' ? 0.045 : -0.045) : 0) },
+      arm: {}, hand: {},
+      head: { kepalaX: (idle.kepalaX || 0) + (emosi.kepalaX || 0) +
+          (tatap ? tatap.kepalaX : 0),
+        kepalaY: (idle.kepalaY || 0) + (emosi.kepalaY || 0) +
+          (tatap ? tatap.kepalaY : 0),
+        kepalaZ: (idle.kepalaZ || 0) + (emosi.kepalaZ || 0) },
+      eye: { mataX: tatap ? tatap.mataX : Math.sin(t * 0.4 + v.fase) * 0.12,
+        mataY: tatap ? tatap.mataY : 0,
+        kedip: Math.pow(Math.max(0, Math.sin(t * 0.9 + v.fase * 3)), 24) },
+      secondary: { napas,
+        bahuZ: napas * 0.008 * kualitas.secondary,
+        followThrough: fase ? Math.max(0, fase.bobotTangan - fase.bobotLengan)
+          * kualitas.secondary : 0,
+        microKepala: Math.sin(t * 1.7 + v.fase * 2) * 0.006 * micro,
+        microTangan: Math.sin(t * 2.3 + v.fase) * 0.008 * micro },
+      fase, bawaObjek: bawa, kontakTerjaga: bawa,
+    };
+    for (const sisi of ['Kiri', 'Kanan']) {
+      lapisan.arm['bahu' + sisi + 'X'] = idle['bahu' + sisi + 'X'] || 0;
+      lapisan.arm['bahu' + sisi + 'Z'] = (idle['bahu' + sisi + 'Z'] == null
+        ? 0.09 : idle['bahu' + sisi + 'Z']) + (emosi['bahu' + sisi + 'Z'] || 0);
+      lapisan.arm['siku' + sisi + 'X'] = -0.14 + (emosi['siku' + sisi + 'X'] || 0);
+      lapisan.hand['pergelangan' + sisi + 'X'] =
+        (idle['pergelangan' + sisi + 'X'] || 0) +
+        (emosi['pergelangan' + sisi + 'X'] || 0) +
+        lapisan.secondary.microTangan * (sisi === 'Kiri' ? 1 : -1);
+    }
+    if (bawa) {
+      // lengan pembawa terkunci ke pose pegang: kontak objek terjaga
+      // walau berjalan/gesture; hanya ayunan sangat kecil mengikuti langkah
+      lapisan.arm['bahu' + sisiBawa + 'X'] = -0.52 +
+        (bergerak ? Math.sin(t * 5.6 + v.fase) * 0.02 : 0);
+      lapisan.arm['siku' + sisiBawa + 'X'] = -0.92;
+      lapisan.arm['bahu' + sisiBawa + 'Z'] = 0.14;
+      lapisan.hand['pergelangan' + sisiBawa + 'X'] = -0.08;
+    }
+    if (fase) {
+      // gesture di tangan bebas (atau kanan bila tidak membawa)
+      const sisiGesture = bawa ? sisiBebas : 'Kanan';
+      lapisan.sisiGesture = sisiGesture;
+      lapisan.arm['bahu' + sisiGesture + 'X'] += -0.85 * fase.bobotLengan *
+        v.amplitudo;
+      lapisan.arm['siku' + sisiGesture + 'X'] += -0.35 * fase.bobotTangan;
+      lapisan.head.kepalaX += 0.05 * fase.bobotKepala;
+      lapisan.body.badanX += 0.045 * fase.bobotBadan / 0.55;
+      lapisan.body.badanY += -0.05 * fase.bobotBadan / 0.55;
+    }
+    return lapisan;
+  }
+  // gabungkan lapisan jadi offset pose datar (kunci KUNCI + mata)
+  function poseDariLapisan(lapisan) {
+    const p = {};
+    for (const nama of ['base', 'body', 'arm', 'hand', 'head'])
+      Object.assign(p, lapisan[nama]);
+    p.mataX = lapisan.eye.mataX; p.mataY = lapisan.eye.mataY;
+    return p;
+  }
+
+  // --- blending & inertia: pegas per kelompok sendi, anti teleport ---
+  function blendPose(poseA, poseB, t, opsi) {
+    opsi = opsi || {};
+    const hasil = {};
+    const kunci = new Set([...Object.keys(poseA || {}),
+      ...Object.keys(poseB || {})]);
+    for (const k of kunci) {
+      // jeda per kelompok: mata/kepala dulu, tangan terakhir
+      let jeda = 0;
+      if (k.startsWith('pergelangan') || k.startsWith('siku')) jeda = 0.12;
+      else if (k.startsWith('bahu')) jeda = 0.07;
+      else if (k.startsWith('badan')) jeda = 0.04;
+      const lokal = jepit(((t || 0) - jeda) / Math.max(0.05, 1 - jeda), 0, 1);
+      hasil[k] = lerpG(poseA[k] || 0, poseB[k] || 0,
+        easing(opsi.easing || 'masukKeluar', lokal));
+    }
+    return hasil;
+  }
+  function buatPencampurGerak(opsi) {
+    opsi = opsi || {};
+    const kualitas = presetKualitas(opsi.kualitas);
+    let pose = poseKosong(), kecepatan = {};
+    const kekakuan = k => k.startsWith('mata') ? 180
+      : k.startsWith('kepala') ? 55
+      : k.startsWith('pergelangan') || k.startsWith('siku') ? 38
+      : k.startsWith('bahu') ? 46
+      : k.startsWith('badan') || k.startsWith('akar') ? 30 : 44;
+    return {
+      get pose() { return Object.assign({}, pose); },
+      reset(poseBaru) { pose = Object.assign(poseKosong(), poseBaru || {});
+        kecepatan = {}; },
+      // pegas teredam per sendi: punya momentum, follow-through kecil,
+      // perubahan target mendadak tidak pernah jadi lompatan pose
+      update(target, dt) {
+        dt = jepit(dt || 1 / 30, 0.001, 0.1);
+        const sub = kualitas.substepBlend;
+        for (let s = 0; s < sub; s++) {
+          const h = dt / sub;
+          for (const k of Object.keys(target)) {
+            const kaku = kekakuan(k);
+            const redam = 2 * Math.sqrt(kaku) * 0.86;  // sedikit underdamped
+            const v = kecepatan[k] || 0;
+            const a = (target[k] - (pose[k] || 0)) * kaku - v * redam;
+            kecepatan[k] = v + a * h;
+            pose[k] = (pose[k] || 0) + kecepatan[k] * h;
+          }
+        }
+        return Object.assign({}, pose);
+      },
+    };
+  }
+
+  // --- context-aware director: maksud -> parameter runtime ---
+  const MAKSUD = {
+    jalan: { animasi: 'jalan', gesture: null, postur: 'berdiri' },
+    ambil: { animasi: 'idle', gesture: 'ambil', postur: 'berdiri' },
+    serahkan: { animasi: 'idle', gesture: 'serahkan', postur: 'berdiri' },
+    dengarkan: { animasi: 'ngobrol', gesture: 'mendengarkan', postur: 'berdiri',
+      idleKonteks: 'mendengarkan' },
+    tunjuk: { animasi: 'idle', gesture: 'menunjuk', postur: 'berdiri' },
+    pikir: { animasi: 'idle', gesture: 'berpikir', postur: 'berdiri',
+      idleKonteks: 'berpikir' },
+    menoleh: { animasi: 'idle', gesture: 'menoleh', postur: 'berdiri' },
+    duduk: { animasi: 'idle', gesture: null, postur: 'duduk' },
+    bangkit: { animasi: 'idle', gesture: 'bangun', postur: 'berdiri' },
+    bicara: { animasi: 'ngobrol', gesture: null, postur: 'berdiri',
+      idleKonteks: 'mendengarkan' },
+  };
+  function terjemahMaksud(maksud) {
+    maksud = maksud || {};
+    const nama = String(maksud.maksud || 'dengarkan').toLowerCase();
+    const dasar = MAKSUD[nama] || MAKSUD.dengarkan;
+    const intensity = maksud.intensity == null ? 0.65
+      : jepit(maksud.intensity, 0, 1.5);
+    const speed = maksud.speed == null ? 1 : Math.max(0.25, maksud.speed);
+    const style = maksud.style || maksud.gaya || 'santai';
+    const tangan = maksud.handPreference === 'kiri' ? 'kiri' : 'kanan';
+    const id = maksud.id || maksud.karakterId || 'karakter';
+    const durasi = maksud.duration || maksud.durasi ||
+      (dasar.gesture ? durasiGesture(dasar.gesture,
+        { id, intensity, speed, style }) : null);
+    // target: yaw langsung, atau titik {x,z} relatif {dari:{x,z},hadap}
+    let lihatYaw = null, lihatPitch = 0;
+    if (typeof maksud.target === 'number') lihatYaw = maksud.target;
+    else if (maksud.target && maksud.dari) {
+      lihatYaw = Math.atan2(maksud.target.x - maksud.dari.x,
+        maksud.target.z - maksud.dari.z) - (maksud.hadap || 0);
+      while (lihatYaw > Math.PI) lihatYaw -= Math.PI * 2;
+      while (lihatYaw < -Math.PI) lihatYaw += Math.PI * 2;
+      if (maksud.target.y != null)
+        lihatPitch = Math.atan2(2.1 - maksud.target.y,
+          Math.max(0.5, Math.hypot(maksud.target.x - maksud.dari.x,
+            maksud.target.z - maksud.dari.z)));
+    }
+    const keadaan = { id, animasi: dasar.animasi, postur: dasar.postur,
+      gesture: dasar.gesture, gestureDurasi: durasi,
+      idleKonteks: dasar.idleKonteks || 'santai',
+      ekspresiIntensitas: intensity, lihatYaw, lihatPitch,
+      sisiGesture: tangan, kualitas: maksud.kualitas || 'standard' };
+    return { maksud: nama, gesture: dasar.gesture, postur: dasar.postur,
+      animasi: dasar.animasi, durasi, intensity, speed, style,
+      handPreference: tangan, lihatYaw, lihatPitch,
+      fase: dasar.gesture ? faseGesture(dasar.gesture, 0, { id }) : null,
+      parameter: { amplitudo: 0.55 + intensity * 0.55,
+        kecepatan: speed, jedaReaksi: variasiKarakter(id, nama).jedaReaksi,
+        tanganUtama: tangan, tanganLainDiam: true },
+      keadaan };
+  }
+
   global.Gesture = { hitung, poseKosong, KUNCI, GESTURE, TAHAN, POSTUR, EKSPRESI,
     EKSPRESI_KELOMPOK, EKSPRESI_ALIAS, AKSEN, AKSEN_ALIAS, AKSEN_EKSPRESI,
     normalisasiEkspresi, normalisasiAksen,
     KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah,
-    bentukMulutBicara };
+    bentukMulutBicara,
+    hashDeterministik, variasiKarakter, EASING, easing, durasiGesture,
+    FASE_URUTAN, faseGesture, titikArcTangan, ikTanganNatural,
+    rangkaianAmbil, geserBeratBadan, idleKontekstual, EMOSI_TUBUH,
+    emosiBahasaTubuh, koordinasiTatap, PRESET_KUALITAS, presetKualitas,
+    lapisanGerak, poseDariLapisan, blendPose, buatPencampurGerak,
+    MAKSUD, terjemahMaksud };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Gesture;
 })(typeof window !== 'undefined' ? window : globalThis);

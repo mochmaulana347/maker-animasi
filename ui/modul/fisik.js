@@ -228,87 +228,150 @@
     return daftar;
   }
 
-  // ---------- collision swept AABB ----------
-  // Karakter = AABB setengah lebar hx, setengah dalam hz, tinggi badan.
-  // Gerak dari->ke diuji kontinu (slab method per sumbu + substep) dan
-  // digeser menyusuri permukaan (slide), bukan berhenti total.
-  function sweptAABB(dari, ke, setengah, penghalang) {
+  // ---------- collision swept AABB (v2.0: multi-kontak + sliding) ----------
+  // Karakter = AABB setengah lebar hx, setengah dalam hz. Gerak dari->ke
+  // diuji kontinu (slab method per sumbu, CCD eksak) lalu sisa gerakan
+  // DIPROYEKSIKAN ke bidang singgung permukaan (wall sliding): komponen
+  // yang menembus dinding dibuang, komponen menyamping dipertahankan
+  // penuh — jalan diagonal ke meja tetap meluncur ke samping, bukan
+  // berhenti total. Resolusi iteratif multi-kontak menangani sudut &
+  // beberapa collider sekaligus; depenetration dibatasi per panggilan
+  // supaya karakter yang spawn di dalam kotak tidak terlempar ekstrem
+  // (keluar bertahap beberapa frame, tanpa teleport). Sumbu horizontal
+  // (XZ) dipisah dari vertikal: y hanya menentukan apakah kotak relevan
+  // (di atas kotak / di bawah dasar kotak = lewat), tinggi tanah urusan
+  // tinggiTanah()/gerakLangkah.
+  const KULIT_KONTAK = 0.0015;   // jarak aman dari permukaan: anti getar
+  function batasKotak(k, setengah, y, tinggiKarakter) {
+    if (!k || k.solid === false) return null;
+    const tinggiKotak = k.tinggi == null ? 3 : k.tinggi;
+    const y0 = k.y0 || 0;
+    if (y >= y0 + tinggiKotak) return null;                    // di atas kotak
+    if (tinggiKarakter != null && y + tinggiKarakter <= y0) return null; // di bawah
+    return {
+      minX: (k.x || 0) - (k.w || 1) / 2 - setengah.x,
+      maxX: (k.x || 0) + (k.w || 1) / 2 + setengah.x,
+      minZ: (k.z || 0) - (k.d || 1) / 2 - setengah.z,
+      maxZ: (k.z || 0) + (k.d || 1) / 2 + setengah.z,
+      nama: k.nama || 'penghalang', kotak: k,
+    };
+  }
+  function sweptAABB(dari, ke, setengah, penghalang, opsi) {
+    opsi = opsi || {};
     let pos = { x: dari.x, y: dari.y || 0, z: dari.z };
-    const tabrak = [];
+    const tabrak = [], kontak = [], kontakKunci = new Set();
+    const catatKontak = (b, normal, penetrasi) => {
+      if (!tabrak.includes(b.nama)) tabrak.push(b.nama);
+      const kunci = b.nama + '|' + normal.x + ',' + normal.z;
+      if (kontakKunci.has(kunci)) return;
+      kontakKunci.add(kunci);
+      kontak.push({ titik: { x: pos.x, y: pos.y, z: pos.z },
+        normal: { x: normal.x, z: normal.z },
+        penghalang: b.nama, penetrasi: penetrasi || 0 });
+    };
+    const batas = (penghalang || [])
+      .map(k => batasKotak(k, setengah, pos.y, opsi.tinggi))
+      .filter(Boolean);
     const total = { x: ke.x - dari.x, z: ke.z - dari.z };
     const jarak = Math.hypot(total.x, total.z);
-    const langkah = Math.max(1, Math.ceil(jarak / 0.08));   // substep CCD
+    // batas dorong keluar per panggilan (anti lemparan ekstrem)
+    let sisaDorong = opsi.maksDorong == null
+      ? Math.max(0.55, jarak + 0.35) : opsi.maksDorong;
+    let terdorong = 0, penetrasiMaks = 0;
+
+    // Depenetration iteratif: selesaikan penetrasi terdalam dulu, ulangi
+    // karena keluar dari satu kotak bisa masuk kotak lain (sudut).
+    // Posisi yang berulang = terjepit di antara collider: berhenti di
+    // titik paling dangkal, jangan bergetar bolak-balik.
+    function depenetration() {
+      const pernah = new Set();
+      for (let iter = 0; iter < 8; iter++) {
+        let terburuk = null;
+        for (const b of batas) {
+          if (pos.x <= b.minX || pos.x >= b.maxX ||
+              pos.z <= b.minZ || pos.z >= b.maxZ) continue;
+          const keluar = [
+            { d: pos.x - b.minX, nx: -1, nz: 0, x: b.minX - KULIT_KONTAK, z: pos.z },
+            { d: b.maxX - pos.x, nx: 1, nz: 0, x: b.maxX + KULIT_KONTAK, z: pos.z },
+            { d: pos.z - b.minZ, nx: 0, nz: -1, x: pos.x, z: b.minZ - KULIT_KONTAK },
+            { d: b.maxZ - pos.z, nx: 0, nz: 1, x: pos.x, z: b.maxZ + KULIT_KONTAK },
+          ].sort((a, c) => a.d - c.d)[0];
+          if (!terburuk || keluar.d > terburuk.keluar.d)
+            terburuk = { b, keluar };
+        }
+        if (!terburuk || sisaDorong <= 1e-6) return;
+        const { b, keluar } = terburuk;
+        penetrasiMaks = Math.max(penetrasiMaks, keluar.d);
+        const kunciPos = pos.x.toFixed(4) + ',' + pos.z.toFixed(4);
+        if (pernah.has(kunciPos)) return;      // jepitan sudut: diam stabil
+        pernah.add(kunciPos);
+        const langkahDorong = Math.min(keluar.d + KULIT_KONTAK, sisaDorong);
+        const rasio = langkahDorong / (keluar.d + KULIT_KONTAK);
+        pos = { x: pos.x + (keluar.x - pos.x) * rasio, y: pos.y,
+          z: pos.z + (keluar.z - pos.z) * rasio };
+        sisaDorong -= langkahDorong; terdorong += langkahDorong;
+        catatKontak(b, { x: keluar.nx, z: keluar.nz }, keluar.d);
+        if (rasio < 1) return;                 // jatah dorong habis frame ini
+      }
+    }
+
+    // Substep CCD: slab method sendiri eksak untuk satu kotak, substep
+    // membuat urutan kontak multi-collider & sudut tetap benar dan
+    // objek tipis tidak pernah terlewat walau kecepatan sangat tinggi.
+    const langkah = Math.max(1, Math.min(320, Math.ceil(jarak / 0.1)));
+    let meluncur = false;
     for (let s = 0; s < langkah; s++) {
       let sisa = { x: total.x / langkah, z: total.z / langkah };
-      for (let iter = 0; iter < 3; iter++) {
-        // dorong keluar dulu bila mulai dari dalam kotak (termasuk diam)
-        let didorong = false;
-        for (const k of penghalang || []) {
-          const tinggiKotak = k.tinggi == null ? 3 : k.tinggi;
-          if (pos.y >= tinggiKotak) continue;
-          const minX = (k.x || 0) - (k.w || 1) / 2 - setengah.x;
-          const maxX = (k.x || 0) + (k.w || 1) / 2 + setengah.x;
-          const minZ = (k.z || 0) - (k.d || 1) / 2 - setengah.z;
-          const maxZ = (k.z || 0) + (k.d || 1) / 2 + setengah.z;
-          if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
-            const keluar = [
-              { d: pos.x - minX, x: minX, z: pos.z }, { d: maxX - pos.x, x: maxX, z: pos.z },
-              { d: pos.z - minZ, x: pos.x, z: minZ }, { d: maxZ - pos.z, x: pos.x, z: maxZ },
-            ].sort((a, b) => a.d - b.d)[0];
-            pos = { x: keluar.x, y: pos.y, z: keluar.z };
-            const nama = k.nama || 'penghalang';
-            if (!tabrak.includes(nama)) tabrak.push(nama);
-            didorong = true;
-          }
-        }
+      depenetration();
+      for (let iter = 0; iter < 4; iter++) {
         if (Math.abs(sisa.x) < 1e-9 && Math.abs(sisa.z) < 1e-9) break;
-        let tMin = 1, sumbuMin = null, kotakMin = null;
-        for (const k of penghalang || []) {
-          const tinggiKotak = k.tinggi == null ? 3 : k.tinggi;
-          if (pos.y >= tinggiKotak) continue;              // di atas kotak
-          const minX = (k.x || 0) - (k.w || 1) / 2 - setengah.x;
-          const maxX = (k.x || 0) + (k.w || 1) / 2 + setengah.x;
-          const minZ = (k.z || 0) - (k.d || 1) / 2 - setengah.z;
-          const maxZ = (k.z || 0) + (k.d || 1) / 2 + setengah.z;
-          // sudah di dalam: dorong keluar lewat sisi terdekat
-          if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
-            const keluar = [
-              { d: pos.x - minX, x: minX, z: pos.z }, { d: maxX - pos.x, x: maxX, z: pos.z },
-              { d: pos.z - minZ, x: pos.x, z: minZ }, { d: maxZ - pos.z, x: pos.x, z: maxZ },
-            ].sort((a, b) => a.d - b.d)[0];
-            pos = { x: keluar.x, y: pos.y, z: keluar.z };
-            if (!tabrak.includes(k.nama || 'penghalang')) tabrak.push(k.nama || 'penghalang');
-            continue;
-          }
-          let tAwal = 0, tAkhir = 1, sumbu = null, ok = true;
-          for (const [p, v, mn, mx, namaSumbu] of [
-            [pos.x, sisa.x, minX, maxX, 'x'], [pos.z, sisa.z, minZ, maxZ, 'z']]) {
-            if (Math.abs(v) < 1e-12) { if (p <= mn || p >= mx) { ok = false; break; } }
-            else {
+        let tMin = 1, normalMin = null, kotakMin = null;
+        for (const b of batas) {
+          let tAwal = 0, tAkhir = 1, normal = null, ok = true;
+          for (const [p, v, mn, mx, nx, nz] of [
+            [pos.x, sisa.x, b.minX, b.maxX, v => -Math.sign(v), () => 0],
+            [pos.z, sisa.z, b.minZ, b.maxZ, () => 0, v => -Math.sign(v)]]) {
+            if (Math.abs(v) < 1e-12) {
+              if (p <= mn || p >= mx) { ok = false; break; }
+            } else {
               let t1 = (mn - p) / v, t2 = (mx - p) / v;
               if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
-              if (t1 > tAwal) { tAwal = t1; sumbu = namaSumbu; }
+              if (t1 > tAwal) { tAwal = t1; normal = { x: nx(v), z: nz(v) }; }
               tAkhir = Math.min(tAkhir, t2);
               if (tAwal > tAkhir) { ok = false; break; }
             }
           }
-          if (ok && tAwal >= 0 && tAwal < tMin) { tMin = tAwal; sumbuMin = sumbu; kotakMin = k; }
+          if (ok && normal && tAwal >= 0 && tAwal < tMin) {
+            tMin = tAwal; normalMin = normal; kotakMin = b;
+          }
         }
-        if (!kotakMin) { pos.x += sisa.x; pos.z += sisa.z; sisa = { x: 0, z: 0 }; }
-        else {
-          const t = Math.max(0, tMin - 1e-4);
-          pos.x += sisa.x * t; pos.z += sisa.z * t;
-          sisa = { x: sisa.x * (1 - t), z: sisa.z * (1 - t) };
-          if (sumbuMin === 'x') sisa.x = 0; else if (sumbuMin === 'z') sisa.z = 0;
-          const nama = kotakMin.nama || 'penghalang';
-          if (!tabrak.includes(nama)) tabrak.push(nama);
+        if (!kotakMin) { pos.x += sisa.x; pos.z += sisa.z; sisa = { x: 0, z: 0 }; break; }
+        // maju sampai permukaan, sisakan kulit kontak, lalu proyeksikan
+        // sisa gerakan ke bidang singgung (wall sliding sebenarnya)
+        pos.x += sisa.x * tMin; pos.z += sisa.z * tMin;
+        pos.x += normalMin.x * KULIT_KONTAK;
+        pos.z += normalMin.z * KULIT_KONTAK;
+        sisa = { x: sisa.x * (1 - tMin), z: sisa.z * (1 - tMin) };
+        const tembus = sisa.x * normalMin.x + sisa.z * normalMin.z;
+        if (tembus < 0) {
+          sisa.x -= tembus * normalMin.x;
+          sisa.z -= tembus * normalMin.z;
         }
+        if (Math.hypot(sisa.x, sisa.z) > 1e-6) meluncur = true;
+        catatKontak(kotakMin, normalMin, 0);
+        depenetration();
       }
     }
-    return { pos, tabrak };
+    depenetration();
+    return { pos, tabrak, kontak, meluncur,
+      penetrasi: penetrasiMaks, terdorong };
   }
   // Pisahkan karakter yang bertumpuk (jarak minimum antar pusat badan).
-  function pisahAntarkarakter(daftar, jarakMin) {
+  // opsi.penghalang: hasil pisah tidak boleh mendorong karakter masuk
+  // dinding — tiap karakter didepenetration lagi setelah dipisah.
+  function pisahAntarkarakter(daftar, jarakMin, opsi) {
+    if (jarakMin && typeof jarakMin === 'object') { opsi = jarakMin; jarakMin = null; }
+    opsi = opsi || {};
     jarakMin = jarakMin || 0.62;
     const hasil = daftar.map(d => ({ id: d.id, x: d.x, z: d.z, y: d.y || 0, diam: !!d.diam }));
     for (let iter = 0; iter < 4; iter++) {
@@ -324,8 +387,45 @@
         else if (a.diam && !b.diam) { b.x += ux * dorong * 2; b.z += uz * dorong * 2; }
         else if (!a.diam && b.diam) { a.x -= ux * dorong * 2; a.z -= uz * dorong * 2; }
       }
+      if (opsi.penghalang && opsi.penghalang.length) {
+        const setengah = opsi.setengah || { x: RADIUS_KAPSUL, z: RADIUS_KAPSUL };
+        for (const h of hasil) {
+          const r = sweptAABB(h, h, setengah, opsi.penghalang);
+          h.x = r.pos.x; h.z = r.pos.z;
+        }
+      }
     }
     return hasil;
+  }
+  // Steering lokal menghindari karakter bergerak: dorongan menjauh +
+  // geser menyamping ke kanan sendiri (aturan kanan deterministik,
+  // jadi dua karakter berpapasan memilih sisi berlawanan dan lewat),
+  // plus perlambatan saat berhadapan sangat dekat. Mengembalikan
+  // vektor koreksi kecepatan {x,z,faktorKecepatan}.
+  function hindariKarakter(state, lain, opsi) {
+    opsi = opsi || {};
+    const radius = opsi.radius || 0.62;
+    const jangkau = opsi.jangkau || 1.35;
+    let x = 0, z = 0, faktor = 1;
+    const arah = opsi.arah || { x: Math.sin(state.hadap || 0), z: Math.cos(state.hadap || 0) };
+    const kanan = { x: -arah.z, z: arah.x };
+    for (const o of lain || []) {
+      if (!o || (state.id != null && o.id === state.id)) continue;
+      const dx = state.x - o.x, dz = state.z - o.z;
+      const d = Math.hypot(dx, dz);
+      if (d > jangkau || Math.abs((state.y || 0) - (o.y || 0)) > 1.2) continue;
+      const diDepan = -(dx * arah.x + dz * arah.z);   // >0: dia di depan saya
+      const menyamping = -(dx * kanan.x + dz * kanan.z);
+      const kuat = jepit(1 - d / jangkau, 0, 1);
+      if (d > 1e-6) { x += dx / d * kuat * 0.9; z += dz / d * kuat * 0.9; }
+      if (diDepan > 0 && Math.abs(menyamping) < radius) {
+        // berpapasan: ambil sisi kanan sendiri, makin kuat makin dekat
+        const geser = kuat * 1.5 * (1 - Math.abs(menyamping) / radius);
+        x += kanan.x * geser; z += kanan.z * geser;
+        if (d < radius * 1.15) faktor = Math.min(faktor, 0.45);
+      }
+    }
+    return { x, z, faktorKecepatan: faktor };
   }
 
   // ---------- batas sendi & keseimbangan ----------
@@ -700,11 +800,23 @@
   // yang lebih sempit dari diameter karakter otomatis tertutup.
   function cariJalur(dari, ke, penghalang, opsi) {
     opsi = opsi || {};
-    const radius = opsi.radius == null ? RADIUS_KAPSUL : opsi.radius;
+    // margin clearance: jalur tidak mepet permukaan (titik jalur yang
+    // hanya 0.01 dari collider membuat pure-pursuit memotong sudut dan
+    // karakter terjepit di pojok). Celah yang memang sempit dicoba lagi
+    // tanpa margin sebelum dinyatakan unreachable.
+    const margin = opsi.margin == null ? 0.06 : opsi.margin;
+    const hasil = cariJalurInti(dari, ke, penghalang, opsi, margin);
+    if (hasil.status === 'unreachable' && margin > 0 &&
+        !hasil.penghalangTujuan)
+      return cariJalurInti(dari, ke, penghalang, opsi, 0);
+    return hasil;
+  }
+  function cariJalurInti(dari, ke, penghalang, opsi, margin) {
+    const radius = (opsi.radius == null ? RADIUS_KAPSUL : opsi.radius) + margin;
     const sel = opsi.sel || 0.25;
     const batas = opsi.batas || 9.5;
     const solid = (penghalang || []).filter(k => k.solid !== false);
-    const tujuanDiDalam = titikDiDalamPenghalang(ke.x, ke.z, solid, radius);
+    const tujuanDiDalam = titikDiDalamPenghalang(ke.x, ke.z, solid, radius - margin);
     if (!tujuanDiDalam && segmenBebas(dari, ke, solid, radius))
       return { status: 'ok', jalur: [{ x: dari.x, z: dari.z }, { x: ke.x, z: ke.z }],
         panjang: Math.hypot(ke.x - dari.x, ke.z - dari.z) };
@@ -809,7 +921,11 @@
     // jalur hanya sampai titik bebas terdekat (berhenti sebelum menembus)
     const status = ketemu && !tujuanDiDalam ? 'ok' : 'unreachable';
     return { status, jalur, panjang,
-      penghalangTujuan: tujuanDiDalam ? (tujuanDiDalam.nama || 'penghalang') : null };
+      penghalangTujuan: tujuanDiDalam ? (tujuanDiDalam.nama || 'penghalang') : null,
+      penyebab: status === 'ok' ? null
+        : tujuanDiDalam
+          ? 'tujuan di dalam penghalang: ' + (tujuanDiDalam.nama || 'penghalang')
+          : 'tidak ada jalur bebas (terkurung atau celah lebih sempit dari badan)' };
   }
   // Posisi di sepanjang polyline jalur pada jarak busur s.
   function posisiDiJalur(jalur, s) {
@@ -828,57 +944,407 @@
     }
   }
 
+
+  // ---------- stuck detection, recovery & replanning dinamis (v2.0) ----------
+  /*
+   * PelacakMacet: membedakan "berhenti sengaja" dari "tersangkut".
+   * STUCK hanya bila SEMUA terpenuhi selama jendela waktu: ada perintah
+   * jalan, tujuan belum sampai & masih jauh, perpindahan berarti kecil
+   * (atau kemajuan ke tujuan kecil), dan tabrakan/tertahan berulang.
+   * Tanpa perintah jalan = diam sengaja, tidak pernah STUCK.
+   * update({pos, tujuan, perintahJalan, tabrak|kontak|tertahan, sampai, dt})
+   *   -> {status:'bergerak'|'diam'|'sampai'|'STUCK', macet, ...}
+   */
+  class PelacakMacet {
+    constructor(opsi) {
+      opsi = opsi || {};
+      this.jendela = opsi.jendela || 0.9;          // detik pengamatan
+      this.ambangGerak = opsi.ambangGerak || 0.07; // perpindahan berarti min
+      this.ambangKemajuan = opsi.ambangKemajuan || 0.05;
+      this.ambangTabrak = opsi.ambangTabrak || 3;  // frame tabrakan min
+      this.reset();
+    }
+    reset() {
+      this.jangkar = null; this.waktu = 0; this.frameTabrak = 0;
+      this.frameTotal = 0; this.jarakAwal = null; this.macet = false;
+      this.posMacet = null;
+      this.penyebab = null;
+    }
+    update(sinyal) {
+      const dt = jepit(sinyal.dt || 1 / 30, 0.001, 0.25);
+      const pos = sinyal.pos, tujuan = sinyal.tujuan;
+      const jarakTujuan = tujuan
+        ? Math.hypot(tujuan.x - pos.x, tujuan.z - pos.z) : 0;
+      if (sinyal.sampai || (tujuan && jarakTujuan <= 0.07)) {
+        this.reset();
+        return { status: 'sampai', macet: false, jarakTujuan };
+      }
+      if (!sinyal.perintahJalan) {                 // berhenti sengaja
+        this.reset();
+        return { status: 'diam', macet: false, jarakTujuan };
+      }
+      const adaTabrakAwal = sinyal.tertahan ||
+        (sinyal.tabrak && sinyal.tabrak.length) ||
+        (sinyal.kontak && sinyal.kontak.length);
+      if (this.macet && this.posMacet) {
+        // STUCK terkunci sampai benar-benar bergerak berarti lagi
+        const lolos = Math.hypot(pos.x - this.posMacet.x,
+          pos.z - this.posMacet.z) > this.ambangGerak * 2;
+        if (!lolos && adaTabrakAwal)
+          return { status: 'STUCK', macet: true, jarakTujuan,
+            penyebab: this.penyebab };
+        this.macet = false; this.posMacet = null; this.jangkar = null;
+      }
+      if (!this.jangkar) {
+        this.jangkar = { x: pos.x, z: pos.z };
+        this.jarakAwal = jarakTujuan;
+        this.waktu = 0; this.frameTabrak = 0; this.frameTotal = 0;
+      }
+      this.waktu += dt; this.frameTotal++;
+      const adaTabrak = sinyal.tertahan ||
+        (sinyal.tabrak && sinyal.tabrak.length) ||
+        (sinyal.kontak && sinyal.kontak.length);
+      if (adaTabrak) this.frameTabrak++;
+      const perpindahan = Math.hypot(pos.x - this.jangkar.x, pos.z - this.jangkar.z);
+      const kemajuan = this.jarakAwal - jarakTujuan;
+      if (this.waktu >= this.jendela) {
+        const diamBerarti = perpindahan < this.ambangGerak;
+        const takMaju = kemajuan < this.ambangKemajuan &&
+          this.frameTabrak >= Math.max(this.ambangTabrak, this.frameTotal * 0.5);
+        if ((diamBerarti && this.frameTabrak >= this.ambangTabrak) || takMaju) {
+          this.macet = true;
+          const nama = (sinyal.tabrak && sinyal.tabrak[0]) ||
+            (sinyal.kontak && sinyal.kontak[0] && sinyal.kontak[0].penghalang) ||
+            'penghalang';
+          this.penyebab = 'tersangkut di ' + nama +
+            ' (bergerak ' + perpindahan.toFixed(2) + ' dalam ' +
+            this.waktu.toFixed(1) + ' dtk, tujuan masih ' +
+            jarakTujuan.toFixed(2) + ')';
+          const hasil = { status: 'STUCK', macet: true, jarakTujuan,
+            perpindahan, kemajuan, frameTabrak: this.frameTabrak,
+            penyebab: this.penyebab };
+          this.posMacet = { x: pos.x, z: pos.z };
+          this.jangkar = null;                     // jendela berikutnya segar
+          return hasil;
+        }
+        // bergerak berarti: jangkar digeser, bukan macet
+        this.jangkar = { x: pos.x, z: pos.z };
+        this.jarakAwal = jarakTujuan;
+        this.waktu = 0; this.frameTabrak = 0; this.frameTotal = 0;
+        this.macet = false;
+      }
+      return { status: 'bergerak', macet: false, jarakTujuan,
+        perpindahan, kemajuan, frameTabrak: this.frameTabrak };
+    }
+  }
+  // Periksa jalur yang sudah direncanakan terhadap penghalang BARU
+  // (objek berpindah menutup jalur / pintu dibuka): segmen mana yang
+  // kini terhalang dan oleh apa.
+  function periksaJalur(jalur, penghalangBaru, opsi) {
+    opsi = opsi || {};
+    const radius = opsi.radius == null ? RADIUS_KAPSUL : opsi.radius;
+    const solid = (penghalangBaru || []).filter(k => k.solid !== false);
+    const segmenTerhalang = [], namaPenghalang = [];
+    let titikHalang = null;
+    for (let i = 1; i < (jalur || []).length; i++) {
+      const a = jalur[i - 1], b = jalur[i];
+      const langkah = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.07));
+      for (let j = 0; j <= langkah; j++) {
+        const t = j / langkah;
+        const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+        const kena = titikDiDalamPenghalang(x, z, solid, radius);
+        if (kena) {
+          if (!segmenTerhalang.includes(i - 1)) segmenTerhalang.push(i - 1);
+          const nama = kena.nama || 'penghalang';
+          if (!namaPenghalang.includes(nama)) namaPenghalang.push(nama);
+          if (!titikHalang) titikHalang = { x, z, penghalang: nama };
+          break;
+        }
+      }
+    }
+    return { aman: segmenTerhalang.length === 0,
+      terhalang: segmenTerhalang.length > 0,
+      segmenTerhalang, penghalang: namaPenghalang, titikHalang };
+  }
+  /*
+   * Rencanakan ulang dari posisi kini. Urutan: jalur langsung -> jalur
+   * alternatif aman (titik pendekatan di sekeliling tujuan bila tujuan
+   * sendiri di dalam penghalang) -> unreachable + penyebab.
+   * Tanpa teleport: jalur selalu mulai dari posisi kini.
+   */
+  function rencanakanUlang(dari, tujuan, penghalang, opsi) {
+    opsi = opsi || {};
+    const hasil = cariJalur(dari, tujuan, penghalang, opsi);
+    if (hasil.status === 'ok')
+      return Object.assign({}, hasil, { alternatif: false, penyebab: null });
+    // alternatif aman: berhenti di titik bebas terdekat ke tujuan
+    const radius = opsi.radius == null ? RADIUS_KAPSUL : opsi.radius;
+    let terbaik = null;
+    for (const r of [0.75, 1.1, 1.5]) {
+      for (let a = 0; a < 12; a++) {
+        const sudut = a / 12 * Math.PI * 2;
+        const calon = { x: tujuan.x + Math.sin(sudut) * r,
+          z: tujuan.z + Math.cos(sudut) * r };
+        if (titikDiDalamPenghalang(calon.x, calon.z, penghalang, radius)) continue;
+        const h = cariJalur(dari, calon, penghalang, opsi);
+        if (h.status !== 'ok') continue;
+        const skor = r + h.panjang * 0.05;
+        if (!terbaik || skor < terbaik.skor)
+          terbaik = { skor, jalur: h.jalur, panjang: h.panjang, titik: calon };
+      }
+      if (terbaik) break;
+    }
+    if (terbaik && opsi.terimaAlternatif !== false)
+      return { status: 'alternatif', jalur: terbaik.jalur,
+        panjang: terbaik.panjang, alternatif: true,
+        titikBerhenti: terbaik.titik,
+        penyebab: hasil.penyebab };
+    return { status: 'unreachable', jalur: hasil.jalur,
+      panjang: hasil.panjang, alternatif: false,
+      penghalangTujuan: hasil.penghalangTujuan || null,
+      penyebab: hasil.penyebab || 'tidak ada jalur bebas' };
+  }
+  // Titik kejar (pure pursuit) di polyline: proyeksi posisi kini lalu
+  // maju sejauh jarakPandang — belokan halus, tidak memotong sudut
+  // penghalang seperti mengejar waypoint jauh secara membabi buta.
+  function titikKejarJalur(jalur, pos, jarakPandang) {
+    if (!jalur || !jalur.length) return null;
+    if (jalur.length === 1) return { x: jalur[0].x, z: jalur[0].z, s: 0, sisa: 0 };
+    let sTerbaik = 0, dTerbaik = Infinity, sAkum = 0, total = 0;
+    const segmen = [];
+    for (let i = 1; i < jalur.length; i++) {
+      const a = jalur[i - 1], b = jalur[i];
+      const d = Math.hypot(b.x - a.x, b.z - a.z);
+      segmen.push({ a, b, d, s0: sAkum }); sAkum += d; total += d;
+    }
+    for (const sg of segmen) {
+      const t = sg.d < 1e-9 ? 0 : jepit(
+        ((pos.x - sg.a.x) * (sg.b.x - sg.a.x) +
+         (pos.z - sg.a.z) * (sg.b.z - sg.a.z)) / (sg.d * sg.d), 0, 1);
+      const px = sg.a.x + (sg.b.x - sg.a.x) * t;
+      const pz = sg.a.z + (sg.b.z - sg.a.z) * t;
+      const d = Math.hypot(pos.x - px, pos.z - pz);
+      if (d < dTerbaik) { dTerbaik = d; sTerbaik = sg.s0 + sg.d * t; }
+    }
+    const s = Math.min(total, sTerbaik + (jarakPandang || 0.4));
+    const titik = posisiDiJalur(jalur, s);
+    return { x: titik.x, z: titik.z, s, sisa: total - sTerbaik, total };
+  }
+  function tandaPenghalang(penghalang) {
+    return (penghalang || []).map(k =>
+      (k.nama || '') + ':' + (k.x || 0).toFixed(2) + ',' + (k.z || 0).toFixed(2) +
+      ',' + (k.w || 1) + 'x' + (k.d || 1)).join(';');
+  }
+
   // ---------- collision-aware movement (kecepatan + delta time) ----------
-  // state: {x,z,y,hadap,kecepatanAktual}; target {x,z} atau jalur polyline.
-  // Mengembalikan state baru; animasi jalan mengikuti kecepatan aktual,
-  // tertahan penghalang = kecepatan aktual turun, bukan jalan di tempat.
+  /*
+   * state: {x,z,y,hadap,kecepatanAktual,id?,navigasi?}; target {x,z}
+   * atau jalur polyline. Mengembalikan state baru — PENTING: teruskan
+   * state hasil (termasuk .navigasi) ke panggilan berikutnya, di situlah
+   * pelacak macet & jalur pemulihan hidup. Animasi jalan mengikuti
+   * kecepatan aktual; tertahan penghalang = kecepatan aktual turun,
+   * bukan jalan di tempat.
+   *
+   * Urutan pemulihan otomatis saat tersangkut (tanpa teleport):
+   *   1. wall sliding (sweptAABB memproyeksikan gerak ke permukaan)
+   *   2. STUCK terdeteksi PelacakMacet -> hitung ulang jalur dari
+   *      posisi kini (rencanakanUlang)
+   *   3. jalur alternatif aman (titik pendekatan) bila tujuan di dalam
+   *      penghalang
+   *   4. tak ada jalur -> statusGerak 'unreachable' + penyebab, berhenti
+   *      stabil (tidak bergetar, tidak mencoba tanpa batas: maks
+   *      opsi.maksPercobaan, bawaan 3, per tujuan; berubah tujuan /
+   *      penghalang = percobaan segar, mis. pintu dibuka)
+   * Jalur aktif juga diperiksa tiap langkah terhadap penghalang kini:
+   * objek berpindah menutup jalur -> replanning dinamis.
+   * opsi: {penghalang, permukaan, kecepatan, radius, akselerasi,
+   *        karakterLain:[{id,x,z,y}], pemulihan:true, maksPercobaan,
+   *        hadapTetap, terimaAlternatif}
+   * Hasil tambahan: statusGerak ('bergerak'|'diam'|'sampai'|'STUCK'|
+   *   'RECOVERING'|'unreachable'), kontak[], penyebab, jalurAktif,
+   *   percobaanPemulihan, macet, meluncur.
+   */
   function gerakLangkah(state, target, dt, opsi) {
     opsi = opsi || {};
     dt = jepit(dt || 1 / 30, 0.001, 0.1);
     const penghalang = opsi.penghalang || [];
     const radius = opsi.radius == null ? RADIUS_KAPSUL : opsi.radius;
     const vMaks = opsi.kecepatan || 1.55;
-    let tujuan = target;
-    if (Array.isArray(target)) {           // polyline: kejar titik berikutnya
-      tujuan = target.find(p => Math.hypot(p.x - state.x, p.z - state.z) > 0.12)
-        || target[target.length - 1];
+    const pemulihan = opsi.pemulihan !== false;
+    const maksPercobaan = opsi.maksPercobaan == null ? 3 : opsi.maksPercobaan;
+    const jalurDiberi = Array.isArray(target) ? target : null;
+    const tujuan = jalurDiberi
+      ? jalurDiberi[jalurDiberi.length - 1] : target;
+    const kunciTujuan = tujuan.x.toFixed(2) + ',' + tujuan.z.toFixed(2);
+    const tanda = tandaPenghalang(penghalang);
+    let nav = state.navigasi;
+    if (!nav || nav.kunciTujuan !== kunciTujuan) {
+      nav = { kunciTujuan, jalur: jalurDiberi, alternatif: false,
+        pelacak: new PelacakMacet(opsi.pelacak), percobaan: 0,
+        status: 'bergerak', penyebab: null, tanda, waktu: 0,
+        replanTerakhir: -9, kemajuanSejakPulih: 0, posPulih: null,
+        titikBerhenti: null };
     }
-    const dx = tujuan.x - state.x, dz = tujuan.z - state.z;
-    const jarak = Math.hypot(dx, dz);
+    if (nav.tanda !== tanda) {
+      // lingkungan berubah (objek pindah / pintu dibuka): kunci
+      // unreachable lama gugur, jalur aktif wajib diperiksa ulang
+      nav.tanda = tanda;
+      if (nav.status === 'unreachable') { nav.status = 'bergerak'; nav.percobaan = 0; }
+      nav.perluPeriksa = true;
+    }
+    nav.waktu += dt;
+    const jarakTujuan = Math.hypot(tujuan.x - state.x, tujuan.z - state.z);
+    const tujuanEfektif = nav.titikBerhenti || tujuan;
+    const jarakEfektif = Math.hypot(tujuanEfektif.x - state.x,
+      tujuanEfektif.z - state.z);
+
+    const buatHasil = (pos, v, vAnim, ekstra) => {
+      const tanah = tinggiTanah(pos.x, pos.z, opsi.permukaan || []);
+      const ySbl = state.y || 0;
+      const y = Math.abs(tanah - ySbl) < 0.02 ? tanah
+        : ySbl + jepit(tanah - ySbl, -3.2 * dt, 3.2 * dt);
+      return Object.assign({ x: pos.x, z: pos.z, y,
+        hadap: ekstra.hadap, kecepatanAktual: v, kecepatanAnimasi: vAnim,
+        tertahan: !!ekstra.tertahan, tabrak: ekstra.tabrak || [],
+        kontak: ekstra.kontak || [], meluncur: !!ekstra.meluncur,
+        sampai: !!ekstra.sampai, macet: !!ekstra.macet,
+        statusGerak: ekstra.statusGerak, penyebab: nav.penyebab,
+        jalurAktif: nav.jalur, percobaanPemulihan: nav.percobaan,
+        navigasi: nav, id: state.id,
+        collider: buatColliderKarakter({ x: pos.x, y, z: pos.z },
+          { radius, id: state.id }) }, {});
+    };
+
+    // sudah sampai (atau berhenti di titik alternatif aman)
+    if (jarakEfektif <= 0.05) {
+      nav.status = nav.alternatif ? 'unreachable' : 'sampai';
+      if (nav.alternatif && !nav.penyebab)
+        nav.penyebab = 'tujuan tidak terjangkau, berhenti di titik aman terdekat';
+      return buatHasil(state, 0, 0, { hadap: state.hadap || 0,
+        sampai: !nav.alternatif, statusGerak: nav.status });
+    }
+    // unreachable terkunci: diam stabil sampai tujuan/penghalang berubah
+    if (nav.status === 'unreachable') {
+      return buatHasil(state, 0, 0, { hadap: state.hadap || 0,
+        statusGerak: 'unreachable', tertahan: true });
+    }
+
+    // replanning dinamis: jalur aktif kini terhalang objek yang berpindah
+    let statusFrame = nav.status === 'RECOVERING' ? 'RECOVERING' : 'bergerak';
+    // hanya periksa ulang bila lingkungan berubah sejak jalur dibuat;
+    // memeriksa tiap frame membuat jalur memicu replan dirinya sendiri
+    // saat karakter sedikit menyimpang di sudut collider
+    if (pemulihan && nav.jalur && penghalang.length &&
+        nav.tandaJalur !== tanda &&
+        nav.waktu - nav.replanTerakhir > 0.3) {
+      const periksa = periksaJalur(nav.jalur, penghalang, { radius });
+      if (periksa.aman) nav.tandaJalur = tanda;
+      else if (nav.percobaan < maksPercobaan) {
+        const ulang = rencanakanUlang(state, tujuan, penghalang,
+          { radius, terimaAlternatif: opsi.terimaAlternatif });
+        nav.percobaan++; nav.replanTerakhir = nav.waktu;
+        if (!nav.posPulih) nav.posPulih = { x: state.x, z: state.z };
+        if (ulang.status === 'unreachable') {
+          nav.status = 'unreachable'; nav.penyebab = ulang.penyebab;
+          return buatHasil(state, 0, 0, { hadap: state.hadap || 0,
+            statusGerak: 'unreachable', tertahan: true,
+            tabrak: periksa.penghalang });
+        }
+        nav.jalur = ulang.jalur; nav.tandaJalur = tanda;
+        nav.alternatif = !!ulang.alternatif;
+        nav.titikBerhenti = ulang.titikBerhenti || null;
+        nav.penyebab = ulang.penyebab || null;
+        nav.status = 'RECOVERING'; statusFrame = 'RECOVERING';
+        nav.pelacak.reset();
+      }
+    }
+    nav.perluPeriksa = false;
+
+    // titik kejar: jalur aktif (pure pursuit) atau tujuan langsung
+    let kejar = tujuanEfektif;
+    if (nav.jalur && nav.jalur.length > 1) {
+      const titik = titikKejarJalur(nav.jalur, state, 0.42);
+      if (titik) kejar = titik;
+    }
+    const dx = kejar.x - state.x, dz = kejar.z - state.z;
+    const jarakKejar = Math.hypot(dx, dz);
+    const arah = jarakKejar > 1e-9
+      ? { x: dx / jarakKejar, z: dz / jarakKejar } : { x: 0, z: 0 };
+    // navigasi lokal: hindari karakter bergerak lain
+    const hindar = opsi.karakterLain && opsi.karakterLain.length
+      ? hindariKarakter(state, opsi.karakterLain, { arah }) : null;
     const akselerasi = opsi.akselerasi || 6;
     let v = state.kecepatanAktual || 0;
-    const vMau = jarak < 0.03 ? 0 : Math.min(vMaks, Math.max(0.25, jarak * 2.2));
+    let vMau = Math.min(vMaks, Math.max(0.25, jarakEfektif * 2.2));
+    if (hindar) vMau *= hindar.faktorKecepatan;
     v += jepit(vMau - v, -akselerasi * dt, akselerasi * dt);
-    const langkah = Math.min(jarak, v * dt);
+    const langkah = Math.min(Math.max(jarakKejar, jarakEfektif * 0.999), v * dt);
+    let gerakX = arah.x * langkah, gerakZ = arah.z * langkah;
+    if (hindar) { gerakX += hindar.x * v * dt; gerakZ += hindar.z * v * dt; }
     const dari = { x: state.x, y: state.y || 0, z: state.z };
-    const ke = jarak < 1e-9 ? dari
-      : { x: state.x + dx / jarak * langkah, y: dari.y, z: state.z + dz / jarak * langkah };
-    // CCD: swept capsule (lingkaran radius) vs AABB, substep anti-tunneling
+    const ke = { x: state.x + gerakX, y: dari.y, z: state.z + gerakZ };
     const hasil = sweptAABB(dari, ke, { x: radius, z: radius }, penghalang);
     const gerakNyata = Math.hypot(hasil.pos.x - dari.x, hasil.pos.z - dari.z);
+    const gerakDiminta = Math.hypot(gerakX, gerakZ);
     const vAktual = gerakNyata / dt;
-    const tertahan = langkah > 0.005 && gerakNyata < langkah * 0.35;
-    // arah hadap terpisah dari arah gerak: berputar terbatas ke arah jalan
+    const tertahan = gerakDiminta > 0.005 && gerakNyata < gerakDiminta * 0.35;
     let hadap = state.hadap || 0;
-    if (jarak > 0.03 && !opsi.hadapTetap) {
+    if (jarakKejar > 0.03 && !opsi.hadapTetap) {
       const mau = Math.atan2(dx, dz);
       let beda = mau - hadap;
       while (beda > Math.PI) beda -= Math.PI * 2;
       while (beda < -Math.PI) beda += Math.PI * 2;
       hadap += jepit(beda, -3.4 * dt, 3.4 * dt);
     }
-    // ground detection + snapping halus (tangga/rampa/platform)
-    const tanah = tinggiTanah(hasil.pos.x, hasil.pos.z, opsi.permukaan || []);
-    const ySbl = state.y || 0;
-    const y = Math.abs(tanah - ySbl) < 0.02 ? tanah
-      : ySbl + jepit(tanah - ySbl, -3.2 * dt, 3.2 * dt);
-    return { x: hasil.pos.x, z: hasil.pos.z, y, hadap,
-      kecepatanAktual: tertahan ? vAktual : v,
-      kecepatanAnimasi: vAktual,          // kaki mengikuti gerak nyata
-      tertahan, tabrak: hasil.tabrak,
-      sampai: jarak <= Math.max(0.04, langkah),
-      collider: buatColliderKarakter({ x: hasil.pos.x, y, z: hasil.pos.z },
-        { radius, id: state.id }) };
+
+    // kemajuan nyata membatalkan hitungan percobaan lama
+    if (nav.posPulih &&
+        Math.hypot(hasil.pos.x - nav.posPulih.x,
+          hasil.pos.z - nav.posPulih.z) > 0.6) {
+      nav.percobaan = 0; nav.posPulih = null;
+      if (nav.status === 'RECOVERING') nav.status = 'bergerak';
+    }
+
+    // deteksi macet -> pemulihan berurutan
+    let macet = false;
+    if (pemulihan) {
+      const cek = nav.pelacak.update({ pos: hasil.pos, tujuan: tujuanEfektif,
+        perintahJalan: vMau > 0.05, tabrak: hasil.tabrak,
+        kontak: hasil.kontak, tertahan, dt });
+      if (cek.macet) {
+        macet = true;
+        if (nav.percobaan >= maksPercobaan) {
+          nav.status = 'unreachable';
+          nav.penyebab = 'pemulihan gagal setelah ' + maksPercobaan +
+            ' percobaan: ' + (cek.penyebab || 'tersangkut');
+          statusFrame = 'unreachable';
+        } else {
+          const ulang = rencanakanUlang(hasil.pos, tujuan, penghalang,
+            { radius, terimaAlternatif: opsi.terimaAlternatif });
+          nav.percobaan++; nav.replanTerakhir = nav.waktu;
+          if (!nav.posPulih) nav.posPulih = { x: hasil.pos.x, z: hasil.pos.z };
+          if (ulang.status === 'unreachable') {
+            nav.status = 'unreachable'; nav.penyebab = ulang.penyebab;
+            statusFrame = 'unreachable';
+          } else {
+            nav.jalur = ulang.jalur; nav.tandaJalur = tanda;
+            nav.alternatif = !!ulang.alternatif;
+            nav.titikBerhenti = ulang.titikBerhenti || null;
+            nav.penyebab = ulang.penyebab || cek.penyebab;
+            nav.status = 'RECOVERING'; statusFrame = 'RECOVERING';
+          }
+        }
+        nav.pelacak.reset();
+      }
+    }
+    const sampai = Math.hypot(tujuanEfektif.x - hasil.pos.x,
+      tujuanEfektif.z - hasil.pos.z) <= Math.max(0.05, langkah) &&
+      !nav.alternatif;
+    if (sampai) { nav.status = 'sampai'; statusFrame = 'sampai'; }
+    else if (statusFrame === 'bergerak' && macet) statusFrame = 'STUCK';
+    return buatHasil(hasil.pos, tertahan ? vAktual : v, vAktual, {
+      hadap, tertahan, tabrak: hasil.tabrak, kontak: hasil.kontak,
+      meluncur: hasil.meluncur, sampai, macet, statusGerak: statusFrame });
   }
 
   // ---------- schema scene script ----------
@@ -924,10 +1390,11 @@
     PENGHALANG_PANGGUNG,
     panjangLangkah, frekuensiLangkah, targetKaki, ikDuaSendi,
     permukaanDariNaskah, tinggiTanah, penghalangDariNaskah,
-    sweptAABB, pisahAntarkarakter, batasiSendi, pusatGravitasi,
+    sweptAABB, pisahAntarkarakter, hindariKarakter, batasiSendi, pusatGravitasi,
     RADIUS_KAPSUL, buatColliderKarakter, colliderDariObjek,
     daftarColliderLingkungan, titikDiDalamPenghalang, segmenBebas,
-    cariJalur, posisiDiJalur, gerakLangkah,
+    cariJalur, posisiDiJalur, gerakLangkah, PelacakMacet, periksaJalur,
+    rencanakanUlang, titikKejarJalur,
     MesinKeadaan, koreksiInteraksi, validasiTimeline, validasiSchema,
     jepit, lerp, halus,
   };

@@ -2,3 +2,5 @@ src-tauri/target/
 dist/
 *.mp4
 .render-*/
+# Local secrets written by `elevenlabs onboard`
+/.env

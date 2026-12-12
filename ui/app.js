@@ -749,6 +749,7 @@ function siapkanPost(w, h) {
           float dist = jarakPandangan(vUv);
           float coc = clamp(abs(dist - fokusJarak) / max(1.6, fokusJarak * 0.42), 0.0, 1.0);
           coc = pow(coc, 1.35) * dofKuat;
+          coc = min(coc, 0.85); // maxblur ala BokehPass: jangan berlebihan
           vec2 px = coc * 9.0 / resolusi;
           vec3 col = texture2D(tWarna, vUv).rgb * 0.24;
           col += texture2D(tWarna, vUv + vec2( px.x, 0.0)).rgb * 0.095;

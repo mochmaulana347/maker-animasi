@@ -427,5 +427,12 @@ console.log('Gesture natural');
     tatapAkhir.bobotBadan > 0.9);
 }
 
+{
+  const ccd = G.ccdIkTangan({x:0,y:1.4}, {x:0.25,y:1.05}, {x:0.3,y:0.7},
+    {x:0.55,y:1.15}, {iterasi:16});
+  cek('CCD IK tangan mencapai target (pola skinning_ik)', ccd.tercapai,
+    'galat=' + ccd.galat.toFixed(3));
+}
+
 console.log(`\n${lulus} lulus, ${gagal} gagal`);
 process.exit(gagal ? 1 : 0);

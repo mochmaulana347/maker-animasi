@@ -2064,13 +2064,48 @@
       keadaan };
   }
 
+
+  // CCD IK iteratif terbatas (pola CCDIKSolver dari contoh resmi
+  // webgl_animation_skinning_ik): putar tiap sendi bergantian dari
+  // ujung ke pangkal agar tangan mengejar target, dengan batas sudut
+  // per iterasi agar tidak patah. Rantai 2D bidang bahu->target.
+  function ccdIkTangan(bahu, sikuAwal, tanganAwal, target, opsi) {
+    opsi = opsi || {};
+    const iterasi = Math.max(1, Math.min(24, opsi.iterasi || 12));
+    const batas = opsi.batasSudut || 0.35; // rad per sendi per iterasi
+    let siku = { x: sikuAwal.x, y: sikuAwal.y, z: sikuAwal.z || 0 };
+    let tangan = { x: tanganAwal.x, y: tanganAwal.y, z: tanganAwal.z || 0 };
+    const putar = (titik, pusat, sudut) => {
+      const dx = titik.x - pusat.x, dy = titik.y - pusat.y;
+      const c = Math.cos(sudut), sn = Math.sin(sudut);
+      return { x: pusat.x + dx * c - dy * sn,
+        y: pusat.y + dx * sn + dy * c, z: titik.z };
+    };
+    const sudutKe = (pusat, dari, ke) => {
+      let a = Math.atan2(ke.y - pusat.y, ke.x - pusat.x) -
+        Math.atan2(dari.y - pusat.y, dari.x - pusat.x);
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return Math.max(-batas, Math.min(batas, a));
+    };
+    let galat = Math.hypot(target.x - tangan.x, target.y - tangan.y);
+    for (let i = 0; i < iterasi && galat > 0.005; i++) {
+      tangan = putar(tangan, siku, sudutKe(siku, tangan, target));
+      const aBahu = sudutKe(bahu, tangan, target);
+      siku = putar(siku, bahu, aBahu);
+      tangan = putar(tangan, bahu, aBahu);
+      galat = Math.hypot(target.x - tangan.x, target.y - tangan.y);
+    }
+    return { siku, tangan, galat, tercapai: galat <= 0.02 };
+  }
+
   global.Gesture = { hitung, poseKosong, KUNCI, GESTURE, TAHAN, POSTUR, EKSPRESI,
     EKSPRESI_KELOMPOK, EKSPRESI_ALIAS, AKSEN, AKSEN_ALIAS, AKSEN_EKSPRESI,
     normalisasiEkspresi, normalisasiAksen,
     KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah,
     bentukMulutBicara,
     hashDeterministik, variasiKarakter, EASING, easing, durasiGesture,
-    FASE_URUTAN, faseGesture, titikArcTangan, ikTanganNatural,
+    FASE_URUTAN, faseGesture, titikArcTangan, ikTanganNatural, ccdIkTangan,
     rangkaianAmbil, geserBeratBadan, idleKontekstual, EMOSI_TUBUH,
     emosiBahasaTubuh, koordinasiTatap, PRESET_KUALITAS, presetKualitas,
     lapisanGerak, poseDariLapisan, blendPose, buatPencampurGerak,

@@ -132,7 +132,7 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
 
-## v2.0.0 — Pengaturan Sederhana/Lanjutan, Reset, Motion & Collision Recovery
+## v2.0.1 — Pengaturan Sederhana/Lanjutan, Reset, Motion & Collision Recovery
 
 - **Mode Sederhana (bawaan)**: Kualitas Animasi (Preview/Standard/Cinematic),
   Kualitas Visual (Rendah/Sedang/Tinggi), Kamera (Auto Camera, Prioritas
@@ -164,3 +164,5 @@ Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/M
   JSON lama tetap kompatibel.
 - Uji: `node scripts/uji-pengaturan.js` (52), `node scripts/uji-motion.js`
   (52), `xvfb-run -a node scripts/uji-pengaturan-browser.mjs`.
+
+Referensi pola contoh resmi Three.js: `docs/REFERENSI-THREEJS.md`.

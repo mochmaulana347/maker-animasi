@@ -132,6 +132,17 @@ async function terapkanNaskah(obj, dariEditor) {
   tSekarang = 0; narasiTerakhir = -1;
   gambarFrame(0);
   $('infoNaskah').textContent = `${naskah.adegan.length} adegan • ${totalDurasi.toFixed(0)} detik • ${naskah.pemeran.length} pemeran`;
+  if (window.Interaksi && window.Interaksi.periksa) {
+    try {
+      const laporan = window.Interaksi.periksa(naskah, {
+        penghalang: p => window.Fisik ? window.Fisik.daftarColliderLingkungan(naskah, p) : [],
+        cariJalur: window.Fisik ? window.Fisik.cariJalur : null });
+      const hitung = t => laporan.filter(l => l.tingkat === t).length;
+      const el = $('infoInspector');
+      if (el) el.textContent = `Inspector: ${hitung('Error')} error • ${hitung('Warning')} warning • ${hitung('Suggestion')} saran` +
+        (laporan.length ? ' — ' + laporan.slice(0, 3).map(l => l.pesan).join('; ') : ' — bersih');
+    } catch (e) { /* inspector tidak boleh menggagalkan naskah */ }
+  }
   bangunDirector();
   status('Naskah siap. Tekan Putar untuk pratinjau, atau Render MP4.' +
     ((naskah._peringatanSchema || []).length
@@ -941,6 +952,7 @@ function gambarFrame(t, dtAnim) {
     p.karakter.setKeadaan(keadaan);
     p.karakter.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   }
+  suaraFrame(t, i, a, dialogAktif, keadaanSemua);
   panggung.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   if (efekCuaca) efekCuaca.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   aturKamera(t);
@@ -1061,6 +1073,60 @@ const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(
 
 // ---------- musik prosedural + narasi ----------
 let audioCtx = null, musikNode = null;
+let mesinSuara = null, adeganSuaraTerakhir = -1;
+const langkahTerakhir = new Map(), gestureSuaraTerakhir = new Map();
+function pastikanSuara() {
+  if (!window.Suara) return null;
+  if (!mesinSuara) {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    mesinSuara = window.Suara.buatSuara({ audioContext: audioCtx });
+  }
+  mesinSuara.aturVolume({ master: +($('volMaster')?.value ?? 0.9),
+    sfx: +($('volSfx')?.value ?? 0.8), ambience: +($('volAmbience')?.value ?? 0.6),
+    musik: +$('volMusik').value });
+  if (mesinSuara.lanjutkan) mesinSuara.lanjutkan();
+  return mesinSuara;
+}
+const PERMUKAAN_PANGGUNG = { 'jalan-kampung':'aspal', 'pos-ronda':'kayu',
+  'warung-kopi':'keramik', 'dalam-rumah':'keramik', 'mushola':'beton' };
+function suaraFrame(t, i, a, dialogAktif, keadaanSemua) {
+  if (!main) return;
+  const S = pastikanSuara(); if (!S) return;
+  const suasana = suasanaAdegan(i);
+  if (i !== adeganSuaraTerakhir) {
+    adeganSuaraTerakhir = i;
+    const lokasi = { 'jalan-kampung':'kampung', 'warung-kopi':'warung' }[suasana.panggung] || suasana.panggung;
+    S.ambience(lokasi, suasana.waktu,
+      suasana.cuaca === 'hujan' ? 'hujan-deras' : 'cerah');
+    // musik mood mengikuti adegan; panel tanpa = hening, ruang hening dihormati
+    const jenisMusik = $('musik').value === 'tanpa' ? 'hening'
+      : ((suasana.musik && suasana.musik.jenis) || $('musik').value);
+    S.musik(jenisMusik === 'malam' ? 'tenang' : jenisMusik,
+      (suasana.musik && suasana.musik.volume) ?? +$('volMusik').value);
+  }
+  S.ducking(!!dialogAktif);
+  if (kamera) S.aturPendengar({ x: kamera.position.x, y: kamera.position.y, z: kamera.position.z });
+  for (const [id, st] of keadaanSemua) {
+    // footstep dari jarak tempuh kaki sebenarnya (tiap panjang langkah),
+    // bukan durasi animasi; berhenti bergerak = berhenti berbunyi
+    const stride = st.anim === 'lari' ? 1.4 : 0.8;
+    const n = Math.floor((st.jarakTempuh || 0) / stride);
+    if (st.bergerak && langkahTerakhir.get(id) !== n) {
+      langkahTerakhir.set(id, n);
+      S.langkah(PERMUKAAN_PANGGUNG[suasana.panggung] || 'tanah',
+        { x: st.pos.x, y: st.pos.y, z: st.pos.z }, st.kecepatan || 1.55, { sumber: id });
+    }
+    // suara interaksi dari event gesture yang benar-benar mulai
+    const kunci = st.gesture ? id + ':' + st.gesture + ':' + Math.round((t - (st.gestureT || 0)) * 10) : null;
+    if (kunci && gestureSuaraTerakhir.get(id) !== kunci) {
+      gestureSuaraTerakhir.set(id, kunci);
+      const peta = { 'pegang-kentongan':'kentongan', 'menyapu':'sapu',
+        'pegang-payung':'payung', 'serahkan':'gelas-meja', 'jatuh-tersandung':'jatuh' };
+      if (peta[st.gesture]) S.kejadian(peta[st.gesture],
+        { x: st.pos.x, y: st.pos.y + 1, z: st.pos.z }, { sumber: id });
+    }
+  }
+}
 function polaMusik(jenis) {
   return {
     ceria: { tempo: 132, nada: [523, 587, 659, 784, 659, 587, 523, 587], bass: [131, 196, 175, 196] },
@@ -1293,7 +1359,7 @@ function gambarVizFisik(keadaanSemua, penghalang) {
     }
     if (mau('vizCG')) {
       const cg = F.pusatGravitasi({ kecepatan: st.kecepatan || 0,
-        fase: (st.jarakTempuh || 0) * 2 });
+        fase: (st.jarakTempuh || 0) / 1.6 * Math.PI * 2 });
       kotakGaris(st.pos.x + Math.cos(st.hadap) * cg.x + Math.sin(st.hadap) * cg.z,
         st.pos.y + cg.y,
         st.pos.z - Math.sin(st.hadap) * cg.x + Math.cos(st.hadap) * cg.z,
@@ -1369,7 +1435,7 @@ function jalankanValidator() {
         pose = window.Gesture.hitung({ animasi: st.anim, postur: st.postur,
           gesture: st.gesture, gestureT: st.gestureT,
           gestureDurasi: st.gestureDurasi, ekspresi: st.ekspresi },
-          t, (jarak.get(id) || 0) * 2, st.bergerak ? 1 : 0);
+          t, (jarak.get(id) || 0) / 1.6 * Math.PI * 2, st.bergerak ? 1 : 0);
       const kor = st.interaksi ? F.koreksiInteraksi(st.interaksi, st.pos) : null;
       frame.pemeran[id] = {
         pos: { x: st.pos.x, y: st.pos.y, z: st.pos.z }, hadap: st.hadap,
@@ -1463,7 +1529,7 @@ function putar() {
   if (main) return pause();
   main = true; $('btnMain').textContent = '⏸ Jeda';
   tDinding = performance.now() - tSekarang * 1000 / kecepatanQC;
-  mulaiMusikPreview();
+  adeganSuaraTerakhir = -1; pastikanSuara();
   const langkah = now => {
     if (!main) return;
     tSekarang = (now - tDinding) / 1000 * kecepatanQC;
@@ -1478,6 +1544,7 @@ function putar() {
 function pause(selesai) {
   main = false; $('btnMain').textContent = '▶ Putar';
   cancelAnimationFrame(rafId); hentiMusikPreview();
+  if (mesinSuara) mesinSuara.berhentiSemua(); adeganSuaraTerakhir = -1;
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (selesai) status('Pratinjau selesai.');
 }

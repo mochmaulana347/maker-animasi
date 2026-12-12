@@ -1,0 +1,210 @@
+{
+ "judul": "Demo v1.8: Jalan Natural, Interaksi & Suara",
+ "rasio": "9:16",
+ "resolusi": 1080,
+ "fps": 30,
+ "panggung": "jalan-kampung",
+ "waktu": "sore",
+ "cuaca": "cerah",
+ "gayaKarakter": "blok",
+ "musik": {
+  "jenis": "tenang",
+  "volume": 0.3
+ },
+ "figuran": false,
+ "versiApi": 3,
+ "audio": {
+  "master": 0.9,
+  "sfx": 0.8,
+  "ambience": 0.6
+ },
+ "objek": [
+  {
+   "id": "gelas1",
+   "jenis": "gelas",
+   "posisi": [
+    2.9,
+    1.45,
+    1.7
+   ],
+   "fisika": {
+    "jenis": "dinamis",
+    "massa": 0.3
+   }
+  },
+  {
+   "id": "kardus1",
+   "jenis": "kardus",
+   "posisi": [
+    1,
+    0.4,
+    3
+   ],
+   "fisika": {
+    "jenis": "dinamis",
+    "massa": 2
+   }
+  },
+  {
+   "id": "pintu-warung",
+   "jenis": "pintu",
+   "posisi": [
+    0,
+    0,
+    2.6
+   ],
+   "fisika": {
+    "jenis": "kinematik"
+   }
+  }
+ ],
+ "pemeran": [
+  {
+   "id": "dimas",
+   "skin": "anak-sd",
+   "posisi": [
+    -6,
+    2
+   ],
+   "hadap": 90,
+   "gayaJalan": "muda"
+  },
+  {
+   "id": "busari",
+   "skin": "ibu-warung-hijab",
+   "posisi": [
+    2.9,
+    2.6
+   ],
+   "hadap": 180
+  },
+  {
+   "id": "kakek",
+   "skin": "kakek-sarung",
+   "posisi": [
+    6,
+    2
+   ],
+   "hadap": 270,
+   "gayaJalan": "kakek"
+  }
+ ],
+ "adegan": [
+  {
+   "durasi": 7,
+   "kamera": {
+    "preset": "wide",
+    "gerakan": "follow",
+    "target": "dimas"
+   },
+   "aksi": [
+    {
+     "pemeran": "dimas",
+     "animasi": "jalan",
+     "ke": [
+      1.5,
+      2
+     ],
+     "gesture": "pegang-tas",
+     "ekspresi": "netral",
+     "aksen": null
+    },
+    {
+     "pemeran": "kakek",
+     "animasi": "jalan",
+     "ke": [
+      3.5,
+      2
+     ],
+     "ekspresi": "netral",
+     "aksen": null
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "dimas",
+     "teks": "Permisi, Kek.",
+     "mulai": 4,
+     "durasi": 2
+    }
+   ]
+  },
+  {
+   "durasi": 8,
+   "panggung": "warung-kopi",
+   "kamera": {
+    "preset": "two-shot",
+    "gerakan": "diam",
+    "target": "dimas",
+    "lawan": "busari"
+   },
+   "aksi": [
+    {
+     "pemeran": "dimas",
+     "animasi": "jalan",
+     "ke": [
+      2.9,
+      3.4
+     ],
+     "ekspresi": "senyum-malu",
+     "aksen": null
+    },
+    {
+     "pemeran": "busari",
+     "postur": "berdiri",
+     "gesture": "serahkan",
+     "ekspresi": "senang",
+     "aksen": null,
+     "properti": "cangkir"
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "busari",
+     "teks": "Ini tehnya. Hati-hati, masih panas.",
+     "mulai": 3,
+     "durasi": 3
+    }
+   ]
+  },
+  {
+   "durasi": 8,
+   "panggung": "pos-ronda",
+   "waktu": "malam",
+   "musik": {
+    "jenis": "tenang",
+    "volume": 0.25
+   },
+   "kamera": {
+    "preset": "close-up",
+    "gerakan": "push-in",
+    "target": "kakek"
+   },
+   "aksi": [
+    {
+     "pemeran": "kakek",
+     "postur": "duduk",
+     "gesture": "pegang-cangkir",
+     "ekspresi": "terharu",
+     "ekspresiIntensitas": 0.45,
+     "aksen": null
+    },
+    {
+     "pemeran": "dimas",
+     "postur": "duduk",
+     "gesture": "mendengarkan",
+     "ekspresi": "netral",
+     "aksen": null
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "kakek",
+     "teks": "Terima kasih, Nak.",
+     "mulai": 3,
+     "durasi": 2.5
+    }
+   ]
+  }
+ ]
+}

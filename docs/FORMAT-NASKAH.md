@@ -759,3 +759,27 @@ ruang subtitle; komposisi buruk dikoreksi sudut/jaraknya). Aturan
 180 derajat percakapan dijaga saat koreksi. Debug: panel Fisik & QC →
 *Debug kamera* (posisi, target, raycast, frustum, skor komposisi +
 alasan koreksi). Uji: `node scripts/uji-kamera.js`.
+
+## v1.8.0 — jalan natural, collider akurat, interaksi & suara
+
+- Jalan manusia normal: ayunan lengan/kaki proporsional, bobbing kecil,
+  kadens ~1,8 langkah/detik, fase kaki selaras jarak tempuh (anti
+  tertatih/sliding). Pemeran boleh `"gayaJalan": "muda"|"dewasa"|"kakek"`
+  — hanya kakek yang pelan dan sedikit membungkuk.
+- Collider bawaan 5 panggung diukur dari geometri visual sebenarnya
+  (dinding, etalase, bangku, meja, tiang, pagar, pohon, motor, furnitur):
+  karakter tidak menembus tembok; pathfinding memutar lewat celah.
+- `"objek": [{"id","jenis","posisi":[x,y,z],"fisika":{"jenis":"statis|kinematik|dinamis","massa"}}]`
+  mendaftarkan objek interaktif (gelas, kardus, pintu, kursi, laci...).
+  Registri `ui/modul/interaksi.js`: ambil/letakkan/serahkan mengikuti
+  anchor tangan, fisika jatuh/gesekan/tabrak lantai, IK dua tulang ke
+  koordinat objek sebenarnya, persistent state, scene inspector
+  (Error/Warning/Suggestion tampil di panel saat naskah diterapkan).
+- `"audio": {"master","sfx","ambience"}` volume 0..1. Suara prosedural
+  Web Audio (`ui/modul/suara.js`): footstep mengikuti jarak kaki +
+  permukaan panggung (aspal/kayu/keramik/beton), ambience per
+  lokasi/waktu/cuaca, musik mood per adegan dengan ducking saat dialog,
+  kejadian objek (kentongan, sapu, payung, gelas), spatial panner dari
+  posisi kamera, scheduler anti-tumpuk, berhenti saat jeda/adegan selesai.
+  File dialog opsional di `assets/audio/dialogue/`; hilang = diam.
+- `versiApi: 3`. Naskah lama tetap sah tanpa perubahan.

@@ -1026,16 +1026,16 @@
     // --- jalan / lari ---
     if (amp > 0.01) {
       const ayun = Math.sin(f), ayun2 = Math.sin(f + Math.PI);
-      const ayunLengan = (lari ? 0.95 : 0.62) * amp;
-      const ayunKaki = (lari ? 1.05 : 0.68) * amp;
-      const sikuDasar = lari ? 0.95 : 0.38;
-      const tekuk = fk => Math.max(0, Math.sin(fk - 2.2)) * (lari ? 1.5 : 0.85) * amp;
-      p.akarY += Math.abs(Math.cos(f)) * 0.085 * amp;
-      p.badanX += (lari ? 0.34 : 0.13) * amp + Math.sin(f * 2) * 0.03 * amp;
-      p.badanY += -ayun * 0.18 * amp;
-      p.badanZ += -Math.sin(f) * 0.05 * amp;
-      p.kepalaX += -(lari ? 0.34 : 0.13) * 0.55 * amp + Math.sin(f * 2 + 0.7) * 0.05 * amp;
-      p.kepalaZ += Math.sin(f + 0.6) * 0.07 * amp;
+      const gaya = keadaan.gayaJalan || 'dewasa'; const faktorGaya = gaya==='kakek'?0.72:gaya==='muda'?1.12:1; const ayunLengan = (lari ? 0.72 : 0.34) * faktorGaya * amp;
+      const ayunKaki = (lari ? 0.85 : 0.5) * faktorGaya * amp;
+      const sikuDasar = lari ? 0.8 : 0.16;
+      const tekuk = fk => Math.max(0, Math.sin(fk - 2.2)) * (lari ? 1.25 : 0.55) * amp;
+      p.akarY += Math.abs(Math.cos(f)) * 0.032 * amp;
+      p.badanX += ((lari ? 0.2 : gaya==='kakek'?0.11:0.045) + Math.sin(f * 2) * 0.012) * amp;
+      p.badanY += -ayun * 0.07 * amp;
+      p.badanZ += -Math.sin(f) * 0.022 * amp;
+      p.kepalaX += -(lari ? 0.2 : 0.045) * 0.55 * amp + Math.sin(f * 2 + 0.7) * 0.02 * amp;
+      p.kepalaZ += Math.sin(f + 0.6) * 0.03 * amp;
       // langkah & ayunan tidak identik 100%: sisi dominan sedikit lebih besar
       const dominan = 1 + Math.sin(f * 3.7) * 0.05;
       p.bahuKiriX = ayun2 * ayunLengan * dominan;
@@ -1051,7 +1051,7 @@
       p.lututKiriX = tekuk(f); p.lututKananX = tekuk(f + Math.PI);
       p.pergelanganKakiKiriX = -(p.kakiKiriX + p.lututKiriX) * 0.55 * amp;
       p.pergelanganKakiKananX = -(p.kakiKananX + p.lututKananX) * 0.55 * amp;
-      if (sedih) { p.kepalaX += 0.3 * amp; p.badanX += 0.12 * amp; } // jalan gontai
+      if (sedih && gaya==='kakek') { p.kepalaX += 0.12 * amp; p.badanX += 0.05 * amp; }
     }
 
     // --- ngobrol: manusia normal bicara tangannya kebanyakan diam.
@@ -1367,4 +1367,5 @@
     normalisasiEkspresi, normalisasiAksen,
     KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah,
     bentukMulutBicara };
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.Gesture;
 })(typeof window !== 'undefined' ? window : globalThis);

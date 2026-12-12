@@ -608,7 +608,7 @@
       const bergerak = a === 'jalan' || a === 'lari';
       const k = 1 - Math.pow(.002, dt);
       this.amp += ((bergerak ? 1 : 0) - this.amp) * k;
-      if (bergerak) this.fase += dt * (a === 'lari' ? 11.5 : 7.4);
+      if (bergerak) this.fase += dt * (a === 'lari' ? 7.6 : 5.6); // kadens manusia: ~1,8 langkah/dtk jalan
 
       // timer gesture internal bila timeline tidak mengisi gestureT
       const G = global.Gesture;

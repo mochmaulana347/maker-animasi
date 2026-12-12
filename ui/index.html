@@ -127,6 +127,10 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Musik</label><select id="musik"><option value="ceria">Ceria</option><option value="tenang">Tenang</option><option value="malam">Malam</option><option value="sedih">😢 Sedih</option><option value="tanpa">Tanpa musik</option></select></div>
     <div class="baris"><label>Volume musik</label><input type="range" id="volMusik" min="0" max="1" step="0.05" value="0.5"></div>
     <label class="check"><input type="checkbox" id="narasiOn" checked> Bacakan narasi (suara AI perangkat)</label>
+    <div class="baris"><label>Volume SFX (langkah/objek)</label><input type="range" id="volSfx" min="0" max="1" step="0.05" value="0.8"></div>
+    <div class="baris"><label>Volume ambience</label><input type="range" id="volAmbience" min="0" max="1" step="0.05" value="0.6"></div>
+    <div class="baris"><label>Volume master</label><input type="range" id="volMaster" min="0" max="1" step="0.05" value="0.9"></div>
+    <p class="kecil" id="infoInspector"></p>
     <div class="baris"><label>Volume narasi</label><input type="range" id="volNarasi" min="0" max="1" step="0.05" value="1"></div>
     <label class="check"><input type="checkbox" id="subtitleOn" checked> Tampilkan subtitle & dialog</label>
     <div class="baris"><label>Ukuran teks</label><input type="range" id="ukuranTeks" min="0.7" max="1.6" step="0.1" value="1"></div>
@@ -156,6 +160,8 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 <script src="modul/gesture.js"></script>
 <script src="modul/fisik.js"></script>
 <script src="modul/kamera.js"></script>
+<script src="modul/suara.js"></script>
+<script src="modul/interaksi.js"></script>
 <script src="modul/aksen.js"></script>
 <script src="modul/properti.js"></script>
 <script src="modul/blokman.js"></script>

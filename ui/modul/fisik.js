@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  const VERSI_API = 2;               // versi schema scene script yang didukung
+  const VERSI_API = 3;               // versi schema scene script yang didukung
   const DIM = {                      // proporsi karakter blok tinggi 2.6
     tinggi: 2.6, lebar: 0.72, kedalaman: 0.44,
     pinggulY: 0.975, kaki: 0.975, paha: 0.4875, betis: 0.4875,
@@ -156,31 +156,67 @@
   // tepi area main supaya karakter tidak menembus rumah. Naskah boleh
   // menimpa/menambah lewat naskah.fisik.penghalang; kosongkan dengan
   // naskah.fisik.penghalangBawaan=false.
+  // Collider diukur dari geometri visual panggung.js (skala dunia nyata
+  // panggung, bukan perkiraan): dinding, bangunan, etalase, bangku,
+  // meja, tiang, pagar, pohon, motor, furnitur. Dekorasi kecil non-solid.
   const PENGHALANG_PANGGUNG = {
     'jalan-kampung': [
-      { x: -7.4, z: -3.4, w: 2.6, d: 2.2, tinggi: 3.4, nama: 'rumah kiri' },
-      { x: 7.4, z: -3.4, w: 2.6, d: 2.2, tinggi: 3.4, nama: 'rumah kanan' },
-      { x: 0, z: -5.4, w: 16, d: 1.2, tinggi: 3.4, nama: 'deretan rumah belakang' },
+      { x: -11.5, z: 0, w: 7, d: 80, tinggi: 5, nama: 'deretan rumah kiri' },
+      { x: 11.5, z: 0, w: 7, d: 80, tinggi: 5, nama: 'deretan rumah kanan' },
+      { x: 16.5, z: 4.55, w: 22, d: .4, tinggi: 3.1, nama: 'dinding gang utara' },
+      { x: 16.5, z: 7.45, w: 22, d: .4, tinggi: 2.7, nama: 'dinding gang selatan' },
+      { x: -5.6, z: -3, w: 1.8, d: 1.2, tinggi: 2.4, nama: 'gerobak bakso' },
+      { x: 4.9, z: -14, w: .8, d: 2, tinggi: 1.4, nama: 'motor parkir' },
+      { x: -4.9, z: 17, w: .8, d: 2, tinggi: 1.4, nama: 'motor parkir' },
+      { x: 5.0, z: 24, w: .8, d: 2, tinggi: 1.4, nama: 'motor parkir' },
+      { x: -7.5, z: -22, w: .7, d: .7, tinggi: 4, nama: 'pohon' },
+      { x: 7.8, z: -26, w: .7, d: .7, tinggi: 4, nama: 'pohon' },
+      { x: -5.4, z: -12, w: .5, d: .5, tinggi: 6, nama: 'tiang listrik' },
+      { x: -5.4, z: 8, w: .5, d: .5, tinggi: 6, nama: 'tiang listrik' },
     ],
     'pos-ronda': [
-      { x: 0, z: -3.4, w: 7.5, d: 1.0, tinggi: 3.2, nama: 'dinding pos ronda' },
-      { x: -4.2, z: -1.2, w: 0.5, d: 4.4, tinggi: 3.2, nama: 'tiang kiri pos' },
-      { x: 4.2, z: -1.2, w: 0.5, d: 4.4, tinggi: 3.2, nama: 'tiang kanan pos' },
+      { x: 0, z: -2.55, w: 7.6, d: .35, tinggi: 3.4, nama: 'dinding belakang pos' },
+      { x: 0, z: -1.95, w: 6.6, d: 1.1, tinggi: 1.5, nama: 'bangku panjang pos' },
+      { x: -3.05, z: .35, w: 1.1, d: 3.7, tinggi: 1.5, nama: 'bangku L pos' },
+      { x: .6, z: -.55, w: 1.8, d: 1.05, tinggi: 1.6, nama: 'meja pos ronda' },
+      { x: -3.4, z: 2.4, w: .45, d: .45, tinggi: 4.4, nama: 'tiang pos' },
+      { x: 3.4, z: 2.4, w: .45, d: .45, tinggi: 4.4, nama: 'tiang pos' },
+      { x: -3.4, z: -2.4, w: .45, d: .45, tinggi: 4.4, nama: 'tiang pos' },
+      { x: 3.4, z: -2.4, w: .45, d: .45, tinggi: 4.4, nama: 'tiang pos' },
+      { x: 0, z: 4.6, w: 13, d: .25, tinggi: 1.1, nama: 'pagar bambu' },
+      { x: 5.6, z: 2.2, w: .9, d: 2, tinggi: 1.4, nama: 'motor parkir' },
     ],
     'warung-kopi': [
-      { x: 0, z: -3.6, w: 9, d: 1.4, tinggi: 3.2, nama: 'etalase warung' },
-      { x: -4.6, z: -1.4, w: 1.2, d: 3.4, tinggi: 3.2, nama: 'sisi warung kiri' },
-      { x: 4.6, z: -1.4, w: 1.2, d: 3.4, tinggi: 3.2, nama: 'sisi warung kanan' },
+      { x: 0, z: -4.35, w: 11, d: .4, tinggi: 4.5, nama: 'dinding belakang warung' },
+      { x: -5.35, z: -1, w: .4, d: 7, tinggi: 4.5, nama: 'dinding kiri warung' },
+      { x: 5.35, z: -1, w: .4, d: 7, tinggi: 4.5, nama: 'dinding kanan warung' },
+      { x: -2.6, z: 1.35, w: 4.8, d: 1.35, tinggi: 2.9, nama: 'etalase warung' },
+      { x: -2.2, z: 3.15, w: 5.7, d: .95, tinggi: 1.15, nama: 'bangku pelanggan' },
+      { x: 2.9, z: 1.7, w: 2.7, d: 1.2, tinggi: 1.45, nama: 'meja pelanggan' },
+      { x: 2.9, z: 2.85, w: 2.7, d: .8, tinggi: 1.05, nama: 'bangku meja' },
+      { x: 3.4, z: -3.6, w: 3.5, d: 1.2, tinggi: 2.2, nama: 'kompor warung' },
+      { x: -5.1, z: 2.6, w: .35, d: .35, tinggi: 4.5, nama: 'tiang warung' },
+      { x: 5.1, z: 2.6, w: .35, d: .35, tinggi: 4.5, nama: 'tiang warung' },
     ],
     'dalam-rumah': [
-      { x: 0, z: -3.8, w: 11, d: 0.8, tinggi: 3.4, nama: 'dinding belakang' },
-      { x: -5.2, z: 0, w: 0.8, d: 8, tinggi: 3.4, nama: 'dinding kiri' },
-      { x: 5.2, z: 0, w: 0.8, d: 8, tinggi: 3.4, nama: 'dinding kanan' },
+      { x: 0, z: -5.38, w: 15, d: .35, tinggi: 4.6, nama: 'dinding belakang rumah' },
+      { x: -7.63, z: 0, w: .35, d: 10.5, tinggi: 4.6, nama: 'dinding kiri rumah' },
+      { x: 7.63, z: 0, w: .35, d: 10.5, tinggi: 4.6, nama: 'dinding kanan rumah' },
+      { x: 3.4, z: -3.55, w: .3, d: 3.4, tinggi: 4.6, nama: 'sekat dapur' },
+      { x: -2.6, z: 3.6, w: 3.6, d: 1, tinggi: 1, nama: 'meja TV' },
+      { x: -6.9, z: .9, w: 1, d: 2.3, tinggi: 3.8, nama: 'lemari' },
+      { x: 5.5, z: -4.55, w: 4, d: 1.3, tinggi: 1.3, nama: 'meja dapur' },
+      { x: 1.6, z: 2.9, w: .8, d: .8, tinggi: 2.4, nama: 'kipas angin' },
     ],
     'mushola': [
-      { x: 0, z: -3.9, w: 10, d: 1.2, tinggi: 3.6, nama: 'dinding mushola' },
-      { x: -4.8, z: -1.6, w: 0.6, d: 4.2, tinggi: 3.6, nama: 'tiang mushola kiri' },
-      { x: 4.8, z: -1.6, w: 0.6, d: 4.2, tinggi: 3.6, nama: 'tiang mushola kanan' },
+      { x: -3.4, z: -1.5, w: 3.2, d: 7.5, tinggi: 4.8, nama: 'bangunan mushola kiri' },
+      { x: 3.4, z: -1.5, w: 3.2, d: 7.5, tinggi: 4.8, nama: 'bangunan mushola kanan' },
+      { x: 0, z: -3.4, w: 3.6, d: 3.8, tinggi: 4.8, nama: 'ruang dalam mushola' },
+      { x: 6.6, z: 1.8, w: 1.4, d: 1.4, tinggi: 7, nama: 'menara mushola' },
+      { x: -7.3, z: .6, w: 2.4, d: 5.4, tinggi: 1.8, nama: 'tempat wudhu' },
+      { x: 4.15, z: 3.7, w: 2.2, d: 1.3, tinggi: 2, nama: 'bedug' },
+      { x: -5.6, z: 8.6, w: 7.5, d: .25, tinggi: 1.2, nama: 'pagar mushola' },
+      { x: 5.6, z: 8.6, w: 7.5, d: .25, tinggi: 1.2, nama: 'pagar mushola' },
     ],
   };
   function penghalangDariNaskah(naskah, panggung) {
@@ -860,7 +896,7 @@
       warning.push(`versiApi ${versi} lebih baru dari yang didukung (${VERSI_API}); perintah baru mungkin diabaikan`);
     const FIELD_NASKAH = ['judul', 'rasio', 'resolusi', 'fps', 'panggung', 'waktu',
       'cuaca', 'gayaKarakter', 'musik', 'figuran', 'pemeran', 'adegan', 'mood',
-      'versiApi', 'fisik'];
+      'versiApi', 'fisik', 'audio', 'objek', 'mood'];
     for (const f of Object.keys(naskah))
       if (!FIELD_NASKAH.includes(f)) warning.push(`field naskah tidak dikenal: ${f}`);
     const f = naskah.fisik || {};

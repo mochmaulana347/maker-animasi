@@ -7,7 +7,7 @@ mengeksekusi dan me-render MP4 di laptopmu memakai GPU sendiri.
 Isi: 5 panggung (jalan kampung + gang, pos ronda, warung kopi, dalam rumah, mushola),
 karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, ibu daster,
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
-(termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
+(termasuk musik sedih), narasi suara perangkat, subtitle otomatis, suara dialog ElevenLabs per pemeran.
 
 **Baru di v1.7.0 — physics, collision & smart pathfinding:** capsule collider, registrasi collider lingkungan (dekorasi `solid:false`), A* memutar tembok/lewat pintu, tujuan tak terjangkau berhenti sebagai `unreachable`, debug jalur di panel Fisik & QC, gesture tangan terangkat dikecilkan drastis. Contoh `contoh/09-uji-pathfinding.json`, uji `node scripts/uji-pathfinding.js`.
 
@@ -68,6 +68,20 @@ wajah (senyum, sedih, menangis, kaget, lelah). Beberapa aksi berurutan dalam sat
 adegan pakai `mulai`/`durasi`; postur & ekspresi berlanjut antar adegan. Contohnya
 naskah sedih **"Kursi Kosong di Pos Ronda"** (56 detik) di menu Contoh naskah.
 
+**Baru di v1.9.0 — suara dialog ElevenLabs:** panel khusus kunci API
+(tersimpan lokal di laptopmu saja, masked, tidak masuk naskah/repo),
+tes koneksi + sisa kuota, daftar suara akunmu, pemetaan suara per
+pemeran (otomatis masuk akal: laki-laki muda/ibu/kakek/anak, bisa
+diganti + slider stabilitas/emosi), perkiraan karakter kuota sebelum
+generate, cache lokal per teks+suara (tidak generate ulang), durasi
+dialog/adegan sinkron audio asli, lip-sync mengikuti level suara,
+musik ducking, spatial dari posisi pemeran. Render Cepat & Kualitas
+mencampur dialog+musik+ambience+SFX ke MP4. Tanpa kunci/gagal API:
+subtitle saja, pesan jelas, Play tidak membeku. Cara isi kunci:
+panel *Suara dialog ElevenLabs* → tempel kunci `sk_…` → Tes koneksi →
+Generate dialog. Uji mock tanpa kunci asli:
+`node scripts/uji-elevenlabs.js`.
+
 ## Install (Windows)
 
 1. Unduh installer `.msi` atau `.exe` dari halaman **Releases/Actions** repo ini.
@@ -102,8 +116,12 @@ selama formatnya diikuti.
 | Kualitas | Render tiap frame deterministik → ffmpeg H.264 CRF18 + musik AAC | MP4 paling mulus, butuh ffmpeg |
 | Cepat | Rekam canvas langsung (MediaRecorder) | MP4/WebM, tanpa ffmpeg, bisa patah kalau laptop sibuk |
 
-Catatan jujur: narasi suara AI terdengar saat pratinjau; di hasil render yang terekam
-adalah musik + subtitle/dialog teks. Suara dialog per pemeran belum direkam ke MP4.
+Catatan jujur: suara dialog ElevenLabs yang sudah digenerate ikut
+terekam ke MP4 (Cepat & Kualitas) tercampur musik/ambience/SFX.
+Baris yang belum digenerate tetap subtitle saja. Kualitas suara
+tergantung akun/model/suara ElevenLabs pilihanmu dan belum teruji
+dengan kunci asli dari sisi pengembang — yang teruji mock API +
+cache + sinkron + campuran render.
 
 ## Bangun sendiri
 

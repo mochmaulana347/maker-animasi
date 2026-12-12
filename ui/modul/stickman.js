@@ -478,7 +478,7 @@
       if (!this.mulutBicara) this.mulutBicara =
         { mulutBuka: 0, mulutLebar: .8, gigi: 0, rahang: 0, pipi: 0 };
       const targetMulut = bicara && G
-        ? G.bentukMulutBicara(this.keadaan.bicaraTeks, this.keadaan.bicaraProgres, t)
+        ? G.bentukMulutBicara(this.keadaan.bicaraTeks, this.keadaan.bicaraProgres, t, this.keadaan.bicaraLevel)
         : { mulutBuka: 0, mulutLebar: p.mulutLebar, gigi: p.gigi, rahang: 0, pipi: 0 };
       const bm = 1 - Math.exp(-16 * dt);
       for (const k of Object.keys(targetMulut))

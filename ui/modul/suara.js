@@ -197,9 +197,10 @@
       g.linearRampToValueAtTime(Math.max(0.0002, puncak), t0 + (serang || 0.005));
       g.exponentialRampToValueAtTime(0.0001, t0 + durasi);
     }
+    let tundaSintesis = 0; // offset jadwal (render offline): semua bunyi digeser
     function nada(o) {  // {freq, freqAkhir, jenis, durasi, volume, tunda, tujuan, pos}
       if (!ctx) return;
-      const t0 = ctx.currentTime + (o.tunda || 0);
+      const t0 = ctx.currentTime + tundaSintesis + (o.tunda || 0);
       const osc = ctx.createOscillator();
       osc.type = o.jenis || 'sine';
       osc.frequency.setValueAtTime(o.freq, t0);
@@ -214,7 +215,7 @@
     }
     function derau(o) { // {filter, freq, freqAkhir, q, durasi, volume, tunda, tujuan, pos, cokelat}
       if (!ctx) return;
-      const t0 = ctx.currentTime + (o.tunda || 0);
+      const t0 = ctx.currentTime + tundaSintesis + (o.tunda || 0);
       const src = ctx.createBufferSource();
       src.buffer = noisePool[o.cokelat ? 1 : 0];
       src.loop = true;
@@ -265,9 +266,9 @@
       const v = jepit(0.35 + Math.abs(kecepatan == null ? 1.5 : kecepatan) / 3.2, 0.3, 1.25)
         * (opsiLangkah.volume == null ? 1 : jepit(opsiLangkah.volume, 0, 1.5));
       if (!bolehJadwal('langkah', opsiLangkah.sumber || nama, 220, 0)) return false;
-      P = pos || null;
+      P = pos || null; tundaSintesis = opsiLangkah.tunda || 0;
       RESEP_LANGKAH[nama](v);
-      P = null;
+      P = null; tundaSintesis = 0;
       return true;
     }
 
@@ -401,7 +402,9 @@
         : (DURASI_KEJADIAN[nama] || 400);
       if (!bolehJadwal(nama, opsiKejadian.sumber || nama, durasi, prioritas))
         return false;
+      tundaSintesis = opsiKejadian.tunda || 0;
       sintesisKejadian(nama, pos || null, opsiKejadian);
+      tundaSintesis = 0;
       return true;
     }
 
@@ -625,31 +628,38 @@
     // --- dialog opsional dari URL + lip-sync analyser ---
     const cacheDialog = new Map();   // url -> AudioBuffer
     let dialogSumber = null;         // BufferSource yang sedang berbunyi
+    // Putar AudioBuffer dialog (mis. hasil ElevenLabs) dengan spatial
+    // posisi pemeran, ducking musik, dan analyser lip-sync. opsi.offset
+    // = mulai dari tengah buffer (seek/resume di tengah baris).
+    function dialogBuffer(buffer, pos, opsiDialog) {
+      opsiDialog = opsiDialog || {};
+      if (!buffer || !ctx) return false;
+      if (!bolehJadwal('dialog', opsiDialog.sumber || 'dialog',
+          buffer.duration * 1000, 2)) return false;
+      if (dialogSumber) { try { dialogSumber.stop(); } catch (e) {} }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const g = ctx.createGain();
+      g.gain.value = opsiDialog.volume == null ? 1 : jepit(opsiDialog.volume, 0, 1.5);
+      src.connect(g);
+      g.connect(simpulPosisi(pos, bus.dialog));
+      dialogSumber = src;
+      duckDialog = true; terapkanDucking();
+      src.onended = () => {
+        if (dialogSumber === src) dialogSumber = null;
+        duckDialog = false; terapkanDucking();
+        if (opsiDialog.onended) opsiDialog.onended();
+      };
+      catatHenti(() => { try { src.stop(); } catch (e) {} });
+      src.start(0, jepit(opsiDialog.offset || 0, 0, Math.max(0, buffer.duration - 0.05)));
+      return true;
+    }
     function dialog(url, pos, opsiDialog) {
       opsiDialog = opsiDialog || {};
       if (!url || !ctx || typeof fetch === 'undefined')
         return Promise.resolve(false);          // tanpa file: diam, bukan error
-      const putar = buffer => {
-        if (!buffer) return false;
-        if (!bolehJadwal('dialog', opsiDialog.sumber || url, buffer.duration * 1000, 2))
-          return false;
-        if (dialogSumber) { try { dialogSumber.stop(); } catch (e) {} }
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
-        const g = ctx.createGain();
-        g.gain.value = opsiDialog.volume == null ? 1 : jepit(opsiDialog.volume, 0, 1.5);
-        src.connect(g);
-        g.connect(simpulPosisi(pos, bus.dialog));
-        dialogSumber = src;
-        duckDialog = true; terapkanDucking();
-        src.onended = () => {
-          if (dialogSumber === src) dialogSumber = null;
-          duckDialog = false; terapkanDucking();
-        };
-        catatHenti(() => { try { src.stop(); } catch (e) {} });
-        src.start();
-        return true;
-      };
+      const putar = buffer => dialogBuffer(buffer, pos,
+        { ...opsiDialog, sumber: opsiDialog.sumber || url });
       if (cacheDialog.has(url)) return Promise.resolve(putar(cacheDialog.get(url)));
       return fetch(url)
         .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
@@ -706,6 +716,17 @@
       }
       return { ...pendengar };
     }
+    let tujuanTambahan = null;
+    // Salurkan master juga ke node lain (MediaStreamDestination render
+    // Cepat) supaya musik+ambience+SFX+dialog ikut terekam, bukan cuma
+    // terdengar di speaker. null = lepas.
+    function aturTujuanTambahan(node) {
+      if (!ctx || !bus) return false;
+      if (tujuanTambahan) { try { bus.master.disconnect(tujuanTambahan); } catch (e) {} }
+      tujuanTambahan = node || null;
+      if (tujuanTambahan) bus.master.connect(tujuanTambahan);
+      return !!tujuanTambahan;
+    }
     function berhentiSemua() {
       hentikanAmbience(250);
       hentikanMusik(250);
@@ -740,7 +761,8 @@
 
     aturPendengar(pendengar, 0);
     return { aturVolume, aturPendengar, langkah, kejadian, ambience, musik,
-      ducking, dialog, levelDialog, berhentiSemua, status, lanjutkan };
+      ducking, dialog, dialogBuffer, levelDialog, aturTujuanTambahan,
+      berhentiSemua, status, lanjutkan };
   }
 
   const Suara = { buatSuara, PERMUKAAN, KEJADIAN, MOOD, COOLDOWN };

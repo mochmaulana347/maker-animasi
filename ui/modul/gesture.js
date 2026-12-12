@@ -1356,7 +1356,7 @@
     r: { mulutBuka: .42, mulutLebar: .8, gigi: .4, rahang: .35 },
     l: { mulutBuka: .4, mulutLebar: .82, gigi: .5, rahang: .3 },
   };
-  function bentukMulutBicara(teks, progres, t) {
+  function bentukMulutBicara(teks, progres, t, level) {
     const s = String(teks || 'halo warga kampung kita').toLowerCase();
     const pos = Math.max(0, Math.min(0.999, progres == null
       ? ((t || 0) * 0.14) % 1 : progres));
@@ -1366,8 +1366,10 @@
       return { mulutBuka: .03, mulutLebar: .78, gigi: 0, rahang: 0, pipi: 0 };
     const b = BENTUK_HURUF[huruf] ||
       { mulutBuka: .36, mulutLebar: .8, gigi: .2, rahang: .28 };
-    // denyut suku kata halus di atas bentuk hurufnya
-    const denyut = 0.82 + 0.18 * Math.sin((t || 0) * 17 + idx * 2.1);
+    // denyut suku kata halus di atas bentuk hurufnya; bila level audio
+    // dialog tersedia (ElevenLabs), bukaan mulut mengikuti kerasnya suara
+    let denyut = 0.82 + 0.18 * Math.sin((t || 0) * 17 + idx * 2.1);
+    if (level != null) denyut *= 0.18 + 0.95 * Math.max(0, Math.min(1, level));
     return { mulutBuka: b.mulutBuka * denyut, mulutLebar: b.mulutLebar,
       gigi: b.gigi, rahang: b.rahang * denyut, pipi: b.mulutBuka * .5 };
   }

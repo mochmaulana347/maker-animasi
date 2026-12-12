@@ -783,3 +783,49 @@ alasan koreksi). Uji: `node scripts/uji-kamera.js`.
   posisi kamera, scheduler anti-tumpuk, berhenti saat jeda/adegan selesai.
   File dialog opsional di `assets/audio/dialogue/`; hilang = diam.
 - `versiApi: 3`. Naskah lama tetap sah tanpa perubahan.
+
+## v1.9.0 — suara dialog ElevenLabs
+
+Suara pemeran memakai ElevenLabs. **Kunci API tidak pernah ditulis di
+naskah**: user memasukkannya sendiri di panel *Suara dialog ElevenLabs*,
+tersimpan lokal di laptopnya (localStorage WebView), hanya dikirim
+sebagai header ke `api.elevenlabs.io`. Jangan pernah menempel kunci di
+file JSON/chat/repo.
+
+Cara pakai di panel:
+1. Tempel kunci ElevenLabs (`sk_…`) di kolom Kunci API (tertutup/masked).
+2. Klik **Tes koneksi** — sisa kuota tampil, daftar suara akunmu dimuat.
+3. Tiap pemeran otomatis dapat profil masuk akal (laki-laki muda, ibu,
+   kakek, anak, dst dari id/nama/skin) dan suara akunmu yang paling
+   cocok; bisa diganti manual per pemeran, plus slider Stabilitas & Emosi.
+4. Panel menampilkan perkiraan karakter kuota. Klik **Generate dialog** —
+   ada konfirmasi perkiraan sebelum generate massal. Hasil di-cache lokal
+   (IndexedDB) per teks+suara+model+pengaturan: teks sama tidak
+   digenerate ulang dan tidak memakan kuota lagi.
+5. Durasi dialog/adegan otomatis disesuaikan mengikuti audio asli
+   (jeda natural antar baris, ucapan tidak terpotong). Musik ducking
+   saat dialog, mulut mengikuti level suara (lip-sync), suara spatial
+   dari posisi pemeran.
+6. Render **Cepat** dan **Kualitas** sama-sama mencampur dialog +
+   musik + ambience + langkah/SFX ke hasil video. Baris yang belum
+   digenerate tetap subtitle saja, dengan peringatan sebelum render.
+
+Tanpa kunci / API gagal (401/403/429/jaringan): pesan jelas di panel,
+animasi tetap jalan subtitle saja, Play tidak membeku.
+
+Pemetaan suara boleh juga ditulis di naskah (voice id bukan rahasia),
+panel tetap bisa menimpanya:
+
+```json
+"pemeran": [
+  { "id": "raka", "nama": "Raka", "skin": "boy-streetwear-hoodie-classic",
+    "suara": { "voiceId": "<voice id dari akunmu>", "stabilitas": 0.55, "emosi": 0.3 } },
+  { "id": "ibu", "nama": "Ibu", "skin": "lokal-ibu-warung-hijab" }
+]
+```
+
+`suara` per baris dialog juga diterima untuk menimpa satu baris.
+Model dipilih di panel: Multilingual v2 (bawaan, Indonesia paling
+natural), Flash v2.5 (cepat/hemat), Turbo v2.5.
+Uji tanpa kunci asli: `node scripts/uji-elevenlabs.js` (mock API) dan
+`xvfb-run -a node scripts/uji-elevenlabs-browser.mjs` (mock di browser).

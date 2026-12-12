@@ -144,6 +144,7 @@ async function terapkanNaskah(obj, dariEditor) {
     } catch (e) { /* inspector tidak boleh menggagalkan naskah */ }
   }
   bangunDirector();
+  elSegarkanPanel(); elMuatCacheDialog();
   status('Naskah siap. Tekan Putar untuk pratinjau, atau Render MP4.' +
     ((naskah._peringatanSchema || []).length
       ? ' ⚠ ' + naskah._peringatanSchema[0] : ''));
@@ -923,9 +924,13 @@ function gambarFrame(t, dtAnim) {
       gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
       bicara: !!(dialogAktif && dialogAktif.pemeran === id),
       bicaraTeks: dialogAktif && dialogAktif.pemeran === id ? dialogAktif.teks : null,
+      bicaraLevel: dialogAktif && dialogAktif.pemeran === id &&
+          elDurasiAudio(i, a.dialog.indexOf(dialogAktif)) && mesinSuara
+        ? mesinSuara.levelDialog() : null,
       bicaraProgres: dialogAktif && dialogAktif.pemeran === id
         ? Math.max(0, Math.min(1, (tLokalDialog - (dialogAktif.mulai || 0)) /
-            (dialogAktif.durasi || a.durasi || 3))) : 0,
+            (elDurasiAudio(i, a.dialog.indexOf(dialogAktif)) ||
+             dialogAktif.durasi || a.durasi || 3))) : 0,
     };
     if (F && fisikAktif()) {
       const kor = st.interaksi ? F.koreksiInteraksi(st.interaksi, st.pos) : null;
@@ -1126,6 +1131,7 @@ function suaraFrameDalam(t, i, a, dialogAktif, keadaanSemua) {
       (suasana.musik && suasana.musik.volume) ?? +$('volMusik').value);
   }
   S.ducking(!!dialogAktif);
+  elPutarDialog(t, S, keadaanSemua);
   S.aturPendengar({ x: camera.position.x, y: camera.position.y, z: camera.position.z });
   for (const [id, st] of keadaanSemua) {
     // footstep dari jarak tempuh kaki sebenarnya (tiap panjang langkah),
@@ -1222,6 +1228,294 @@ function ucapNarasi(teks) {
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
+
+
+// ---------- suara dialog ElevenLabs ----------
+// Kunci API hanya disimpan lokal (localStorage WebView laptop user),
+// tidak pernah masuk naskah/editor/repo. Tanpa kunci/gagal API: animasi
+// tetap jalan subtitle saja, pesan jelas di panel, Play tidak membeku.
+const EL = window.ElevenLabsMaker || null;
+const elCache = EL ? EL.buatCache() : null;
+let elDaftarSuara = [];                 // voices dari akun user
+const elAudio = new Map();              // kunciCache -> {buffer, durasi}
+const elTerpicu = new Set();            // baris yang sudah diputar sesi ini
+let elGenerateAktif = false;
+function elSimpanLokal(kunci, nilai) {
+  try { localStorage.setItem(kunci, nilai); } catch (e) { /* storage penuh/diblokir */ }
+}
+function elAmbilLokal(kunci) {
+  try { return localStorage.getItem(kunci) || ''; } catch (e) { return ''; }
+}
+let elSetelan = { aktif: true, model: EL ? EL.MODEL_BAWAAN : '', pemetaan: {} };
+try { Object.assign(elSetelan, JSON.parse(elAmbilLokal('maker.elevenlabs.setelan') || '{}')); }
+catch (e) { /* setelan rusak -> bawaan */ }
+function elSimpanSetelan() {
+  elSimpanLokal('maker.elevenlabs.setelan', JSON.stringify(elSetelan));
+}
+function elKunciApi() { return elAmbilLokal('maker.elevenlabs.kunci').trim(); }
+function elStatus(teks) { const el = $('elStatus'); if (el) el.textContent = teks; }
+function elPemetaanUntuk(def, dialog) {
+  const simpan = elSetelan.pemetaan[def.id] || {};
+  const dariNaskah = (dialog && dialog.suara) || def.suara || {};
+  const profil = EL.profilBawaan(def);
+  let voiceId = simpan.voiceId || dariNaskah.voiceId || dariNaskah.voice_id || null;
+  let namaSuara = null;
+  if (voiceId) {
+    const v = elDaftarSuara.find(x => x.voice_id === voiceId);
+    namaSuara = v ? v.name : voiceId;
+  } else if (elDaftarSuara.length) {
+    const v = EL.pilihSuaraOtomatis(elDaftarSuara, profil);
+    if (v) { voiceId = v.voice_id; namaSuara = v.name + ' (otomatis)'; }
+  }
+  const ambil = (a, b, c) => a !== undefined && a !== null ? a
+    : (b !== undefined && b !== null ? b : c);
+  return { voiceId, label: namaSuara || ('otomatis: ' + profil.label),
+    pengaturan: {
+      stability: ambil(simpan.stability, ambil(dariNaskah.stability, dariNaskah.stabilitas), profil.stability),
+      similarityBoost: ambil(simpan.similarityBoost, dariNaskah.similarityBoost, profil.similarityBoost),
+      style: ambil(simpan.style, ambil(dariNaskah.style, dariNaskah.emosi), profil.style),
+      speakerBoost: profil.speakerBoost,
+    } };
+}
+function elBarisDialog() {
+  if (!EL || !naskah) return [];
+  const rencana = EL.rencana(naskah, elPemetaanUntuk, elSetelan.model, null);
+  const perAdegan = new Map();
+  for (const b of rencana.baris) {
+    const a = naskah.adegan[b.adegan], d = a.dialog[b.dialog];
+    let mulaiLokal = d.mulai;
+    if (mulaiLokal === undefined) {
+      const kursor = perAdegan.get(b.adegan) || 0;
+      mulaiLokal = kursor;
+      perAdegan.set(b.adegan, kursor +
+        (d.durasi || EL.estimasiDurasi(d.teks)) + 0.3);
+    }
+    b.mulaiAbs = adeganMulai[b.adegan] + mulaiLokal;
+    b.mulaiLokal = mulaiLokal;
+  }
+  return rencana.baris;
+}
+function elDurasiAudio(idxAdegan, idxDialog) {
+  const b = elBarisDialog().find(x => x.adegan === idxAdegan && x.dialog === idxDialog);
+  const audio = b && elAudio.get(b.kunci);
+  return audio ? audio.durasi : null;
+}
+function elDialogBelumDigenerate() {
+  if (!EL || !elSetelan.aktif) return 0;
+  return elBarisDialog().filter(b => b.voiceId && !elAudio.has(b.kunci)).length;
+}
+async function elDekode(buffer) {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx.decodeAudioData(buffer.slice(0));
+}
+async function elMuatCacheDialog() {
+  if (!EL || !naskah) return;
+  try {
+    for (const b of elBarisDialog()) {
+      if (!b.voiceId || elAudio.has(b.kunci)) continue;
+      const tersimpan = await elCache.get(b.kunci);
+      if (tersimpan) {
+        const buffer = await elDekode(tersimpan);
+        elAudio.set(b.kunci, { buffer, durasi: buffer.duration });
+      }
+    }
+  } catch (e) { /* cache rusak: generate ulang saja */ }
+  elPerbaruiEstimasi();
+}
+async function elPerbaruiEstimasi() {
+  const el = $('elEstimasi'); if (!el || !EL || !naskah) return;
+  const kunciDiCache = new Set(elAudio.keys());
+  try { for (const k of await elCache.kunciSemua()) kunciDiCache.add(k); }
+  catch (e) { /* abaikan */ }
+  const r = EL.rencana(naskah, elPemetaanUntuk, elSetelan.model, kunciDiCache);
+  const tanpaSuara = r.baris.filter(b => !b.voiceId).length;
+  el.textContent = r.baris.length + ' baris dialog • ' + r.totalKarakter +
+    ' karakter • ' + r.barisCache + ' sudah di cache • generate berikutnya ±' +
+    r.karakterGenerate + ' karakter kuota (' + r.barisGenerate + ' baris)' +
+    (tanpaSuara ? ' • ⚠ ' + tanpaSuara + ' baris belum punya suara: muat daftar suara dulu' : '');
+}
+function elSegarkanPanel() {
+  if (!EL) return;
+  const selModel = $('elModel');
+  if (selModel && !selModel.options.length)
+    for (const m of EL.MODEL) {
+      const o = document.createElement('option');
+      o.value = m.id; o.textContent = m.label; selModel.appendChild(o);
+    }
+  if (selModel) selModel.value = elSetelan.model;
+  const cek = $('elAktif'); if (cek) cek.checked = elSetelan.aktif !== false;
+  const inp = $('elKunci');
+  if (inp && document.activeElement !== inp) inp.value = elKunciApi();
+  const wadah = $('elPemeran');
+  if (wadah && naskah) {
+    wadah.innerHTML = '';
+    for (const def of naskah.pemeran) {
+      const profil = EL.profilBawaan(def);
+      const simpan = elSetelan.pemetaan[def.id] || {};
+      const baris = document.createElement('div');
+      baris.className = 'baris';
+      const label = document.createElement('label');
+      label.textContent = '🎙 ' + (def.nama || def.id);
+      label.title = 'Profil bawaan: ' + profil.label;
+      const sel = document.createElement('select');
+      const optAuto = document.createElement('option');
+      optAuto.value = ''; optAuto.textContent = 'Otomatis (' + profil.label + ')';
+      sel.appendChild(optAuto);
+      const ids = new Set(elDaftarSuara.map(v => v.voice_id));
+      if (simpan.voiceId && !ids.has(simpan.voiceId)) {
+        const o = document.createElement('option');
+        o.value = simpan.voiceId; o.textContent = simpan.voiceId; sel.appendChild(o);
+      }
+      for (const v of elDaftarSuara) {
+        const o = document.createElement('option');
+        o.value = v.voice_id;
+        const lab = v.labels || {};
+        o.textContent = v.name + (lab.gender || lab.age
+          ? ' (' + [lab.gender, lab.age].filter(Boolean).join(', ') + ')' : '');
+        sel.appendChild(o);
+      }
+      sel.value = simpan.voiceId || '';
+      sel.onchange = () => {
+        elSetelan.pemetaan[def.id] = { ...simpan, voiceId: sel.value || undefined };
+        elSimpanSetelan(); elMuatCacheDialog();
+      };
+      baris.append(label, sel);
+      wadah.appendChild(baris);
+      for (const [kunciSet, teks, nilaiBawaan] of [
+          ['stability', 'Stabilitas', profil.stability],
+          ['style', 'Emosi', profil.style]]) {
+        const r = document.createElement('div'); r.className = 'baris';
+        const l = document.createElement('label');
+        l.textContent = '↳ ' + teks; l.style.paddingLeft = '14px';
+        const inpR = document.createElement('input');
+        inpR.type = 'range'; inpR.min = 0; inpR.max = 1; inpR.step = 0.05;
+        inpR.value = simpan[kunciSet] !== undefined ? simpan[kunciSet] : nilaiBawaan;
+        inpR.onchange = () => {
+          elSetelan.pemetaan[def.id] = { ...(elSetelan.pemetaan[def.id] || {}),
+            [kunciSet]: +inpR.value };
+          elSimpanSetelan(); elMuatCacheDialog();
+        };
+        r.append(l, inpR); wadah.appendChild(r);
+      }
+    }
+  }
+  elPerbaruiEstimasi();
+}
+function elKlien() { return EL.buatKlien({ apiKey: elKunciApi() }); }
+async function elTesDanMuatSuara() {
+  if (!EL) return;
+  elStatus('Menghubungi ElevenLabs…');
+  try {
+    const klien = elKlien();
+    const tes = await klien.tesKoneksi();
+    elDaftarSuara = await klien.daftarSuara();
+    elStatus('✅ Terhubung' + (tes.tier ? ' (' + tes.tier + ')' : '') +
+      (tes.karakterTersisa !== null
+        ? ' • sisa kuota ±' + tes.karakterTersisa.toLocaleString('id-ID') + ' karakter' : '') +
+      ' • ' + elDaftarSuara.length + ' suara dimuat. Pilih suara per pemeran di atas.');
+    elSegarkanPanel(); elMuatCacheDialog();
+  } catch (e) {
+    elStatus('⚠ ' + e.message + ' Animasi tetap jalan subtitle saja.');
+  }
+}
+async function elGenerateDialog() {
+  if (!EL || elGenerateAktif || !naskah) return;
+  if (!elDaftarSuara.length && elBarisDialog().some(b => !b.voiceId)) {
+    await elTesDanMuatSuara();
+    if (elBarisDialog().some(b => !b.voiceId)) return;
+  }
+  const kunciDiCache = new Set(elAudio.keys());
+  try { for (const k of await elCache.kunciSemua()) kunciDiCache.add(k); }
+  catch (e) { /* abaikan */ }
+  const r = EL.rencana(naskah, elPemetaanUntuk, elSetelan.model, kunciDiCache);
+  if (r.barisGenerate > 0 && !confirm(
+      'Generate ' + r.barisGenerate + ' baris dialog ElevenLabs?\n' +
+      'Perkiraan kuota: ±' + r.karakterGenerate + ' karakter' +
+      (r.barisCache ? ' (' + r.barisCache + ' baris sudah di cache, gratis)' : '') +
+      '.\nHasilnya di-cache lokal, teks+suara yang sama tidak digenerate ulang.')) {
+    elStatus('Generate dibatalkan. Dialog tetap subtitle saja.');
+    return;
+  }
+  elGenerateAktif = true;
+  const btn = $('elGenerate'); if (btn) btn.disabled = true;
+  try {
+    const klien = elKlien();
+    let selesai = 0;
+    for (const b of r.unik) {
+      if (elAudio.has(b.kunci)) continue;
+      const tersimpan = await elCache.get(b.kunci);
+      if (tersimpan) {
+        const buffer = await elDekode(tersimpan);
+        elAudio.set(b.kunci, { buffer, durasi: buffer.duration });
+        continue;
+      }
+      elStatus('Generate dialog ' + (++selesai) + '/' + r.barisGenerate +
+        ': ' + b.pemeran + ' — “' + b.teks.slice(0, 48) + '…”');
+      const mp3 = await klien.tts({ teks: b.teks, voiceId: b.voiceId,
+        model: elSetelan.model, pengaturan: b.pengaturan });
+      await elCache.put(b.kunci, mp3);
+      const buffer = await elDekode(mp3);
+      elAudio.set(b.kunci, { buffer, durasi: buffer.duration });
+    }
+    // sinkron: durasi dialog/adegan mengikuti audio asli
+    const durasiBaris = new Map();
+    for (const b of elBarisDialog()) {
+      const audio = elAudio.get(b.kunci);
+      if (audio) durasiBaris.set(b.adegan + ':' + b.dialog, audio.durasi);
+    }
+    if (EL.sesuaikanDurasi(naskah, durasiBaris)) {
+      $('editor').value = JSON.stringify(naskah, null, 2);
+      await terapkanNaskah(naskah, true);
+    }
+    elStatus('✅ Suara dialog siap (' + elAudio.size + ' baris di cache). ' +
+      'Tekan Putar — musik otomatis mengecil saat dialog, mulut mengikuti suara.');
+  } catch (e) {
+    elStatus('⚠ Generate berhenti: ' + e.message +
+      ' Baris yang sudah jadi tetap di cache; sisanya subtitle saja.');
+  } finally {
+    elGenerateAktif = false;
+    if (btn) btn.disabled = false;
+    elPerbaruiEstimasi();
+  }
+}
+// Putar baris dialog yang waktunya tiba (preview + render Cepat).
+function elPutarDialog(t, S, keadaanSemua) {
+  if (!EL || elSetelan.aktif === false || kecepatanQC !== 1) return;
+  for (const b of elBarisDialog()) {
+    const audio = elAudio.get(b.kunci);
+    if (!audio) continue;
+    const kunciPutar = b.kunci + '@' + b.mulaiAbs.toFixed(2);
+    if (t >= b.mulaiAbs && t < b.mulaiAbs + audio.durasi &&
+        !elTerpicu.has(kunciPutar)) {
+      elTerpicu.add(kunciPutar);
+      const st = keadaanSemua && keadaanSemua.get(b.pemeran);
+      const pos = st ? { x: st.pos.x, y: st.pos.y + 2.05, z: st.pos.z } : null;
+      S.dialogBuffer(audio.buffer, pos, { offset: t - b.mulaiAbs,
+        sumber: b.pemeran, volume: +$('volNarasi').value });
+    }
+  }
+}
+{ // wiring panel ElevenLabs
+  const inp = $('elKunci');
+  if (inp) inp.onchange = () => {
+    elSimpanLokal('maker.elevenlabs.kunci', inp.value.trim());
+    elStatus(inp.value.trim()
+      ? 'Kunci tersimpan lokal. Klik Tes koneksi.'
+      : 'Kunci dihapus dari laptop ini.');
+  };
+  const lihat = $('elLihatKunci');
+  if (lihat && inp) lihat.onclick = () =>
+    { inp.type = inp.type === 'password' ? 'text' : 'password'; };
+  const cek = $('elAktif');
+  if (cek) cek.onchange = () => { elSetelan.aktif = cek.checked; elSimpanSetelan(); };
+  const selModel = $('elModel');
+  if (selModel) selModel.onchange = () => {
+    elSetelan.model = selModel.value; elSimpanSetelan(); elMuatCacheDialog(); };
+  const btnTes = $('elTes'); if (btnTes) btnTes.onclick = elTesDanMuatSuara;
+  const btnMuat = $('elMuatSuara'); if (btnMuat) btnMuat.onclick = elTesDanMuatSuara;
+  const btnGen = $('elGenerate'); if (btnGen) btnGen.onclick = elGenerateDialog;
+}
+
 
 // ---------- katalog gesture/ekspresi (pratinjau klik) ----------
 let katalogAktif = null, katalogT = 0, katalogRaf = null;
@@ -1554,7 +1848,7 @@ function putar() {
   main = true; $('btnMain').textContent = '⏸ Jeda';
   status('Memutar pratinjau…');
   tDinding = performance.now() - tSekarang * 1000 / kecepatanQC;
-  adeganSuaraTerakhir = -1; pastikanSuara();
+  adeganSuaraTerakhir = -1; elTerpicu.clear(); pastikanSuara();
   const langkah = now => {
     if (!main) return;
     try {
@@ -1576,7 +1870,7 @@ function putar() {
   rafId = requestAnimationFrame(langkah);
 }
 function pause(selesai) {
-  main = false; $('btnMain').textContent = '▶ Putar';
+  main = false; elTerpicu.clear(); $('btnMain').textContent = '▶ Putar';
   cancelAnimationFrame(rafId); hentiMusikPreview();
   if (mesinSuara) mesinSuara.berhentiSemua(); adeganSuaraTerakhir = -1;
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -1584,7 +1878,7 @@ function pause(selesai) {
 }
 $('btnMain').onclick = putar;
 $('btnAwal').onclick = () => { pause(); tSekarang = 0; narasiTerakhir = -1; gambarFrame(0); };
-$('seek').oninput = e => { hentiKatalog(); pause(); tSekarang = e.target.value / 1000 * totalDurasi; narasiTerakhir = -1; gambarFrame(tSekarang); };
+$('seek').oninput = e => { hentiKatalog(); pause(); elTerpicu.clear(); tSekarang = e.target.value / 1000 * totalDurasi; narasiTerakhir = -1; gambarFrame(tSekarang); };
 
 // ---------- render ----------
 function progres(p, teks) {
@@ -1594,6 +1888,9 @@ function progres(p, teks) {
 }
 async function render() {
   if (renderAktif || !naskah) return;
+  const belum = elDialogBelumDigenerate();
+  if (belum > 0 && !confirm(belum + ' baris dialog ElevenLabs belum digenerate. ' +
+      'Render tetap jalan dengan subtitle saja untuk baris itu. Lanjut render?')) return;
   pause(); renderAktif = true; batalRender = false;
   $('btnRender').disabled = true; $('btnBatal').disabled = false;
   try {
@@ -1625,20 +1922,114 @@ async function renderKualitas() {
       await new Promise(r => setTimeout(r, 0));
     }
   }
-  // audio musik sebagai WAV
+  // audio campuran sebagai WAV: musik + dialog ElevenLabs + ambience + SFX
+  progres(0.97, 'Membuat audio campuran (musik, dialog, ambience, SFX)…');
   let audioWav = null;
-  if ($('musik').value !== 'tanpa') {
-    progres(0.97, 'Membuat audio musik…');
-    audioWav = await buatWavMusik();
-  }
+  try { audioWav = await buatWavCampuran(); }
+  catch (e) { status('Audio campuran gagal (' + e.message + ') — render video saja.'); }
   progres(0.99, 'Menggabungkan jadi MP4 dengan ffmpeg…');
   const hasil = await tauri('encode_mp4', { folder, fps, audioWav });
   progres(1, 'Selesai! ' + hasil);
   status('✅ MP4 jadi: ' + hasil);
 }
-async function buatWavMusik() {
+// WAV campuran render Kualitas: musik (ducking saat dialog) + dialog
+// ElevenLabs di posisi waktunya + ambience per lokasi + langkah kaki/SFX
+// dari gerakan sebenarnya. Semua offline, deterministik.
+async function buatWavCampuran() {
   const sr = 44100, off = new OfflineAudioContext(2, Math.ceil(sr * totalDurasi), sr);
-  jadwalMusikNaskah(off, off.destination, 0);
+  const master = off.createGain();
+  master.gain.value = +($('volMaster')?.value ?? 0.9);
+  master.connect(off.destination);
+  const musikGain = off.createGain(); musikGain.connect(master);
+  if ($('musik').value !== 'tanpa') jadwalMusikNaskah(off, musikGain, 0);
+  // dialog ElevenLabs + ducking musik
+  const baris = elSetelan.aktif === false ? [] : elBarisDialog();
+  for (const b of baris) {
+    const audio = elAudio.get(b.kunci);
+    if (!audio) continue;
+    const src = off.createBufferSource(); src.buffer = audio.buffer;
+    const g = off.createGain(); g.gain.value = +$('volNarasi').value;
+    let tujuan = g;
+    if (off.createStereoPanner) {
+      const pan = off.createStereoPanner();
+      const pos = posisiPemeranDasar(b.pemeran, b.mulaiAbs);
+      pan.pan.value = jepit((pos ? pos.x : 0) / 7, -0.7, 0.7);
+      g.connect(pan); pan.connect(master);
+    } else g.connect(master);
+    src.connect(tujuan === g ? g : tujuan);
+    src.start(b.mulaiAbs);
+    const t0 = Math.max(0, b.mulaiAbs - 0.06), t1 = b.mulaiAbs + audio.durasi;
+    musikGain.gain.setValueAtTime(1, t0);
+    musikGain.gain.linearRampToValueAtTime(0.3, b.mulaiAbs + 0.08);
+    musikGain.gain.setValueAtTime(0.3, Math.max(b.mulaiAbs + 0.08, t1 - 0.05));
+    musikGain.gain.linearRampToValueAtTime(1, Math.min(totalDurasi, t1 + 0.35));
+  }
+  // ambience: bed derau terfilter per adegan (lokasi/cuaca), fade halus
+  const volAmb = +($('volAmbience')?.value ?? 0.6);
+  if (volAmb > 0) {
+    const nNoise = sr * 2, bufNoise = off.createBuffer(1, nNoise, sr);
+    const dn = bufNoise.getChannelData(0); let cokelat = 0;
+    for (let i = 0; i < nNoise; i++) {
+      const putih = Math.sin(i * 127.1) * 43758.5 % 1;
+      cokelat = (cokelat + 0.02 * putih) / 1.02; dn[i] = cokelat * 3.5;
+    }
+    for (let i = 0; i < naskah.adegan.length; i++) {
+      const suasana = suasanaAdegan(i);
+      const src = off.createBufferSource();
+      src.buffer = bufNoise; src.loop = true;
+      const f = off.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.value = suasana.cuaca === 'hujan' ? 2400
+        : suasana.panggung === 'dalam-rumah' ? 320 : 480;
+      const g = off.createGain();
+      const dasar = (suasana.cuaca === 'hujan' ? 0.075 : 0.028) * volAmb;
+      const mulai = adeganMulai[i], akhir = mulai + naskah.adegan[i].durasi;
+      g.gain.setValueAtTime(0.0001, mulai);
+      g.gain.linearRampToValueAtTime(dasar, Math.min(akhir, mulai + 0.8));
+      g.gain.setValueAtTime(dasar, Math.max(mulai, akhir - 0.8));
+      g.gain.linearRampToValueAtTime(0.0001, akhir);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(mulai); src.stop(akhir + 0.05);
+    }
+  }
+  // langkah kaki + kejadian gesture dari gerakan sebenarnya (offline)
+  if (window.Suara) {
+    let jamVirtual = 0;
+    const S = window.Suara.buatSuara({ audioContext: off,
+      sekarang: () => jamVirtual,
+      volume: { master: +($('volMaster')?.value ?? 0.9),
+        sfx: +($('volSfx')?.value ?? 0.8), ambience: 0, musik: 0 } });
+    const jarak = new Map(), gestureLalu = new Map();
+    for (let t = 0; t < totalDurasi; t += 0.1) {
+      const { i } = adeganPada(t), suasana = suasanaAdegan(i);
+      for (const id of pemeran.keys()) {
+        const st = posisiPemeran(id, t);
+        if (!st) continue;
+        const lalu = jarak.get(id) || { x: st.pos.x, z: st.pos.z, total: 0, n: 0 };
+        const d = Math.hypot(st.pos.x - lalu.x, st.pos.z - lalu.z);
+        if (d < 1.2) lalu.total += d;
+        lalu.x = st.pos.x; lalu.z = st.pos.z;
+        const stride = st.anim === 'lari' ? 1.4 : 0.8;
+        const n = Math.floor(lalu.total / stride);
+        jamVirtual = t * 1000;
+        if (st.bergerak && n !== lalu.n) {
+          lalu.n = n;
+          S.langkah(PERMUKAAN_PANGGUNG[suasana.panggung] || 'tanah',
+            { x: st.pos.x, y: st.pos.y, z: st.pos.z },
+            st.anim === 'lari' ? 3.4 : 1.55, { sumber: id, tunda: t });
+        }
+        jarak.set(id, lalu);
+        if (st.gesture && gestureLalu.get(id) !== st.gesture + '@' +
+            Math.round((t - (st.gestureT || 0)) * 10)) {
+          gestureLalu.set(id, st.gesture + '@' + Math.round((t - (st.gestureT || 0)) * 10));
+          const peta = { 'pegang-kentongan': 'kentongan', 'menyapu': 'sapu',
+            'pegang-payung': 'payung', 'serahkan': 'gelas-meja',
+            'jatuh-tersandung': 'jatuh' };
+          if (peta[st.gesture]) S.kejadian(peta[st.gesture],
+            { x: st.pos.x, y: st.pos.y + 1, z: st.pos.z }, { sumber: id, tunda: t });
+        }
+      }
+    }
+  }
   const buf = await off.startRendering();
   const wav = bufferKeWav(buf);
   let bin = ''; const bytes = new Uint8Array(wav);
@@ -1665,8 +2056,16 @@ async function renderCepat() {
   const fps = +$('fps').value;
   const stream = layar.captureStream(fps);
   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  if ($('musik').value !== 'tanpa') {
-    const dest = audioCtx.createMediaStreamDestination();
+  // Rekam campuran penuh: master mesin suara (musik mood + ambience +
+  // langkah/SFX + dialog ElevenLabs) disalurkan ke MediaRecorder.
+  const S = pastikanSuara();
+  let dest = null;
+  if (S) {
+    dest = audioCtx.createMediaStreamDestination();
+    S.aturTujuanTambahan(dest);
+    dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+  } else if ($('musik').value !== 'tanpa') {
+    dest = audioCtx.createMediaStreamDestination();
     jadwalMusikNaskah(audioCtx, dest, 0);
     dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   }
@@ -1676,6 +2075,7 @@ async function renderCepat() {
   const potongan = []; rec.ondataavailable = e => potongan.push(e.data);
   const selesai = new Promise(r => rec.onstop = r);
   rec.start(250);
+  main = true; adeganSuaraTerakhir = -1; elTerpicu.clear();
   const t0 = performance.now();
   await new Promise(resolve => {
     const langkah = now => {
@@ -1688,6 +2088,8 @@ async function renderCepat() {
     requestAnimationFrame(langkah);
   });
   rec.stop(); await selesai;
+  main = false;
+  if (S) { S.aturTujuanTambahan(null); S.berhentiSemua(); }
   if (batalRender) throw new Error('Dibatalkan user');
   const blob = new Blob(potongan, { type: mime.split(';')[0] });
   const ext = mime.includes('mp4') ? 'mp4' : 'webm';
@@ -1842,7 +2244,9 @@ window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator
   autoFixValidator, get hasilValidator() { return hasilValidator; }, grupViz,
   get naskah() { return naskah; }, get totalDurasi() { return totalDurasi; },
   get tSekarang() { return tSekarang; }, get main() { return main; }, putar, pause,
-  setWaktu(t) { tSekarang = t; gambarFrame(t); } };
+  setWaktu(t) { tSekarang = t; gambarFrame(t); },
+  elAudio, elBarisDialog, elGenerateDialog, buatWavCampuran,
+  get elDaftarSuara() { return elDaftarSuara; } };
 
 // ---------- mulai ----------
 (async () => {

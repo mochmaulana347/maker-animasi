@@ -32,6 +32,14 @@ for (const berkas of process.argv.slice(2)) {
   let total = 0;
   (n.adegan || []).forEach((a, i) => {
     total += a.durasi || 0;
+    // suasana per adegan (opsional, berlanjut sampai diganti)
+    if (a.panggung && !PANG.includes(a.panggung)) salah.push(`adegan ${i + 1}: panggung ${a.panggung}`);
+    if (a.waktu && !['siang', 'sore', 'malam'].includes(a.waktu)) salah.push(`adegan ${i + 1}: waktu ${a.waktu}`);
+    if (a.cuaca && !['cerah', 'hujan', 'salju'].includes(a.cuaca)) salah.push(`adegan ${i + 1}: cuaca ${a.cuaca}`);
+    if (a.musik && !['ceria', 'tenang', 'malam', 'sedih', 'tanpa'].includes(a.musik.jenis))
+      salah.push(`adegan ${i + 1}: musik.jenis ${a.musik.jenis}`);
+    for (const id of a.tampil || [])
+      if (!ids.has(id)) salah.push(`adegan ${i + 1}: tampil tak dikenal ${id}`);
     for (const aksi of a.aksi || []) {
       if (!ids.has(aksi.pemeran)) salah.push(`adegan ${i + 1}: pemeran tak dikenal ${aksi.pemeran}`);
       if (aksi.animasi && !ANIM.includes(aksi.animasi) && !G.POSTUR.includes(aksi.animasi) &&
@@ -61,6 +69,8 @@ for (const berkas of process.argv.slice(2)) {
       if ((aksi.animasi === 'jalan' || aksi.animasi === 'lari') && !aksi.ke)
         salah.push(`adegan ${i + 1}: jalan tanpa ke`);
       if (aksi.ke && aksi.ke.some(v => Math.abs(v) > 8)) salah.push(`adegan ${i + 1}: ke di luar -8..8`);
+      if (aksi.posisi && (!Array.isArray(aksi.posisi) || aksi.posisi.some(v => Math.abs(v) > 8)))
+        salah.push(`adegan ${i + 1}: posisi di luar -8..8`);
       if (aksi.target && !ids.has(aksi.target)) salah.push(`adegan ${i + 1}: target ${aksi.target}`);
       if ((aksi.mulai || 0) >= a.durasi) salah.push(`adegan ${i + 1}: mulai melewati durasi`);
     }

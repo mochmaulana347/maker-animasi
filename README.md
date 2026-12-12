@@ -9,7 +9,14 @@ karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, 
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
 (termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
 
-**Baru di v1.3.0 — wajah piksel kotak lembar referensi:** 50 ekspresi bernama
+**Baru di v1.3.1 — naskah panjang multi-lokasi:** satu naskah kini bisa pindah
+panggung, waktu, cuaca, dan musik antar adegan (field `panggung`/`waktu`/`cuaca`/
+`musik`/`figuran` per adegan, berlanjut sampai diganti), pemeran bisa diatur
+kehadirannya per adegan (`tampil`) dan pindah posisi seketika (`posisi` di aksi).
+Contohnya naskah panjang **"Warung Bu Sari Hampir Tutup"** (4 menit, 31 adegan,
+8 pemeran, 5 lokasi) di menu Contoh naskah.
+
+**v1.3.0 — wajah piksel kotak lembar referensi:** 50 ekspresi bernama
 (Netral, Senang, Menyeringai, Datar, Mager, Pusing mata spiral, Sinis, Skeptis,
 Canggung, Sungkan, Dingin, Teriak, Muntah, Meringis, Nangis Histeris, Shock mata
 putih, Pingsan wajah pucat, Mati mata X, dll) + ekspresi klasik lama, mata persegi

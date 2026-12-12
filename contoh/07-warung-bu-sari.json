@@ -1,0 +1,2138 @@
+{
+  "judul": "Warung Bu Sari Hampir Tutup",
+  "rasio": "9:16",
+  "resolusi": 1080,
+  "fps": 30,
+  "panggung": "jalan-kampung",
+  "waktu": "siang",
+  "cuaca": "cerah",
+  "gayaKarakter": "blok",
+  "musik": {
+    "jenis": "ceria",
+    "volume": 0.38
+  },
+  "figuran": false,
+  "pemeran": [
+    {
+      "id": "busari",
+      "nama": "Bu Sari",
+      "skin": "ibu-daster",
+      "posisi": [
+        -2.4,
+        -0.2
+      ],
+      "hadap": 0
+    },
+    {
+      "id": "pakrt",
+      "nama": "Pak RT",
+      "skin": "pak-rt",
+      "posisi": [
+        -1.6,
+        1.0
+      ],
+      "hadap": 0
+    },
+    {
+      "id": "kakek",
+      "nama": "Kakek Wiryo",
+      "skin": "kakek-sarung",
+      "posisi": [
+        0,
+        1.2
+      ],
+      "hadap": 0
+    },
+    {
+      "id": "ibu",
+      "nama": "Bu Aminah",
+      "skin": "ibu-kerudung",
+      "posisi": [
+        -3.4,
+        0.8
+      ],
+      "hadap": 70
+    },
+    {
+      "id": "ojol",
+      "nama": "Mas Ojol",
+      "skin": "mas-ojol",
+      "posisi": [
+        7.2,
+        2.9
+      ],
+      "hadap": 270
+    },
+    {
+      "id": "satpam",
+      "nama": "Pak Satpam",
+      "skin": "satpam",
+      "posisi": [
+        4.8,
+        1.2
+      ],
+      "hadap": 330
+    },
+    {
+      "id": "badrun",
+      "nama": "Pak Badrun",
+      "skin": "bapak-ronda",
+      "posisi": [
+        -4.8,
+        1.6
+      ],
+      "hadap": 30
+    },
+    {
+      "id": "dimas",
+      "nama": "Dimas",
+      "skin": "anak-sd",
+      "posisi": [
+        -6.2,
+        2.2
+      ],
+      "hadap": 90
+    }
+  ],
+  "adegan": [
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-maju"
+      },
+      "tampil": [
+        "ibu",
+        "dimas",
+        "ojol"
+      ],
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            -3.4,
+            0.8
+          ],
+          "hadap": 70,
+          "gesture": "menyapu",
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            -6.2,
+            2.2
+          ],
+          "hadap": 90,
+          "animasi": "lari",
+          "ke": [
+            -1.4,
+            1.9
+          ],
+          "durasi": 4.2,
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "dimas",
+          "gesture": "lambai-dua-tangan",
+          "ekspresi": "tertawa",
+          "mulai": 4.5,
+          "durasi": 2.4
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            7.2,
+            2.9
+          ],
+          "hadap": 270,
+          "animasi": "naik-motor",
+          "ke": [
+            2.6,
+            2.9
+          ],
+          "durasi": 4.6,
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "acung-jempol",
+          "ekspresi": "bangga",
+          "mulai": 5,
+          "durasi": 1.8
+        }
+      ],
+      "dialog": [],
+      "narasi": "Di kampung kami, pagi selalu dimulai dengan sapu, bekal sekolah, dan suara motor Mas Ojol.",
+      "subtitle": "Pagi di kampung kami",
+      "panggung": "jalan-kampung",
+      "waktu": "siang",
+      "cuaca": "cerah",
+      "musik": {
+        "jenis": "ceria",
+        "volume": 0.38
+      },
+      "figuran": false
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "pan-kiri"
+      },
+      "tampil": [
+        "ibu",
+        "dimas",
+        "ojol"
+      ],
+      "aksi": [
+        {
+          "pemeran": "ibu",
+          "gesture": "mengajak",
+          "target": "dimas",
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "dimas",
+          "postur": "berdiri",
+          "gesture": "pegang-tas",
+          "ekspresi": "senyum-malu",
+          "hadap": 270
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "lambai",
+          "target": "ibu",
+          "ekspresi": "senang"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ibu",
+          "teks": "Dimas, bekalnya di tas. Jangan ditukar stiker lagi, ya!",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "dimas",
+          "teks": "Siap, Bu! Hari ini bekalnya nasi sama telur.",
+          "mulai": 4.0,
+          "durasi": 2.6
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "tampil": [
+        "busari",
+        "ibu",
+        "dimas"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            1.8,
+            1.4
+          ],
+          "hadap": 270,
+          "gesture": "pegang-tas",
+          "ekspresi": "cemas",
+          "postur": "membungkuk"
+        },
+        {
+          "pemeran": "ibu",
+          "gesture": "menunjuk",
+          "target": "busari",
+          "ekspresi": "heran",
+          "mulai": 1.2,
+          "durasi": 2
+        },
+        {
+          "pemeran": "dimas",
+          "gesture": "mengintip",
+          "ekspresi": "curiga",
+          "mulai": 3.4,
+          "durasi": 2.6
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ibu",
+          "teks": "Bu Sari, belanja kok sedikit sekali hari ini?",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "busari",
+          "teks": "Iya, Bu. Warung lagi sepi... saya hemat dulu.",
+          "mulai": 4.0,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "musik": {
+        "jenis": "tenang",
+        "volume": 0.35
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "lebar",
+        "gerakan": "dolly-maju"
+      },
+      "tampil": [
+        "busari"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -2.4,
+            -0.2
+          ],
+          "hadap": 0,
+          "gesture": "memasak",
+          "ekspresi": "lelah"
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "menimbang",
+          "ekspresi": "sedih",
+          "ekspresiIntensitas": 0.6,
+          "mulai": 4.2,
+          "durasi": 3
+        }
+      ],
+      "dialog": [],
+      "narasi": "Warung Kopi Bu Sari sudah dua puluh tahun menemani kampung. Tapi bulan ini, bangku-bangkunya kosong.",
+      "subtitle": "Dua puluh tahun, kini sepi",
+      "panggung": "warung-kopi",
+      "musik": {
+        "jenis": "sedih",
+        "volume": 0.4
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "busari",
+        "pakrt",
+        "badrun"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "pegang-cangkir",
+          "ekspresi": "senyum",
+          "ekspresiIntensitas": 0.5
+        },
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -3.6,
+            3.1
+          ],
+          "hadap": 180,
+          "postur": "duduk",
+          "gesture": "minum",
+          "ekspresi": "senang",
+          "y": 0.55
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            0.9,
+            2.7
+          ],
+          "hadap": 180,
+          "postur": "duduk",
+          "gesture": "pegang-cangkir",
+          "ekspresi": "kekeh",
+          "y": 0.55
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Kopi Bu Sari ini obat ngantuk paling ampuh, Pak RT.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "pakrt",
+          "teks": "Iya. Ronda semalam saya sampai hafal suara kentongan sendiri.",
+          "mulai": 4.0,
+          "durasi": 3.4
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "tampil": [
+        "busari",
+        "pakrt",
+        "badrun"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "berhitung-uang",
+          "ekspresi": "cemas",
+          "aksen": "keringat"
+        },
+        {
+          "pemeran": "pakrt",
+          "gesture": "melihat-jam",
+          "ekspresi": "curiga",
+          "mulai": 2.6,
+          "durasi": 2
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "garuk-kepala",
+          "ekspresi": "bingung",
+          "mulai": 4.6,
+          "durasi": 2.2
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "busari",
+          "teks": "Pak RT... akhir bulan ini warung saya mungkin tutup.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "busari",
+          "teks": "Harga naik, yang beli sedikit. Saya sudah tidak kuat.",
+          "mulai": 4.1,
+          "durasi": 3.3
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "busari",
+        "pakrt",
+        "badrun"
+      ],
+      "aksi": [
+        {
+          "pemeran": "badrun",
+          "gesture": "tepuk-jidat",
+          "ekspresi": "kaget",
+          "mulai": 0.4,
+          "durasi": 2
+        },
+        {
+          "pemeran": "pakrt",
+          "postur": "berdiri",
+          "gesture": "pegang-dada",
+          "ekspresi": "terkejut-berat",
+          "y": 0,
+          "mulai": 1.6
+        },
+        {
+          "pemeran": "busari",
+          "postur": "sedih",
+          "gesture": "tunduk",
+          "ekspresi": "pasrah",
+          "mulai": 3
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Tutup?! Terus saya ngopi di mana, Bu?!",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "pakrt",
+          "teks": "Tenang dulu. Kita cari jalan sama-sama.",
+          "mulai": 3.8,
+          "durasi": 2.8
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "musik": {
+        "jenis": "tenang",
+        "volume": 0.35
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "follow",
+        "target": "pakrt"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "dimas"
+      ],
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -4.5,
+            1.2
+          ],
+          "hadap": 90,
+          "animasi": "jalan",
+          "ke": [
+            -0.5,
+            1.2
+          ],
+          "durasi": 5,
+          "ekspresi": "cemas"
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            -6.2,
+            2.4
+          ],
+          "hadap": 90,
+          "animasi": "jalan",
+          "ke": [
+            -2.2,
+            2.4
+          ],
+          "durasi": 5,
+          "ekspresi": "bingung"
+        },
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            2.8,
+            0.6
+          ],
+          "hadap": 270,
+          "gesture": "mengintip",
+          "ekspresi": "heran"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Warung itu bukan cuma warung. Itu ruang tamu kampung.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Betul. Di sana semua masalah selesai sambil ngopi.",
+          "mulai": 4.1,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "panggung": "jalan-kampung",
+      "waktu": "sore"
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "busari",
+        "ibu"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -3.2,
+            -2.6
+          ],
+          "hadap": 25,
+          "postur": "duduk-sedih",
+          "gesture": "pegang-cangkir",
+          "ekspresi": "sedih",
+          "y": 0.62
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            -1.5,
+            -2.6
+          ],
+          "hadap": 335,
+          "postur": "duduk",
+          "gesture": "tangan-di-lutut",
+          "ekspresi": "cemas",
+          "y": 0.62
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "busari",
+          "teks": "Dulu almarhum suami saya yang bangun warung itu, Bu.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "busari",
+          "teks": "Kalau tutup... rasanya saya kehilangan dia dua kali.",
+          "mulai": 4.1,
+          "durasi": 3.3
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "panggung": "dalam-rumah",
+      "musik": {
+        "jenis": "sedih",
+        "volume": 0.42
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "tampil": [
+        "busari",
+        "ibu"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "usap-air-mata",
+          "ekspresi": "menangis",
+          "mulai": 0.8,
+          "durasi": 2.6
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "tutup-wajah",
+          "ekspresi": "nangis-histeris",
+          "ekspresiIntensitas": 0.7,
+          "mulai": 3.8,
+          "durasi": 2.8
+        },
+        {
+          "pemeran": "ibu",
+          "gesture": "tepuk-bahu",
+          "target": "busari",
+          "ekspresi": "terharu",
+          "mulai": 4.2,
+          "durasi": 2.6
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ibu",
+          "teks": "Bu Sari tidak sendirian. Kampung ini keluarga Ibu juga.",
+          "mulai": 1.2,
+          "durasi": 3.4
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "pan-kanan"
+      },
+      "tampil": [
+        "busari",
+        "ibu",
+        "kakek"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "pegang-dada",
+          "ekspresi": "sedih",
+          "ekspresiIntensitas": 0.7
+        },
+        {
+          "pemeran": "ibu",
+          "gesture": "angguk-lemah",
+          "ekspresi": "lega",
+          "mulai": 3,
+          "durasi": 2
+        },
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            3.6,
+            -0.8
+          ],
+          "hadap": 270,
+          "animasi": "jalan",
+          "ke": [
+            1.2,
+            -1.4
+          ],
+          "durasi": 3.6,
+          "ekspresi": "netral"
+        },
+        {
+          "pemeran": "kakek",
+          "gesture": "berdoa",
+          "ekspresi": "berharap",
+          "mulai": 4.2
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "kakek",
+          "teks": "Rezeki itu seperti air sumur, Nak. Ditimba bersama, tidak kering.",
+          "mulai": 4.0,
+          "durasi": 3.6
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "dolly-maju"
+      },
+      "tampil": [
+        "kakek",
+        "pakrt",
+        "satpam",
+        "busari"
+      ],
+      "aksi": [
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            0.2,
+            4.9
+          ],
+          "hadap": 0,
+          "postur": "berdiri",
+          "gesture": "tangan-belakang",
+          "ekspresi": "netral",
+          "y": 0.62
+        },
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -1.9,
+            4.9
+          ],
+          "hadap": 45,
+          "postur": "berdiri",
+          "gesture": "menunjuk",
+          "ekspresi": "bangga",
+          "y": 0.62
+        },
+        {
+          "pemeran": "satpam",
+          "posisi": [
+            2.3,
+            4.8
+          ],
+          "hadap": 315,
+          "postur": "berdiri",
+          "gesture": "silang-tangan",
+          "ekspresi": "skeptis",
+          "y": 0.62
+        },
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -3.8,
+            5.3
+          ],
+          "hadap": 60,
+          "postur": "berdiri",
+          "gesture": "pegang-tas",
+          "ekspresi": "sungkan",
+          "y": 0.62
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Usul saya: warga patungan. Warung direnovasi, tambah menu sarapan.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "satpam",
+          "teks": "Saya ikut. Gaji pertama bulan ini, sisihkan sedikit.",
+          "mulai": 4.2,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Patungan warga?",
+      "panggung": "mushola",
+      "musik": {
+        "jenis": "tenang",
+        "volume": 0.38
+      }
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "diam",
+        "target": "kakek"
+      },
+      "tampil": [
+        "kakek",
+        "pakrt",
+        "satpam",
+        "busari"
+      ],
+      "aksi": [
+        {
+          "pemeran": "kakek",
+          "gesture": "berdoa",
+          "ekspresi": "mata-tertutup"
+        },
+        {
+          "pemeran": "pakrt",
+          "gesture": "berdoa",
+          "ekspresi": "terharu",
+          "mulai": 0.5
+        },
+        {
+          "pemeran": "satpam",
+          "gesture": "berdoa",
+          "ekspresi": "lega",
+          "mulai": 0.9
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "berdoa",
+          "ekspresi": "menangis",
+          "ekspresiIntensitas": 0.6,
+          "mulai": 1.3
+        }
+      ],
+      "dialog": [],
+      "narasi": "Sore itu, di teras mushola, rencana kecil itu didoakan bersama.",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "dolly-maju"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "satpam",
+        "ojol"
+      ],
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -0.2,
+            -1.8
+          ],
+          "hadap": 0,
+          "postur": "duduk",
+          "gesture": "menunjuk",
+          "ekspresi": "bangga",
+          "y": 0.98
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            -2.1,
+            -1.8
+          ],
+          "hadap": 10,
+          "postur": "duduk",
+          "gesture": "pegang-kentongan",
+          "ekspresi": "senang",
+          "y": 0.98
+        },
+        {
+          "pemeran": "satpam",
+          "posisi": [
+            3.1,
+            0.7
+          ],
+          "hadap": 300,
+          "postur": "berdiri",
+          "gesture": "silang-tangan",
+          "ekspresi": "dingin",
+          "y": 0.88
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            6.8,
+            3.2
+          ],
+          "hadap": 270,
+          "animasi": "naik-motor",
+          "ke": [
+            4.7,
+            3.0
+          ],
+          "durasi": 3.8,
+          "ekspresi": "lelah"
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "lambai",
+          "ekspresi": "senyum",
+          "mulai": 4.2,
+          "durasi": 1.8
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Rapat malam ini satu agenda: menyelamatkan warung Bu Sari.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Siap! Kentongan saya bunyikan kalau ada yang tidak setuju.",
+          "mulai": 4.2,
+          "durasi": 3.3
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Rapat pos ronda",
+      "panggung": "pos-ronda",
+      "waktu": "malam",
+      "cuaca": "hujan",
+      "musik": {
+        "jenis": "malam",
+        "volume": 0.38
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "satpam",
+        "ojol"
+      ],
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "gesture": "berhitung-uang",
+          "ekspresi": "cemas",
+          "aksen": "keringat"
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "angkat-bahu",
+          "ekspresi": "bingung",
+          "mulai": 2.4,
+          "durasi": 2
+        },
+        {
+          "pemeran": "satpam",
+          "gesture": "garuk-kepala",
+          "ekspresi": "canggung",
+          "mulai": 4,
+          "durasi": 2
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "mengetik-hp",
+          "ekspresi": "curiga"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "pakrt",
+          "teks": "Patungan terkumpul segini... masih kurang buat etalase baru.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Kurang berapa, Pak? Jangan bilang kurangnya banyak.",
+          "mulai": 4.1,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "ojol"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "satpam",
+        "ojol"
+      ],
+      "aksi": [
+        {
+          "pemeran": "ojol",
+          "gesture": "menunjuk",
+          "target": "pakrt",
+          "ekspresi": "menyeringai"
+        },
+        {
+          "pemeran": "ojol",
+          "gesture": "mengetik-hp",
+          "ekspresi": "bangga",
+          "mulai": 3.4
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "tos",
+          "ekspresi": "tertawa",
+          "mulai": 4.6,
+          "durasi": 2
+        },
+        {
+          "pemeran": "satpam",
+          "gesture": "acung-jempol",
+          "ekspresi": "senyum-lebar",
+          "mulai": 5,
+          "durasi": 2
+        },
+        {
+          "pemeran": "pakrt",
+          "gesture": "tepuk-tangan",
+          "ekspresi": "senang",
+          "mulai": 5.4,
+          "durasi": 2
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ojol",
+          "teks": "Warungnya saya daftarkan antaran online. Saya yang antar!",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Orderan pertama dari saya: kopi dua, utang dulu.",
+          "mulai": 4.1,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "musik": {
+        "jenis": "ceria",
+        "volume": 0.36
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "pan-kiri"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "kakek"
+      ],
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "gesture": "tangan-di-lutut",
+          "ekspresi": "cemas"
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "menunggu-gelisah",
+          "ekspresi": "deg-degan"
+        },
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            6.4,
+            3.4
+          ],
+          "hadap": 270,
+          "animasi": "jalan",
+          "ke": [
+            2.6,
+            1.2
+          ],
+          "durasi": 4.6,
+          "ekspresi": "netral"
+        },
+        {
+          "pemeran": "kakek",
+          "gesture": "serahkan",
+          "target": "pakrt",
+          "ekspresi": "senyum",
+          "mulai": 5,
+          "durasi": 2.4
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "kakek",
+          "teks": "Ini tabungan saya. Buat etalase. Jangan ditolak, ya.",
+          "mulai": 4.6,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "cuaca": "cerah",
+      "musik": {
+        "jenis": "sedih",
+        "volume": 0.4
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "tampil": [
+        "busari",
+        "ibu",
+        "kakek",
+        "pakrt"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -3.4,
+            0.9
+          ],
+          "hadap": 60,
+          "postur": "duduk",
+          "gesture": "pegang-cangkir",
+          "ekspresi": "heran",
+          "y": 0.98
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            -4.6,
+            2.4
+          ],
+          "hadap": 80,
+          "postur": "berdiri",
+          "gesture": "pegang-tas",
+          "ekspresi": "senyum-malu"
+        },
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            1.7,
+            -1.8
+          ],
+          "hadap": 0,
+          "postur": "duduk",
+          "gesture": "tangan-di-lutut",
+          "ekspresi": "senyum",
+          "y": 0.98
+        },
+        {
+          "pemeran": "pakrt",
+          "gesture": "mengajak",
+          "target": "busari",
+          "ekspresi": "terharu",
+          "mulai": 1,
+          "durasi": 2.4
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "usap-air-mata",
+          "ekspresi": "terharu",
+          "mulai": 4,
+          "durasi": 2.6
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "busari",
+          "teks": "Ya Allah... kalian semua melakukan ini buat saya?",
+          "mulai": 3.6,
+          "durasi": 3.4
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "dolly-mundur"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "satpam",
+        "ojol",
+        "kakek",
+        "busari",
+        "ibu"
+      ],
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "gesture": "tepuk-tangan",
+          "ekspresi": "tertawa"
+        },
+        {
+          "pemeran": "badrun",
+          "gesture": "joget",
+          "ekspresi": "tertawa",
+          "mulai": 1,
+          "durasi": 4.5
+        },
+        {
+          "pemeran": "satpam",
+          "posisi": [
+            3.1,
+            0.7
+          ],
+          "hadap": 300,
+          "postur": "berdiri",
+          "gesture": "jempol-dua",
+          "ekspresi": "bangga",
+          "y": 0.88
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            4.7,
+            3.0
+          ],
+          "hadap": 270,
+          "gesture": "tos",
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "kakek",
+          "gesture": "angguk",
+          "ekspresi": "lega",
+          "mulai": 2,
+          "durasi": 2
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "peluk",
+          "target": "ibu",
+          "ekspresi": "menangis",
+          "ekspresiIntensitas": 0.5,
+          "mulai": 2.4,
+          "durasi": 3
+        },
+        {
+          "pemeran": "ibu",
+          "gesture": "tepuk-bahu",
+          "target": "busari",
+          "ekspresi": "terharu",
+          "mulai": 2.8,
+          "durasi": 2.4
+        }
+      ],
+      "dialog": [],
+      "narasi": "Malam itu, patungan terkumpul. Dan hujan pun berhenti.",
+      "subtitle": "Patungan terkumpul!",
+      "musik": {
+        "jenis": "ceria",
+        "volume": 0.42
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "busari",
+        "ibu",
+        "dimas"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -3.2,
+            -2.6
+          ],
+          "hadap": 25,
+          "postur": "duduk",
+          "gesture": "menulis",
+          "ekspresi": "bangga",
+          "y": 0.62
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            -1.5,
+            -2.6
+          ],
+          "hadap": 335,
+          "postur": "duduk",
+          "gesture": "membaca",
+          "ekspresi": "senang",
+          "y": 0.62
+        },
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            -2.4,
+            0.9
+          ],
+          "hadap": 180,
+          "postur": "duduk-sila",
+          "gesture": "menulis",
+          "ekspresi": "menyeringai"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "busari",
+          "teks": "Menu baru: nasi uduk pagi, kopi jahe malam.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "dimas",
+          "teks": "Posternya saya gambar! Tulisannya besar-besar!",
+          "mulai": 4.0,
+          "durasi": 3.0
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "panggung": "dalam-rumah",
+      "musik": {
+        "jenis": "tenang",
+        "volume": 0.36
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "pan-kanan"
+      },
+      "tampil": [
+        "satpam",
+        "badrun",
+        "ojol",
+        "dimas"
+      ],
+      "aksi": [
+        {
+          "pemeran": "satpam",
+          "posisi": [
+            -3.6,
+            0.8
+          ],
+          "hadap": 90,
+          "gesture": "mengangkat-barang",
+          "ekspresi": "meringis"
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            -6.4,
+            2.6
+          ],
+          "hadap": 90,
+          "animasi": "mendorong-gerobak",
+          "ke": [
+            -1.6,
+            2.6
+          ],
+          "durasi": 5.2,
+          "ekspresi": "lelah"
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            7.2,
+            2.9
+          ],
+          "hadap": 270,
+          "animasi": "naik-motor",
+          "ke": [
+            3.2,
+            2.9
+          ],
+          "durasi": 4.4,
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            0.8,
+            0.4
+          ],
+          "hadap": 0,
+          "gesture": "lompat-kegirangan",
+          "ekspresi": "tertawa",
+          "mulai": 1,
+          "durasi": 2.4
+        },
+        {
+          "pemeran": "dimas",
+          "animasi": "lari",
+          "ke": [
+            4.6,
+            1.4
+          ],
+          "durasi": 2.6,
+          "mulai": 4.2,
+          "ekspresi": "senang"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "satpam",
+          "teks": "Etalase baru datang! Awas, minggir, minggir!",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "dimas",
+          "teks": "Warung Bu Sari buka lagi besok!",
+          "mulai": 4.4,
+          "durasi": 2.8
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Gotong royong!",
+      "panggung": "jalan-kampung",
+      "waktu": "siang",
+      "musik": {
+        "jenis": "ceria",
+        "volume": 0.42
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "busari",
+        "ibu",
+        "badrun",
+        "dimas"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -2.4,
+            -0.2
+          ],
+          "hadap": 0,
+          "gesture": "memasak",
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            -4.2,
+            2.6
+          ],
+          "hadap": 60,
+          "gesture": "menyapu",
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            2.4,
+            2.8
+          ],
+          "hadap": 180,
+          "gesture": "mengepel",
+          "ekspresi": "lelah"
+        },
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            -0.4,
+            3.6
+          ],
+          "hadap": 180,
+          "gesture": "memberi-makan",
+          "ekspresi": "kekeh"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Saya ngepel, Bu. Bayarannya kopi, ya.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "busari",
+          "teks": "Kopi plus gorengan. Khusus buat yang gotong royong.",
+          "mulai": 4.0,
+          "durasi": 3.3
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "panggung": "warung-kopi"
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "tampil": [
+        "busari",
+        "kakek"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "memasak",
+          "ekspresi": "senyum-lebar"
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "makan",
+          "ekspresi": "terima-kasih",
+          "mulai": 3.4,
+          "durasi": 2.6
+        },
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            1.2,
+            3.4
+          ],
+          "hadap": 300,
+          "postur": "duduk",
+          "gesture": "acung-jempol",
+          "ekspresi": "bangga",
+          "y": 0.55
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "kakek",
+          "teks": "Nah, rasa kopi jahe ini yang dulu bikin kampung betah.",
+          "mulai": 2.6,
+          "durasi": 3.6
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "kakek",
+        "pakrt",
+        "busari",
+        "ibu"
+      ],
+      "aksi": [
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            0.2,
+            4.9
+          ],
+          "hadap": 0,
+          "postur": "berdiri",
+          "gesture": "berdoa",
+          "ekspresi": "mata-tertutup",
+          "y": 0.62
+        },
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -1.9,
+            4.9
+          ],
+          "hadap": 45,
+          "postur": "berdiri",
+          "gesture": "berdoa",
+          "ekspresi": "terharu",
+          "y": 0.62
+        },
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -3.8,
+            5.3
+          ],
+          "hadap": 60,
+          "postur": "berdiri",
+          "gesture": "berdoa",
+          "ekspresi": "terima-kasih",
+          "y": 0.62
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            2.4,
+            5.1
+          ],
+          "hadap": 330,
+          "postur": "berdiri",
+          "gesture": "berdoa",
+          "ekspresi": "lega",
+          "y": 0.62
+        }
+      ],
+      "dialog": [],
+      "narasi": "Sebelum dibuka lagi, warung itu didoakan. Seperti dulu, waktu pertama berdiri.",
+      "subtitle": "",
+      "panggung": "mushola",
+      "musik": {
+        "jenis": "tenang",
+        "volume": 0.38
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "dolly-maju"
+      },
+      "tampil": [
+        "busari",
+        "ojol",
+        "satpam",
+        "badrun"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -0.7,
+            1.7
+          ],
+          "hadap": 0,
+          "gesture": "lambai-dua-tangan",
+          "ekspresi": "tertawa"
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            4.9,
+            3.2
+          ],
+          "hadap": 270,
+          "gesture": "pegang-tas",
+          "ekspresi": "bangga"
+        },
+        {
+          "pemeran": "satpam",
+          "posisi": [
+            3.4,
+            2.6
+          ],
+          "hadap": 180,
+          "postur": "duduk",
+          "gesture": "makan",
+          "ekspresi": "senang",
+          "y": 0.55
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            1.6,
+            2.7
+          ],
+          "hadap": 180,
+          "postur": "duduk",
+          "gesture": "joget",
+          "ekspresi": "tertawa",
+          "mulai": 2,
+          "durasi": 4,
+          "y": 0.55
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "ojol",
+          "teks": "Orderan online pertama masuk! Nasi uduk dua!",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "badrun",
+          "teks": "Itu dari saya. Bayarnya... besok, Bu.",
+          "mulai": 4.0,
+          "durasi": 3.0
+        }
+      ],
+      "narasi": "",
+      "subtitle": "Buka lagi!",
+      "panggung": "warung-kopi",
+      "waktu": "sore",
+      "figuran": true,
+      "musik": {
+        "jenis": "ceria",
+        "volume": 0.44
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "pan-kiri"
+      },
+      "tampil": [
+        "busari",
+        "satpam",
+        "pakrt"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "berhitung-uang",
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "satpam",
+          "gesture": "minum",
+          "ekspresi": "lega"
+        },
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -1.1,
+            3.3
+          ],
+          "hadap": 180,
+          "postur": "duduk",
+          "gesture": "tepuk-tangan",
+          "ekspresi": "bangga",
+          "mulai": 2.4,
+          "durasi": 2.6,
+          "y": 0.55
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "satpam",
+          "teks": "Nasi uduknya juara, Bu. Besok saya bawa teman kantor.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "pakrt",
+          "teks": "Lihat, Bu? Kampung ini memang tidak bisa tanpa warung ini.",
+          "mulai": 4.1,
+          "durasi": 3.4
+        }
+      ],
+      "narasi": "",
+      "subtitle": ""
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-in",
+        "target": "busari"
+      },
+      "tampil": [
+        "busari"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "gesture": "pegang-dada",
+          "ekspresi": "terharu"
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "usap-air-mata",
+          "ekspresi": "menangis",
+          "ekspresiIntensitas": 0.45,
+          "mulai": 3.8,
+          "durasi": 2.6
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "lambai-pelan",
+          "ekspresi": "senyum",
+          "mulai": 6,
+          "durasi": 1.8
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "busari",
+          "teks": "Warung ini bukan cuma tempat makan. Ini rumah kedua kampung kami.",
+          "mulai": 1.0,
+          "durasi": 4.6
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "figuran": false,
+      "musik": {
+        "jenis": "sedih",
+        "volume": 0.36
+      }
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "follow",
+        "target": "dimas"
+      },
+      "tampil": [
+        "dimas",
+        "ibu",
+        "ojol"
+      ],
+      "aksi": [
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            -5.8,
+            2.0
+          ],
+          "hadap": 90,
+          "animasi": "lari",
+          "ke": [
+            -0.8,
+            1.8
+          ],
+          "durasi": 3.8,
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "dimas",
+          "gesture": "joget",
+          "ekspresi": "tertawa",
+          "mulai": 4.2,
+          "durasi": 2.4
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            -3.4,
+            0.8
+          ],
+          "hadap": 70,
+          "gesture": "menyapu",
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            3.4,
+            2.9
+          ],
+          "hadap": 270,
+          "gesture": "tos",
+          "ekspresi": "bangga"
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "dimas",
+          "teks": "Poster saya berhasil! Warungnya ramai lagi!",
+          "mulai": 4.0,
+          "durasi": 2.8
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "panggung": "jalan-kampung",
+      "musik": {
+        "jenis": "ceria",
+        "volume": 0.4
+      }
+    },
+    {
+      "durasi": 8,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "diam"
+      },
+      "tampil": [
+        "pakrt",
+        "badrun",
+        "kakek"
+      ],
+      "aksi": [
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -0.2,
+            -1.8
+          ],
+          "hadap": 0,
+          "postur": "duduk",
+          "gesture": "minum",
+          "ekspresi": "lega",
+          "y": 0.98
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            -2.1,
+            -1.8
+          ],
+          "hadap": 10,
+          "postur": "duduk",
+          "gesture": "pegang-kentongan",
+          "ekspresi": "mengantuk",
+          "y": 0.98
+        },
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            1.7,
+            -1.8
+          ],
+          "hadap": 0,
+          "postur": "duduk",
+          "gesture": "pegang-cangkir",
+          "ekspresi": "senyum",
+          "y": 0.98
+        }
+      ],
+      "dialog": [
+        {
+          "pemeran": "badrun",
+          "teks": "Ronda malam ini tenang. Perut kenyang, hati senang.",
+          "mulai": 0.6,
+          "durasi": 3.2
+        },
+        {
+          "pemeran": "kakek",
+          "teks": "Kampung yang saling jaga, tidurnya nyenyak.",
+          "mulai": 4.1,
+          "durasi": 3.2
+        }
+      ],
+      "narasi": "",
+      "subtitle": "",
+      "panggung": "pos-ronda",
+      "waktu": "malam",
+      "musik": {
+        "jenis": "malam",
+        "volume": 0.38
+      }
+    },
+    {
+      "durasi": 7,
+      "kamera": {
+        "preset": "dekat",
+        "gerakan": "zoom-out"
+      },
+      "tampil": [
+        "busari"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -2.4,
+            0.6
+          ],
+          "hadap": 0,
+          "gesture": "menyapu",
+          "ekspresi": "lelah"
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "menengadah",
+          "ekspresi": "lega",
+          "mulai": 3.2,
+          "durasi": 2.6
+        },
+        {
+          "pemeran": "busari",
+          "gesture": "berdoa",
+          "ekspresi": "mata-tertutup",
+          "mulai": 5.2
+        }
+      ],
+      "dialog": [],
+      "narasi": "Malam itu Bu Sari menutup warungnya dengan senyum. Besok, ia buka lagi.",
+      "subtitle": "",
+      "panggung": "warung-kopi"
+    },
+    {
+      "durasi": 9,
+      "kamera": {
+        "preset": "mata",
+        "gerakan": "dolly-mundur"
+      },
+      "tampil": [
+        "busari",
+        "pakrt",
+        "kakek",
+        "ibu",
+        "ojol",
+        "satpam",
+        "badrun",
+        "dimas"
+      ],
+      "aksi": [
+        {
+          "pemeran": "busari",
+          "posisi": [
+            -3.2,
+            1.2
+          ],
+          "hadap": 20,
+          "gesture": "lambai",
+          "ekspresi": "senyum-lebar"
+        },
+        {
+          "pemeran": "pakrt",
+          "posisi": [
+            -1.6,
+            1.0
+          ],
+          "hadap": 10,
+          "gesture": "acung-jempol",
+          "ekspresi": "bangga"
+        },
+        {
+          "pemeran": "kakek",
+          "posisi": [
+            0.0,
+            1.2
+          ],
+          "hadap": 0,
+          "gesture": "lambai-pelan",
+          "ekspresi": "senyum"
+        },
+        {
+          "pemeran": "ibu",
+          "posisi": [
+            1.6,
+            1.0
+          ],
+          "hadap": 350,
+          "gesture": "jari-hati",
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "ojol",
+          "posisi": [
+            3.2,
+            1.4
+          ],
+          "hadap": 340,
+          "gesture": "tos",
+          "ekspresi": "tertawa"
+        },
+        {
+          "pemeran": "satpam",
+          "posisi": [
+            4.8,
+            1.2
+          ],
+          "hadap": 330,
+          "gesture": "jempol-dua",
+          "ekspresi": "senang"
+        },
+        {
+          "pemeran": "badrun",
+          "posisi": [
+            -4.8,
+            1.6
+          ],
+          "hadap": 30,
+          "gesture": "pegang-kentongan",
+          "ekspresi": "kekeh"
+        },
+        {
+          "pemeran": "dimas",
+          "posisi": [
+            0.8,
+            2.8
+          ],
+          "hadap": 0,
+          "gesture": "lompat-kegirangan",
+          "ekspresi": "tertawa",
+          "mulai": 2,
+          "durasi": 2.6
+        }
+      ],
+      "dialog": [],
+      "narasi": "Warung Bu Sari tidak jadi tutup. Karena di kampung kami, tidak ada yang berjuang sendirian.",
+      "subtitle": "Tidak ada yang sendirian",
+      "panggung": "jalan-kampung",
+      "musik": {
+        "jenis": "tenang",
+        "volume": 0.42
+      },
+      "waktu": "sore"
+    }
+  ]
+}

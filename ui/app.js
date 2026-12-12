@@ -21,6 +21,7 @@ const camera = new THREE.PerspectiveCamera(52, 9 / 16, 0.1, 300);
 const layar = $('layar'), ctx2d = layar.getContext('2d');
 
 let panggung = null, pemeran = new Map(), efekCuaca = null;
+let panggungSemua = new Map(), efekSemua = new Map(), kunciAktif = '';
 let naskah = null, totalDurasi = 0, adeganMulai = [];
 let tSekarang = 0, main = false, renderAktif = false, batalRender = false;
 let narasiTerakhir = -1;
@@ -64,14 +65,54 @@ function normalisasi(o) {
   n.adegan.forEach(a => { a.kamera = Object.assign({ preset: 'mata', gerakan: 'diam' }, a.kamera); a.durasi = Math.max(0.5, +a.durasi || 4); });
   return n;
 }
+// Suasana efektif adegan i: field panggung/waktu/cuaca/musik/figuran di
+// adegan menimpa bawaan naskah dan BERLANJUT ke adegan berikutnya sampai
+// diganti lagi (seperti postur/ekspresi). Naskah lama tanpa field ini
+// tetap satu panggung seperti dulu.
+function suasanaAdegan(i) {
+  const s = { panggung: naskah.panggung, waktu: naskah.waktu, cuaca: naskah.cuaca,
+    musik: naskah.musik, figuran: naskah.figuran !== false };
+  for (let j = 0; j <= i && j < naskah.adegan.length; j++) {
+    const a = naskah.adegan[j];
+    if (a.panggung) s.panggung = a.panggung;
+    if (a.waktu) s.waktu = a.waktu;
+    if (a.cuaca) s.cuaca = a.cuaca;
+    if (a.musik) s.musik = a.musik;
+    if (a.figuran !== undefined) s.figuran = a.figuran !== false;
+  }
+  return s;
+}
 async function bangunDunia() {
-  if (panggung) { panggung.dispose(); panggung = null; }
+  for (const pg of panggungSemua.values()) pg.dispose();
+  panggungSemua.clear(); panggung = null; kunciAktif = '';
   for (const p of pemeran.values()) scene.remove(p.karakter.grup);
   pemeran.clear();
-  if (efekCuaca) { efekCuaca.dispose(); efekCuaca = null; }
+  for (const e of efekSemua.values()) e.dispose();
+  efekSemua.clear(); efekCuaca = null;
   aturUkuran();
-  panggung = Panggung.bangun(scene, naskah.panggung, { waktu: naskah.waktu, basePath: 'models/packs/', figuran: naskah.figuran !== false });
-  panggung.setWaktu(naskah.waktu);
+  // bangun semua varian panggung yang dipakai naskah (biasanya satu;
+  // naskah panjang bisa pindah lokasi antar adegan)
+  const varian = new Map(), cuacaDipakai = new Set();
+  for (let i = 0; i < naskah.adegan.length; i++) {
+    const s = suasanaAdegan(i);
+    varian.set(s.panggung + '|' + (s.figuran ? 1 : 0), s);
+    if (s.cuaca === 'hujan' || s.cuaca === 'salju') cuacaDipakai.add(s.cuaca);
+  }
+  for (const [kunci, s] of varian) {
+    const pg = Panggung.bangun(scene, s.panggung,
+      { waktu: s.waktu, basePath: 'models/packs/', figuran: s.figuran });
+    pg.grup.visible = false;
+    panggungSemua.set(kunci, pg);
+  }
+  for (const c of cuacaDipakai) {
+    try {
+      const mod = await import('./modul/effects/' + c + '.js');
+      const Kelas = mod.Hujan || mod.Salju;
+      const e = new Kelas(scene, {});
+      aturEfekTerlihat(e, false);
+      efekSemua.set(c, e);
+    } catch (err) { console.warn('efek cuaca gagal', err); }
+  }
   terapkanBayangan();
   // pemeran
   const warnaStick = [0xe94f64, 0x2ea36b, 0x3a7bd5, 0xffb02e, 0x9b59b6, 0xe67e22];
@@ -88,15 +129,26 @@ async function bangunDunia() {
     scene.add(karakter.grup);
     pemeran.set(def.id, { def, karakter, awal: karakter.grup.position.clone(), hadapAwal: karakter.grup.rotation.y });
   }
-  // cuaca
-  if (naskah.cuaca === 'hujan' || naskah.cuaca === 'salju') {
-    try {
-      const mod = await import('./modul/effects/' + naskah.cuaca + '.js');
-      const Kelas = mod.Hujan || mod.Salju;
-      efekCuaca = new Kelas(scene, {});
-    } catch (e) { console.warn('efek cuaca gagal', e); }
-  }
-  await panggung.siap.catch(() => {});
+  await Promise.all([...panggungSemua.values()].map(pg => pg.siap.catch(() => {})));
+  aktifkanSuasana(0);
+}
+function aturEfekTerlihat(e, terlihat) {
+  if (e.garis) e.garis.visible = terlihat;
+  if (e.ciprat) e.ciprat.forEach(m => m.visible = terlihat);
+  if (e.butir) e.butir.visible = terlihat;
+  if (e.titik) e.titik.visible = terlihat;
+}
+// Pindah panggung/waktu/cuaca mengikuti adegan yang sedang tampil.
+function aktifkanSuasana(i) {
+  const s = suasanaAdegan(i);
+  const kunci = s.panggung + '|' + (s.figuran ? 1 : 0) + '|' + s.waktu + '|' + s.cuaca;
+  if (kunci === kunciAktif && panggung) return;
+  kunciAktif = kunci;
+  for (const [k, pg] of panggungSemua) pg.grup.visible = (k === s.panggung + '|' + (s.figuran ? 1 : 0));
+  panggung = panggungSemua.get(s.panggung + '|' + (s.figuran ? 1 : 0));
+  if (panggung) panggung.setWaktu(s.waktu);
+  efekCuaca = efekSemua.get(s.cuaca) || null;
+  for (const [c, e] of efekSemua) aturEfekTerlihat(e, c === s.cuaca);
 }
 function terapkanBayangan() {
   const v = +$('bayangan').value;
@@ -139,7 +191,15 @@ function posisiPemeran(id, t) {
     for (const aksi of aksiSaya) {
       const mulai = mulaiAdegan + (aksi.mulai || 0);
       if (t < mulai) break;
+      if (aksi.posisi) { // pindah tempat seketika (ganti lokasi adegan)
+        pos = new THREE.Vector3(aksi.posisi[0], aksi.y !== undefined ? aksi.y : 0, aksi.posisi[1]);
+        if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
+      }
       if (aksi.ke) {
+        if (aksi.ekspresi) { ekspresi = aksi.ekspresi; if (aksi.aksen === undefined) aksen = undefined; }
+        if (aksi.ekspresiIntensitas !== undefined) ekspresiIntensitas = aksi.ekspresiIntensitas;
+        if (aksi.aksen !== undefined) aksen = aksi.aksen;
+        if (aksi.properti !== undefined) properti = aksi.properti;
         const segDur = Math.max(0.1, aksi.durasi || (a.durasi - (aksi.mulai || 0)));
         const prog = jepit((t - mulai) / segDur, 0, 1);
         const tujuan = new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1]);
@@ -261,11 +321,16 @@ function aturKamera(t) {
 function gambarFrame(t, dtAnim) {
   if (!naskah || !panggung) return;
   const { i, a } = adeganPada(t);
+  aktifkanSuasana(i);
   const tLokalDialog = t - adeganMulai[i];
   const dialogAktif = (a.dialog || []).find(d => d.mulai !== undefined
     ? (tLokalDialog >= d.mulai && tLokalDialog < d.mulai + (d.durasi || 3)) : true);
   let pemeranPertama = true;
   for (const [id, p] of pemeran) {
+    // "tampil": daftar pemeran yang hadir di adegan ini (naskah banyak
+    // lokasi); tanpa field ini semua pemeran tampil seperti dulu.
+    p.karakter.grup.visible = !a.tampil || a.tampil.includes(id);
+    if (!p.karakter.grup.visible) continue;
     const st = posisiPemeran(id, t);
     p.karakter.grup.position.copy(st.pos);
     p.karakter.grup.rotation.y = st.hadap;
@@ -346,43 +411,61 @@ function polaMusik(jenis) {
     sedih: { tempo: 54, nada: [440, 523, 659, 587, 523, 494, 440, 392], bass: [110, 87, 98, 82], pad: true },
   }[jenis];
 }
-function jadwalMusik(ctx, tujuan, jenis, volume, durasi) {
+function jadwalMusik(ctx, tujuan, jenis, volume, durasi, offset) {
+  offset = offset || 0;
   const p = polaMusik(jenis); if (!p) return;
   const gain = ctx.createGain(); gain.gain.value = volume * 0.16; gain.connect(tujuan);
   const langkah = 60 / p.tempo / 2;
   for (let t = 0, i = 0; t < durasi; t += langkah, i++) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = jenis === 'sedih' ? 'sine' : 'triangle'; o.frequency.value = p.nada[i % p.nada.length];
-    g.gain.setValueAtTime(0.9, ctx.currentTime + t);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + langkah * (jenis === 'sedih' ? 1.9 : 0.95));
-    o.connect(g); g.connect(gain); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + langkah * 2);
+    g.gain.setValueAtTime(0.9, ctx.currentTime + offset + t);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + t + langkah * (jenis === 'sedih' ? 1.9 : 0.95));
+    o.connect(g); g.connect(gain); o.start(ctx.currentTime + offset + t); o.stop(ctx.currentTime + offset + t + langkah * 2);
     if (p.pad && i % 8 === 0) {
       const akar = p.bass[(i / 8 | 0) % p.bass.length] * 2;
       for (const rasio of [1, 1.189, 1.498]) {
         const po = ctx.createOscillator(), pg = ctx.createGain();
         po.type = 'sine'; po.frequency.value = akar * rasio;
-        pg.gain.setValueAtTime(0.0001, ctx.currentTime + t);
-        pg.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + t + langkah * 3);
-        pg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + langkah * 8);
+        pg.gain.setValueAtTime(0.0001, ctx.currentTime + offset + t);
+        pg.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + offset + t + langkah * 3);
+        pg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + t + langkah * 8);
         po.connect(pg); pg.connect(gain);
-        po.start(ctx.currentTime + t); po.stop(ctx.currentTime + t + langkah * 8);
+        po.start(ctx.currentTime + offset + t); po.stop(ctx.currentTime + offset + t + langkah * 8);
       }
     }
     if (i % 4 === 0) {
       const b = ctx.createOscillator(), bg = ctx.createGain();
       b.type = 'sine'; b.frequency.value = p.bass[(i / 4 | 0) % p.bass.length];
-      bg.gain.setValueAtTime(0.7, ctx.currentTime + t);
-      bg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + langkah * 3.8);
-      b.connect(bg); bg.connect(gain); b.start(ctx.currentTime + t); b.stop(ctx.currentTime + t + langkah * 4);
+      bg.gain.setValueAtTime(0.7, ctx.currentTime + offset + t);
+      bg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + t + langkah * 3.8);
+      b.connect(bg); bg.connect(gain); b.start(ctx.currentTime + offset + t); b.stop(ctx.currentTime + offset + t + langkah * 4);
     }
   }
   return gain;
 }
+// Musik mengikuti suasana tiap adegan (jenis bisa berganti di tengah
+// cerita); panel "tanpa" mematikan semuanya.
+function jadwalMusikNaskah(ctx, tujuan, dariT) {
+  if ($('musik').value === 'tanpa') return null;
+  const wadah = ctx.createGain(); wadah.connect(tujuan);
+  for (let i = 0; i < naskah.adegan.length; i++) {
+    const mulai = adeganMulai[i], akhir = mulai + naskah.adegan[i].durasi;
+    if (akhir <= dariT) continue;
+    const s = suasanaAdegan(i);
+    const jenis = (s.musik && s.musik.jenis) || 'ceria';
+    if (jenis === 'tanpa') continue;
+    const vol = naskah.adegan[i].musik ? (s.musik.volume ?? 0.4) : +$('volMusik').value;
+    jadwalMusik(ctx, wadah, jenis, vol, akhir - Math.max(mulai, dariT),
+      Math.max(0, mulai - dariT));
+  }
+  return wadah;
+}
 function mulaiMusikPreview() {
   hentiMusikPreview();
-  const jenis = $('musik').value; if (jenis === 'tanpa') return;
+  if ($('musik').value === 'tanpa') return;
   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  musikNode = jadwalMusik(audioCtx, audioCtx.destination, jenis, +$('volMusik').value, totalDurasi - tSekarang + 1);
+  musikNode = jadwalMusikNaskah(audioCtx, audioCtx.destination, tSekarang);
 }
 function hentiMusikPreview() { if (musikNode) { try { musikNode.disconnect(); } catch (e) {} musikNode = null; } }
 function ucapNarasi(teks) {
@@ -548,7 +631,7 @@ async function renderKualitas() {
 }
 async function buatWavMusik() {
   const sr = 44100, off = new OfflineAudioContext(2, Math.ceil(sr * totalDurasi), sr);
-  jadwalMusik(off, off.destination, $('musik').value, +$('volMusik').value, totalDurasi);
+  jadwalMusikNaskah(off, off.destination, 0);
   const buf = await off.startRendering();
   const wav = bufferKeWav(buf);
   let bin = ''; const bytes = new Uint8Array(wav);
@@ -577,7 +660,7 @@ async function renderCepat() {
   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
   if ($('musik').value !== 'tanpa') {
     const dest = audioCtx.createMediaStreamDestination();
-    jadwalMusik(audioCtx, dest, $('musik').value, +$('volMusik').value, totalDurasi + 1);
+    jadwalMusikNaskah(audioCtx, dest, 0);
     dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   }
   const mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));

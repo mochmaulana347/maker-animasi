@@ -13,6 +13,7 @@ Contoh naskah utuh yang siap dipakai ada di folder `contoh/`:
 - [`contoh/04-kursi-kosong.json`](../contoh/04-kursi-kosong.json) — sedih, pos ronda malam, 56 detik (contoh gesture/postur/ekspresi)
 - [`contoh/05-komedi-warung.json`](../contoh/05-komedi-warung.json) — komedi warung, tertawa/tepuk jidat/tos/joget, 36 detik
 - [`contoh/06-pagi-kampung.json`](../contoh/06-pagi-kampung.json) — pagi kampung, menyapu/menyiram/naik motor, 37 detik
+- [`contoh/07-warung-bu-sari.json`](../contoh/07-warung-bu-sari.json) — naskah panjang drama-komedi 4 menit, 31 adegan, 8 pemeran, pindah 5 lokasi
 
 ## Contoh minimal
 
@@ -89,7 +90,7 @@ luar daftar tidak valid.
 | `rasio` | string | `"9:16"`, `"16:9"`, `"1:1"` | Rasio gambar. `9:16` untuk vertikal (TikTok/Reels/Shorts), `16:9` untuk horizontal, `1:1` untuk persegi. |
 | `resolusi` | angka | `720`, `1080` | Sisi terpanjang video dalam piksel. |
 | `fps` | angka | `30` | Frame per detik. |
-| `panggung` | string | lihat daftar panggung | Lokasi cerita. Satu naskah hanya memakai satu panggung. |
+| `panggung` | string | lihat daftar panggung | Lokasi awal cerita. Adegan boleh pindah lokasi lewat field `panggung` per adegan (lihat "Pindah lokasi antar adegan"). |
 | `waktu` | string | `"siang"`, `"sore"`, `"malam"` | Suasana cahaya. Pagi hari ditulis `"siang"`. |
 | `cuaca` | string | `"cerah"`, `"hujan"`, `"salju"` | Efek cuaca di panggung. |
 | `gayaKarakter` | string | `"blok"`, `"stickman"` | Gaya gambar semua pemeran. |
@@ -223,6 +224,28 @@ adalah jumlah `durasi` semua adegan.
 | `subtitle` | string | Teks subtitle besar di layar. Kosongkan (`""`) bila tidak ada. |
 
 Semua field adegan wajib ada, termasuk `narasi` dan `subtitle` yang kosong.
+
+### Pindah lokasi antar adegan (naskah panjang)
+
+Adegan boleh membawa field suasana opsional: `panggung`, `waktu`, `cuaca`,
+`musik` (`{jenis, volume}`), dan `figuran` (true/false). Nilainya menimpa
+bawaan naskah dan **berlanjut ke adegan berikutnya sampai diganti lagi** —
+jadi cukup tulis sekali saat lokasi/suasana berubah. Musik ikut berganti
+jenisnya mengikuti adegan. Contoh: adegan rapat malam hujan di pos ronda
+lalu adegan berikutnya pagi cerah di warung:
+
+```json
+{ "durasi": 8, "panggung": "pos-ronda", "waktu": "malam", "cuaca": "hujan",
+  "musik": { "jenis": "malam", "volume": 0.38 }, "tampil": ["pakrt", "badrun"],
+  "kamera": { "preset": "lebar", "gerakan": "dolly-maju" },
+  "aksi": [ ... ], "dialog": [ ... ], "narasi": "", "subtitle": "" }
+```
+
+Field `tampil` (array `id` pemeran) menentukan siapa saja yang hadir di
+adegan itu; tanpa field ini semua pemeran tampil. Untuk menaruh pemeran di
+posisi baru saat ganti lokasi, pakai aksi dengan field `posisi: [x, z]`
+(pindah seketika, boleh digabung `hadap`, `y`, `postur`, `gesture`,
+`ekspresi` dalam aksi yang sama).
 
 ### Kamera
 
@@ -577,7 +600,10 @@ ATURAN:
     hook/punchline, kosongkan ("") bila tidak perlu. Keduanya selalu
     ditulis, walau kosong.
 11. Cerita lucu dan/atau hangat, dengan struktur: pembuka, kejadian,
-    punchline, penutup. Satu panggung saja untuk seluruh cerita.
+    punchline, penutup. Untuk naskah panjang, adegan boleh pindah
+    panggung/waktu/cuaca/musik lewat field per adegan (berlanjut sampai
+    diganti), kehadiran pemeran diatur field "tampil", dan posisi baru
+    saat ganti lokasi memakai aksi "posisi": [x, z].
 12. JSON harus sah: tanda kutip ganda, tanpa koma berlebih, tanpa
     komentar. Sebelum mengeluarkan hasil, periksa ulang: semua field
     wajib ada, semua enum valid, semua id terdaftar, jumlah durasi

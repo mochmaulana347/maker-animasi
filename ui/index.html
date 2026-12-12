@@ -66,6 +66,15 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Gerakan kamera</label><input type="range" id="kecKamera" min="0.3" max="2" step="0.1" value="1"></div>
 
     <h2>Cinematic</h2>
+    <div class="baris"><label>Preset gaya</label><select id="presetCinematic">
+      <option value="drama">🎞️ Film drama</option><option value="pagi">🌅 Pagi hangat</option>
+      <option value="sedih">🌧️ Malam sedih</option><option value="tegang">😨 Tegang</option>
+      <option value="bersih">🧼 Bersih (tanpa efek)</option></select></div>
+    <div class="baris"><label>Mood grading</label><select id="cineMood">
+      <option value="otomatis">Otomatis (naskah/waktu)</option><option value="hangat">Hangat</option>
+      <option value="dingin">Dingin</option><option value="sedih">Sedih</option>
+      <option value="tegang">Tegang</option><option value="pagi">Pagi</option>
+      <option value="malam">Malam</option><option value="netral">Netral</option></select></div>
     <div class="baris"><label>Intensitas cinematic</label><input type="range" id="cineTotal" min="0" max="1.5" step="0.05" value="1"></div>
     <div class="baris"><label>Intensitas gerakan</label><input type="range" id="cineGerak" min="0.3" max="1.4" step="0.05" value="1"></div>
     <div class="baris"><label>Kehalusan animasi</label><input type="range" id="cineHalus" min="0.4" max="1.6" step="0.05" value="1"></div>
@@ -74,7 +83,21 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Motion blur</label><input type="range" id="cineBlur" min="0" max="1" step="0.05" value="0.12"></div>
     <div class="baris"><label>Partikel atmosfer</label><input type="range" id="cinePartikel" min="0" max="1" step="0.05" value="0.35"></div>
     <div class="baris"><label>Intensitas cahaya</label><input type="range" id="cineCahaya" min="0.5" max="1.5" step="0.05" value="1"></div>
+    <div class="baris"><label>Handheld halus</label><input type="range" id="cineHandheld" min="0" max="1" step="0.05" value="0.25"></div>
+    <div class="baris"><label>Cahaya volumetrik + debu</label><input type="range" id="cineVolumetrik" min="0" max="1" step="0.05" value="0.5"></div>
+    <div class="baris"><label>Kabut / haze</label><input type="range" id="cineKabut" min="0" max="1" step="0.05" value="0.5"></div>
+    <div class="baris"><label>Angin (partikel)</label><input type="range" id="cineAngin" min="0" max="1" step="0.05" value="0.4"></div>
     <p class="kecil">Semua efek bisa dimatikan (geser ke 0) bila laptop terasa berat. Bawaan ringan untuk T480.</p>
+
+    <h2>Camera director</h2>
+    <p class="kecil">Daftar shot naskah ini — klik untuk lompat. Atur shot di naskah lewat <b>kamera.shots</b>.</p>
+    <div id="director" class="katalog-grid"></div>
+
+    <h2>Motion curve</h2>
+    <canvas id="kurvaCanvas" width="264" height="92" style="width:100%;background:#1a140f;border:1px solid var(--line);border-radius:8px;touch-action:none"></canvas>
+    <div class="baris"><label>Akselerasi</label><input type="range" id="kurvaAwal" min="0" max="1" step="0.05" value="0.35"></div>
+    <div class="baris"><label>Deselerasi</label><input type="range" id="kurvaAkhir" min="0" max="1" step="0.05" value="0.65"></div>
+    <p class="kecil">Seret titik hijau di kurva atau pakai slider. Mengatur cara gerakan & kamera mulai dan berhenti.</p>
 
     <h2>Katalog gesture & wajah</h2>
     <p class="kecil">Klik untuk pratinjau di pemeran pertama. Semua nama ini bisa ditulis di naskah.</p>

@@ -9,6 +9,18 @@ karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, 
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
 (termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
 
+**Baru di v1.5.0 — cinematic tahap 2:** depth of field berdasarkan
+kedalaman sungguhan (foreground/background blur, fokus ke focus target,
+rack focus dari naskah), volumetric light shaft + debu di cahaya, handheld
+sangat halus, color grading warm highlights/cool shadows per mood adegan,
+preset low-angle/high-angle/wide/static, camera director (`kamera.shots`
++ daftar shot di panel), motion curve editor (kurva akselerasi-deselerasi
+bisa diseret), look-at system (mata duluan, kepala menyusul; pendengar
+menatap pembicara), scene atmosphere (kabut/haze/angin), preset gaya
+cinematic (Film drama/Pagi hangat/Malam sedih/Tegang/Bersih), dan Human
+Imperfection (kemiringan bawaan per karakter, langkah kiri-kanan tidak
+identik, berat badan tidak teratur). Semua efek bisa dimatikan dari panel.
+
 **Baru di v1.4.0 — akting & kamera film natural:** gesture otomatis tidak
 lagi mengangkat tangan ke wajah/dada (sedih = menunduk diam, kaget = mata
 lebar, bicara = tangan kebanyakan diam), tempo normal proporsional,

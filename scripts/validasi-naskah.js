@@ -72,14 +72,32 @@ for (const berkas of process.argv.slice(2)) {
       if (aksi.posisi && (!Array.isArray(aksi.posisi) || aksi.posisi.some(v => Math.abs(v) > 8)))
         salah.push(`adegan ${i + 1}: posisi di luar -8..8`);
       if (aksi.target && !ids.has(aksi.target)) salah.push(`adegan ${i + 1}: target ${aksi.target}`);
+      if (aksi.lihat !== undefined && aksi.lihat !== null &&
+          !Array.isArray(aksi.lihat) && !ids.has(aksi.lihat))
+        salah.push(`adegan ${i + 1}: lihat tak dikenal ${aksi.lihat}`);
       if ((aksi.mulai || 0) >= a.durasi) salah.push(`adegan ${i + 1}: mulai melewati durasi`);
     }
     for (const d of a.dialog || [])
       if (!ids.has(d.pemeran)) salah.push(`adegan ${i + 1}: dialog pemeran ${d.pemeran}`);
     if (a.kamera && a.kamera.target && !ids.has(a.kamera.target))
       salah.push(`adegan ${i + 1}: kamera.target ${a.kamera.target}`);
-    const PRESET = ['lebar','mata','dekat','atas','establishing','medium',
-      'two-shot','close-up','over-shoulder','shot-reverse'];
+    const PRESET = ['lebar','mata','dekat','atas','establishing','wide','medium',
+      'two-shot','close-up','over-shoulder','shot-reverse','low-angle','high-angle','static'];
+    if (a.mood && !['otomatis','netral','hangat','dingin','sedih','tegang','pagi','malam'].includes(a.mood))
+      salah.push(`adegan ${i + 1}: mood ${a.mood}`);
+    for (const sh of (a.kamera && a.kamera.shots) || []) {
+      if (sh.preset && !PRESET.includes(sh.preset))
+        salah.push(`adegan ${i + 1}: shots.preset ${sh.preset}`);
+      for (const f of ['target','lawan','bahu'])
+        if (sh[f] && !ids.has(sh[f])) salah.push(`adegan ${i + 1}: shots.${f} ${sh[f]}`);
+      if ((sh.mulai || 0) >= a.durasi) salah.push(`adegan ${i + 1}: shots.mulai melewati durasi`);
+    }
+    for (const f of ['fokus','fokusDari']) {
+      const v = a.kamera && a.kamera[f];
+      if (v !== undefined && v !== null && typeof v !== 'number' &&
+          !Array.isArray(v) && !ids.has(v))
+        salah.push(`adegan ${i + 1}: kamera.${f} ${v}`);
+    }
     if (a.kamera && a.kamera.preset && !PRESET.includes(a.kamera.preset))
       salah.push(`adegan ${i + 1}: kamera.preset ${a.kamera.preset}`);
     for (const f of ['lawan','bahu'])

@@ -267,11 +267,14 @@ pernah melompat sisi sumbu (aturan 180 derajat).
 
 | Field | Nilai valid | Keterangan |
 | --- | --- | --- |
-| `preset` | `"establishing"`, `"medium"`, `"two-shot"`, `"close-up"`, `"over-shoulder"`, `"shot-reverse"` (+ lama `"lebar"`, `"mata"`, `"dekat"`, `"atas"`) | Jenis shot. Lihat panduan di bawah. |
-| `gerakan` | `"diam"`, `"dolly-maju"`, `"dolly-mundur"`, `"pan-kiri"`, `"pan-kanan"`, `"zoom-in"`, `"zoom-out"`, `"follow"`, `"handheld"`, `"tilt-naik"`, `"tilt-turun"`, `"rack-focus"` | Bawaan `"diam"`. Dolly/pan bergerak kecil dan pelan. Hindari zoom sembarangan; potong (cut) ke shot lebih dekat lebih filmis. |
+| `preset` | `"establishing"`, `"wide"`, `"medium"`, `"two-shot"`, `"close-up"`, `"over-shoulder"`, `"shot-reverse"`, `"low-angle"`, `"high-angle"`, `"static"` (+ lama `"lebar"`, `"mata"`, `"dekat"`, `"atas"`) | Jenis shot. `wide` = lokasi/kesendirian, `low-angle` = karakter dominan, `static` = kamera benar-benar diam tanpa handheld (sedih/tegang). |
+| `gerakan` | `"diam"`, `"push-in"`, `"pull-out"`, `"dolly-maju"`, `"dolly-mundur"`, `"pan-kiri"`, `"pan-kanan"`, `"zoom-in"`, `"zoom-out"`, `"follow"`, `"handheld"`, `"tilt-naik"`, `"tilt-turun"`, `"rack-focus"` | Bawaan `"diam"`. Dolly/pan bergerak kecil dan pelan. Hindari zoom sembarangan; potong (cut) ke shot lebih dekat lebih filmis. |
 | `target` | `id` pemeran | Subjek shot (medium/close-up/shot-reverse/over-shoulder/two-shot/follow). |
 | `lawan` | `id` pemeran | Lawan bicara subjek. Wajib untuk `two-shot`, `over-shoulder`, `shot-reverse`: menentukan sumbu percakapan. |
 | `sisi` | `"kiri"` (bawaan) / `"kanan"` | Sisi sumbu tempat kamera berada. Tulis sama di semua adegan satu percakapan agar tidak melanggar aturan 180 derajat. |
+| `fokus` | `id` pemeran / `[x, z]` / angka jarak | Focus target depth of field. Bawaan = `target` shot. |
+| `fokusDari`, `fokusMulai`, `fokusDurasi` | sama seperti `fokus` / detik | Rack focus: dengan `gerakan: "rack-focus"`, fokus berpindah dari `fokusDari` ke `fokus` mulai `fokusMulai` selama `fokusDurasi` (mis. wajah → pintu/orang yang datang). |
+| `shots` | array `{mulai, preset, target, lawan, gerakan, fokus}` | Camera director: daftar shot dalam satu adegan; tiap shot menimpa kamera adegan mulai detik `mulai`. Panel menampilkan daftarnya untuk lompat antar shot. |
 
 Panduan memilih shot:
 
@@ -287,6 +290,17 @@ Panduan memilih shot:
 - **Pemeran berjalan jauh:** `establishing` diam membiarkan dia masuk/
   keluar frame (cut on action), atau `follow` seperlunya.
 - Jangan menggerakkan kamera di semua adegan; shot diam adalah bawaan film.
+- **Kamera bercerita:** close-up untuk emosi, wide untuk lokasi/kesendirian,
+  over-shoulder untuk percakapan, low-angle untuk dominasi, static untuk
+  sedih/tegang. Handheld sangat halus menyala bawaan dari panel (preset
+  `static` mematikannya).
+- **Mood grading per adegan:** field adegan `"mood"`: `"hangat"`, `"dingin"`,
+  `"sedih"`, `"tegang"`, `"pagi"`, `"malam"`, `"netral"` (berlanjut sampai
+  diganti) — highlight hangat / bayangan dingin halus mengikuti suasana.
+- **Look-at:** aksi `"lihat": "<id pemeran>"` atau `"lihat": [x, z]` membuat
+  mata lalu kepala mengikuti orang/objek itu; `"lihat": null` melepasnya.
+  Tanpa field ini, pendengar otomatis menatap pembicara (sesekali
+  mengalihkan pandangan, seperti manusia).
 
 ### Aksi
 

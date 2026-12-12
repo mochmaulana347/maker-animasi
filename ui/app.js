@@ -8,6 +8,15 @@ const status = s => { $('status').textContent = s; };
 const jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const halus = t => t * t * (3 - 2 * t);
+// Motion curve: bezier kubik dengan dua titik kontrol dari panel
+// (kurvaAwal = akselerasi, kurvaAkhir = deselerasi). Bawaan = natural.
+function kurvaGerak(t) {
+  t = jepit(t, 0, 1);
+  const a = cine('kurvaAwal', 0.35), b = cine('kurvaAkhir', 0.65);
+  // bezier (0,0)-(a,a*0.4)-(b,1-(1-b)*0.4)-(1,1) dievaluasi langsung
+  const u = 1 - t;
+  return 3 * u * u * t * (a * 0.4) + 3 * u * t * t * (1 - (1 - b) * 0.4) + t * t * t;
+}
 
 // ---------- renderer & scene ----------
 const glCanvas = document.createElement('canvas');
@@ -41,6 +50,47 @@ const debu = new THREE.Points(debuGeo, new THREE.PointsMaterial({
   color: 0xfff3d8, size: 0.045, transparent: true, opacity: 0.12, depthWrite: false }));
 scene.add(debu);
 function cine(id, bawaan) { const el = $(id); return el ? +el.value : bawaan; }
+// Volumetric light shaft: bidang miring aditif bergradasi (cahaya masuk
+// dari celah/jendela) + debu yang lebih terang di dalamnya. Sederhana
+// dan ringan, bukan raymarching — cukup untuk atmosfer T480.
+const grupShaft = new THREE.Group();
+{
+  const cnv = document.createElement('canvas'); cnv.width = 64; cnv.height = 256;
+  const c = cnv.getContext('2d');
+  const grad = c.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, 'rgba(255,236,200,0.85)');
+  grad.addColorStop(0.55, 'rgba(255,226,180,0.32)');
+  grad.addColorStop(1, 'rgba(255,226,180,0)');
+  c.fillStyle = grad; c.fillRect(0, 0, 64, 256);
+  const gradX = c.createLinearGradient(0, 0, 64, 0);
+  gradX.addColorStop(0, 'rgba(0,0,0,1)'); gradX.addColorStop(0.3, 'rgba(0,0,0,0)');
+  gradX.addColorStop(0.7, 'rgba(0,0,0,0)'); gradX.addColorStop(1, 'rgba(0,0,0,1)');
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = gradX; c.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(cnv);
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 - i * 0.55, 8.5),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set((i - 1) * 1.15, 3.4, (i - 1) * 0.5);
+    m.rotation.z = 0.42; m.rotation.y = 0.5 + i * 0.22;
+    grupShaft.add(m);
+  }
+  // debu di dalam shaft: lebih terang, melayang pelan
+  const N = 130, arr = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    arr[i * 3] = (Math.sin(i * 91.7) * 100 % 1) * 3.4;
+    arr[i * 3 + 1] = Math.abs(Math.sin(i * 47.3) * 100 % 1) * 6.4;
+    arr[i * 3 + 2] = (Math.sin(i * 63.1) * 100 % 1) * 2.4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const titik = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe9c4,
+    size: 0.055, transparent: true, opacity: 0, depthWrite: false,
+    blending: THREE.AdditiveBlending }));
+  titik.name = 'debuShaft';
+  grupShaft.add(titik);
+}
+scene.add(grupShaft);
 let narasiTerakhir = -1;
 
 function ukuranVideo() {
@@ -68,6 +118,7 @@ async function terapkanNaskah(obj, dariEditor) {
   tSekarang = 0; narasiTerakhir = -1;
   gambarFrame(0);
   $('infoNaskah').textContent = `${naskah.adegan.length} adegan • ${totalDurasi.toFixed(0)} detik • ${naskah.pemeran.length} pemeran`;
+  bangunDirector();
   status('Naskah siap. Tekan Putar untuk pratinjau, atau Render MP4.');
 }
 function normalisasi(o) {
@@ -88,7 +139,7 @@ function normalisasi(o) {
 // tetap satu panggung seperti dulu.
 function suasanaAdegan(i) {
   const s = { panggung: naskah.panggung, waktu: naskah.waktu, cuaca: naskah.cuaca,
-    musik: naskah.musik, figuran: naskah.figuran !== false };
+    musik: naskah.musik, figuran: naskah.figuran !== false, mood: naskah.mood || 'otomatis' };
   for (let j = 0; j <= i && j < naskah.adegan.length; j++) {
     const a = naskah.adegan[j];
     if (a.panggung) s.panggung = a.panggung;
@@ -96,6 +147,7 @@ function suasanaAdegan(i) {
     if (a.cuaca) s.cuaca = a.cuaca;
     if (a.musik) s.musik = a.musik;
     if (a.figuran !== undefined) s.figuran = a.figuran !== false;
+    if (a.mood) s.mood = a.mood;
   }
   return s;
 }
@@ -199,7 +251,7 @@ function posisiPemeran(id, t) {
   let postur = 'berdiri', ekspresi = 'netral', ekspresiIntensitas = 1, lirikan = null, aksen = undefined;
   let properti = undefined;
   let anim = 'idle', animAdegan = -1;
-  let gestureTahan = null, gestureAktif = null, bergerak = false;
+  let gestureTahan = null, gestureAktif = null, bergerak = false, lihat = null;
   for (let i = 0; i < naskah.adegan.length; i++) {
     const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
     if (t < mulaiAdegan) break;
@@ -223,7 +275,7 @@ function posisiPemeran(id, t) {
           const dari = pos.clone(), jarak = dari.distanceTo(tujuanPos);
           const durJalan = Math.max(0.6, aksi.durasi || jarak / 1.55);
           const prog = jepit((t - mulai) / durJalan, 0, 1);
-          pos.lerpVectors(dari, tujuanPos, halus(prog));
+          pos.lerpVectors(dari, tujuanPos, kurvaGerak(prog));
           if (prog < 1 && jarak > 0.05) {
             hadap = Math.atan2(tujuanPos.x - dari.x, tujuanPos.z - dari.z);
             anim = 'jalan'; animAdegan = i; bergerak = true; postur = 'berdiri';
@@ -242,7 +294,7 @@ function posisiPemeran(id, t) {
         const segDur = Math.max(0.4, aksi.durasi ||
           dari.distanceTo(tujuan) / (aksi.animasi === 'lari' || aksi.animasi === 'berlari-panik' ? 3.4 : 1.55));
         const prog = jepit((t - mulai) / segDur, 0, 1);
-        pos.lerpVectors(dari, tujuan, halus(prog));
+        pos.lerpVectors(dari, tujuan, kurvaGerak(prog));
         postur = 'berdiri'; gestureTahan = null;
         if (prog < 1 && dari.distanceTo(tujuan) > 0.05) {
           hadap = Math.atan2(tujuan.x - dari.x, tujuan.z - dari.z);
@@ -263,6 +315,7 @@ function posisiPemeran(id, t) {
       }
       if (aksi.ekspresiIntensitas !== undefined) ekspresiIntensitas = aksi.ekspresiIntensitas;
       if (aksi.lirikan !== undefined) lirikan = aksi.lirikan;
+      if (aksi.lihat !== undefined) lihat = aksi.lihat; // id pemeran | [x,z] | [x,y,z] | null
       if (aksi.aksen !== undefined) aksen = aksi.aksen;
       if (aksi.properti !== undefined) properti = aksi.properti;
       if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
@@ -326,7 +379,7 @@ function posisiPemeran(id, t) {
     gestureT = t - gestureAktif.mulai;
     gestureDurasi = gestureAktif.durasi;
   }
-  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi };
+  return { pos, hadap, anim, bergerak, postur, ekspresi, ekspresiIntensitas, lirikan, aksen, properti, gesture, gestureT, gestureDurasi, lihat };
 }
 // posisi kasar pemeran lain (untuk hadap target) tanpa rekursi gesture
 function posisiPemeranDasar(id, t) {
@@ -348,18 +401,34 @@ function posisiPemeranDasar(id, t) {
       const segDur = Math.max(0.4, aksi.durasi ||
         pos.distanceTo(tujuan) / (aksi.animasi === 'lari' ? 3.4 : 1.55));
       const prog = jepit((t - mulai) / segDur, 0, 1);
-      pos.lerpVectors(pos.clone(), tujuan, halus(prog));
+      pos.lerpVectors(pos.clone(), tujuan, kurvaGerak(prog));
     }
   }
   return pos;
 }
+// Camera director: kamera.shots = daftar shot dalam satu adegan,
+// tiap shot {mulai, preset, target, lawan, gerakan, fokus} menimpa
+// kamera adegan mulai detiknya. Tanpa shots = satu shot seperti dulu.
+function kameraEfektif(a, tLokal) {
+  const k = Object.assign({}, a.kamera);
+  if (Array.isArray(a.kamera.shots)) {
+    for (const sh of a.kamera.shots)
+      if (tLokal >= (sh.mulai || 0)) Object.assign(k, sh);
+  }
+  return k;
+}
+let fokusInfo = { titik: null, jarak: 8, jarakB: 8, rack: 0 };
 function aturKamera(t) {
-  const { a, lokal } = adeganPada(t);
+  const { a, i: idxAdegan, lokal } = adeganPada(t);
+  const tLokalAdegan = t - adeganMulai[idxAdegan];
+  if (!a._kameraAsli) a._kameraAsli = a.kamera;
+  a.kamera = kameraEfektif({ kamera: a._kameraAsli }, tLokalAdegan);
   // Preset film: establishing | medium | two-shot | close-up |
   // over-shoulder | shot-reverse (+ preset lama lebar/mata/dekat/atas).
   const presetFilm = { establishing: 'lebar', wide: 'lebar', medium: 'mata',
     'two-shot': 'mata', 'close-up': 'dekat', closeup: 'dekat',
-    'over-shoulder': 'mata', ots: 'mata', 'shot-reverse': 'mata', srs: 'mata' };
+    'over-shoulder': 'mata', ots: 'mata', 'shot-reverse': 'mata', srs: 'mata',
+    'low-angle': 'mata', 'high-angle': 'mata', static: 'mata' };
   const presetMentah = a.kamera.preset || 'mata';
   const preset = presetFilm[presetMentah] || presetMentah;
   const titik = panggung.kameraTitik[preset] || panggung.kameraTitik.mata;
@@ -391,7 +460,8 @@ function aturKamera(t) {
         // dari belakang bahu lawan: bahu lawan jadi foreground,
         // wajah target di sepertiga frame
         target.set(st.pos.x, tinggiKepala - 0.3, st.pos.z);
-        pos.copy(lawan.pos).addScaledVector(sumbu, -1.7).addScaledVector(tegak, 1.15);
+        pos.copy(lawan.pos).addScaledVector(sumbu, -2.9).addScaledVector(tegak, 2.05);
+        camera.fov = 58;
         pos.y = tinggiKepala + 0.25;
       } else {
         // medium / close-up / shot-reverse: di depan subjek, miring
@@ -411,6 +481,15 @@ function aturKamera(t) {
         .addScaledVector(samping, jauh * 0.3);
       pos.y = tinggiKepala + 0.3;
     }
+    if (presetMentah === 'low-angle') {
+      // kamera rendah menghadap ke atas: karakter dominan/mengintimidasi
+      const mundur = pos.clone().sub(target); mundur.y = 0; mundur.normalize();
+      pos.addScaledVector(mundur, 1.6);
+      pos.y = st.pos.y + 0.95; camera.fov = 58;
+      target.y = tinggiKepala - 0.1;
+    } else if (presetMentah === 'high-angle') {
+      pos.y = tinggiKepala + 3.4; camera.fov = 50;
+    }
     // rule of thirds: geser titik aim menyamping supaya subjek duduk
     // di sepertiga frame, bukan selalu persis di tengah
     const arahPandang = target.clone().sub(pos).normalize();
@@ -418,8 +497,14 @@ function aturKamera(t) {
       .crossVectors(arahPandang, new THREE.Vector3(0, 1, 0)).normalize();
     target.addScaledVector(sampingKamera, preset === 'dekat' ? -0.42 : -0.6);
   }
+  if ((presetMentah === 'wide' || presetMentah === 'establishing') && st) {
+    // wide: lokasi & kesendirian — subjek kecil di ruang yang luas
+    target.set(st.pos.x, st.pos.y + 1.6, st.pos.z);
+    pos.set(st.pos.x + 7.5, st.pos.y + 3.2, st.pos.z + 10.5);
+    camera.fov = 55;
+  }
   // Gerakan kamera bermotivasi & kecil; bawaan diam seperti film drama.
-  const kec = +$('kecKamera').value, g = halus(jepit(lokal * kec, 0, 1));
+  const kec = +$('kecKamera').value, g = kurvaGerak(jepit(lokal * kec, 0, 1));
   window.__rackFokus = 0;
   const arah = target.clone().sub(pos).normalize();
   const samping = new THREE.Vector3().crossVectors(arah, new THREE.Vector3(0, 1, 0)).normalize();
@@ -437,35 +522,114 @@ function aturKamera(t) {
     case 'tilt-naik': target.y += g * 1.1; break;
     case 'tilt-turun': target.y -= g * 1.1; break;
     case 'rack-focus': window.__rackFokus = g; break;
-    case 'handheld':
-      pos.x += Math.sin(t * 1.6) * 0.025; pos.y += Math.sin(t * 2.1 + 1) * 0.018;
-      break;
+    case 'handheld': break; // ditambah halus di bawah
+    case 'push-in': pos.addScaledVector(arah, g * pos.distanceTo(target) * 0.14); break;
+    case 'pull-out': pos.addScaledVector(arah, -g * 1.8); break;
     default: break; // diam: shot statis, tanpa guncangan
   }
+  // Subtle handheld: seperti dipegang operator, sangat kecil.
+  // Preset static = kamera benar-benar diam (adegan sedih/tegang).
+  const hh = presetMentah === 'static' ? 0
+    : cine('cineHandheld', 0.25) * cine('cineTotal', 1) *
+      (a.kamera.gerakan === 'handheld' ? 2.2 : 1);
+  if (hh > 0.01) {
+    pos.x += (Math.sin(t * 1.35) + Math.sin(t * 2.7 + 1.3) * 0.5) * 0.011 * hh;
+    pos.y += (Math.sin(t * 1.7 + 0.6) + Math.sin(t * 3.1) * 0.4) * 0.008 * hh;
+    target.x += Math.sin(t * 1.15 + 2) * 0.02 * hh;
+    target.y += Math.sin(t * 1.5 + 4) * 0.014 * hh;
+  }
   camera.position.copy(pos); camera.lookAt(target); camera.updateProjectionMatrix();
+  // Focus target untuk DOF/rack focus: kamera.fokus = id pemeran |
+  // [x,z] | angka jarak. Bawaan fokus ke target shot.
+  const titikFokus = (f) => {
+    if (f == null) return target.clone();
+    if (typeof f === 'number') return pos.clone().addScaledVector(arah, f);
+    if (Array.isArray(f)) return new THREE.Vector3(f[0], f.length > 2 ? f[1] : 1.8, f[f.length - 1]);
+    const fp = posisiPemeran(f, t);
+    return fp ? fp.pos.clone().add(new THREE.Vector3(0, 2.1, 0)) : target.clone();
+  };
+  const fokusA = titikFokus(a.kamera.fokusDari !== undefined ? a.kamera.fokusDari
+    : (a.kamera.target || null));
+  const fokusB = titikFokus(a.kamera.fokus !== undefined ? a.kamera.fokus
+    : (a.kamera.target || null));
+  let rack = 0;
+  if (a.kamera.gerakan === 'rack-focus') {
+    const mulaiR = a.kamera.fokusMulai || 0, durR = a.kamera.fokusDurasi || a.durasi;
+    rack = kurvaGerak(jepit((tLokalAdegan - mulaiR) / Math.max(0.2, durR), 0, 1));
+  }
+  fokusInfo = { titik: fokusA.clone().lerp(fokusB, rack),
+    jarak: pos.distanceTo(fokusA), jarakB: pos.distanceTo(fokusB), rack };
 }
 let kanvasPrev = null, polaGrain = null;
+// Post-processing WebGL: DOF berdasarkan kedalaman sungguhan (depth
+// texture), fokus ke focus target, foreground & background blur,
+// subjek tajam. Sekalian color grading warm highlights / cool shadows
+// + vignette tipis di shader yang sama (satu pass, ringan).
+let rtPost = null, scenePost = null, kameraPost = null, matPost = null;
+function siapkanPost(w, h) {
+  if (rtPost && rtPost.width === w && rtPost.height === h) return;
+  if (rtPost) { rtPost.dispose(); if (rtPost.depthTexture) rtPost.depthTexture.dispose(); }
+  const depthTexture = new THREE.DepthTexture(w, h);
+  rtPost = new THREE.WebGLRenderTarget(w, h, { depthTexture, depthBuffer: true });
+  if (!matPost) {
+    matPost = new THREE.ShaderMaterial({
+      uniforms: { tWarna: { value: null }, tKedalaman: { value: null },
+        fokusJarak: { value: 8 }, dofKuat: { value: 0.25 },
+        dekat: { value: 0.1 }, jauh: { value: 300 },
+        hangat: { value: 0.5 }, dingin: { value: 0.5 },
+        resolusi: { value: new THREE.Vector2(w, h) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform sampler2D tWarna, tKedalaman;
+        uniform float fokusJarak, dofKuat, dekat, jauh, hangat, dingin;
+        uniform vec2 resolusi;
+        float jarakPandangan(vec2 uv){
+          float d = texture2D(tKedalaman, uv).x;
+          float viewZ = (dekat * jauh) / ((jauh - dekat) * d - jauh);
+          return -viewZ;
+        }
+        void main(){
+          float dist = jarakPandangan(vUv);
+          float coc = clamp(abs(dist - fokusJarak) / max(1.6, fokusJarak * 0.42), 0.0, 1.0);
+          coc = pow(coc, 1.35) * dofKuat;
+          vec2 px = coc * 9.0 / resolusi;
+          vec3 col = texture2D(tWarna, vUv).rgb * 0.24;
+          col += texture2D(tWarna, vUv + vec2( px.x, 0.0)).rgb * 0.095;
+          col += texture2D(tWarna, vUv - vec2( px.x, 0.0)).rgb * 0.095;
+          col += texture2D(tWarna, vUv + vec2(0.0,  px.y)).rgb * 0.095;
+          col += texture2D(tWarna, vUv - vec2(0.0,  px.y)).rgb * 0.095;
+          col += texture2D(tWarna, vUv + px * 0.72).rgb * 0.095;
+          col += texture2D(tWarna, vUv - px * 0.72).rgb * 0.095;
+          col += texture2D(tWarna, vUv + vec2(px.x, -px.y) * 0.72).rgb * 0.095;
+          col += texture2D(tWarna, vUv + vec2(-px.x, px.y) * 0.72).rgb * 0.095;
+          // grading: highlight hangat, bayangan dingin, halus
+          float lum = dot(col, vec3(0.299, 0.587, 0.114));
+          col += vec3(0.055, 0.028, -0.02) * hangat * smoothstep(0.45, 1.0, lum);
+          col += vec3(-0.018, 0.004, 0.045) * dingin * (1.0 - smoothstep(0.0, 0.5, lum));
+          col = mix(vec3(lum), col, 1.04);
+          float vig = smoothstep(1.25, 0.45, length(vUv - 0.5) * 1.6);
+          col *= mix(0.86, 1.0, vig);
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+      depthTest: false, depthWrite: false });
+    scenePost = new THREE.Scene();
+    kameraPost = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    scenePost.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matPost));
+  }
+  matPost.uniforms.resolusi.value.set(w, h);
+}
+const MOOD_GRADE = { // hangat, dingin
+  otomatis: null, netral: [0.35, 0.35], hangat: [0.95, 0.25],
+  dingin: [0.15, 0.95], sedih: [0.3, 0.85], tegang: [0.55, 0.8],
+  pagi: [1.0, 0.3], malam: [0.65, 0.75] };
 function kompositCinematic(t, cineTotal) {
   const W = layar.width, H = layar.height;
-  const dof = cine('cineDof', 0.25) * cineTotal *
-    (window.__rackFokus ? 0.5 + window.__rackFokus : 1);
   const blurGerak = cine('cineBlur', 0.12) * cineTotal;
   ctx2d.save();
   ctx2d.globalCompositeOperation = 'source-over';
   ctx2d.globalAlpha = 1; ctx2d.filter = 'none';
-  if (dof > 0.03) {
-    // DOF ringan: latar blur, bidang tengah (subjek) tetap tajam
-    ctx2d.filter = `blur(${(dof * 7).toFixed(1)}px)`;
-    ctx2d.drawImage(glCanvas, -8, -8, W + 16, H + 16);
-    ctx2d.filter = 'none';
-    ctx2d.beginPath();
-    ctx2d.ellipse(W / 2, H * 0.46, W * (0.62 - dof * 0.14), H * (0.42 - dof * 0.08), 0, 0, Math.PI * 2);
-    ctx2d.clip();
-    ctx2d.drawImage(glCanvas, 0, 0, W, H);
-    ctx2d.restore(); ctx2d.save();
-  } else {
-    ctx2d.drawImage(glCanvas, 0, 0, W, H);
-  }
+  ctx2d.drawImage(glCanvas, 0, 0, W, H);
   // motion blur natural: sisa frame sebelumnya sangat tipis
   if (blurGerak > 0.03 && kanvasPrev && kanvasPrev.width === W) {
     ctx2d.globalAlpha = blurGerak * 0.32;
@@ -475,18 +639,7 @@ function kompositCinematic(t, cineTotal) {
   if (!kanvasPrev) kanvasPrev = document.createElement('canvas');
   if (kanvasPrev.width !== W || kanvasPrev.height !== H) { kanvasPrev.width = W; kanvasPrev.height = H; }
   kanvasPrev.getContext('2d').drawImage(layar, 0, 0);
-  // color grading cinematic: hangat lembut + vignette sangat tipis
-  if (cineTotal > 0.03) {
-    ctx2d.globalCompositeOperation = 'soft-light';
-    ctx2d.fillStyle = `rgba(255,196,130,${0.16 * cineTotal})`;
-    ctx2d.fillRect(0, 0, W, H);
-    ctx2d.globalCompositeOperation = 'source-over';
-    const vg = ctx2d.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42,
-      W / 2, H / 2, Math.max(W, H) * 0.78);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, `rgba(8,6,4,${0.2 * cineTotal})`);
-    ctx2d.fillStyle = vg; ctx2d.fillRect(0, 0, W, H);
-  }
+  // grading + vignette di shader post (lihat siapkanPost)
   // film grain halus (deterministik mengikuti t agar render stabil)
   const grain = cine('cineGrain', 0.18) * cineTotal;
   if (grain > 0.03) {
@@ -526,9 +679,35 @@ function gambarFrame(t, dtAnim) {
     const st = posisiPemeran(id, t);
     p.karakter.grup.position.copy(st.pos);
     p.karakter.grup.rotation.y = st.hadap;
+    // Look-at system: aksi.lihat eksplisit, atau pendengar menatap
+    // pembicara (sesekali mengalihkan pandangan — imperfection).
+    let lihatYaw = null, lihatPitch = 0, lirikanEfektif = st.lirikan;
+    const targetLihat = st.lihat !== null && st.lihat !== undefined ? st.lihat
+      : (dialogAktif && dialogAktif.pemeran !== id &&
+         Math.sin(t * 0.45 + id.length * 2.7) > -0.55 ? dialogAktif.pemeran : null);
+    if (targetLihat !== null && targetLihat !== undefined && !st.bergerak) {
+      const tp = Array.isArray(targetLihat)
+        ? new THREE.Vector3(targetLihat[0],
+            targetLihat.length > 2 ? targetLihat[1] : 1.9,
+            targetLihat[targetLihat.length - 1])
+        : (() => { const q = posisiPemeranDasar(targetLihat, t);
+            return q ? q.clone().add(new THREE.Vector3(0, 2.05, 0)) : null; })();
+      if (tp) {
+        let yaw = Math.atan2(tp.x - st.pos.x, tp.z - st.pos.z) - st.hadap;
+        while (yaw > Math.PI) yaw -= Math.PI * 2;
+        while (yaw < -Math.PI) yaw += Math.PI * 2;
+        lihatYaw = jepit(yaw, -1.15, 1.15);
+        const jarakH = Math.hypot(tp.x - st.pos.x, tp.z - st.pos.z);
+        lihatPitch = jepit(Math.atan2(2.15 - tp.y, Math.max(0.6, jarakH)), -0.5, 0.6);
+        // mata bergerak lebih dulu & lebih jauh dari kepala
+        if (!lirikanEfektif)
+          lirikanEfektif = [jepit(lihatYaw * 1.5, -1, 1), jepit(lihatPitch * 1.6, -1, 1)];
+      }
+    }
     const keadaan = {
       animasi: st.anim, postur: st.postur, ekspresi: st.ekspresi,
-      ekspresiIntensitas: st.ekspresiIntensitas, lirikan: st.lirikan, aksen: st.aksen,
+      lihatYaw, lihatPitch,
+      ekspresiIntensitas: st.ekspresiIntensitas, lirikan: lirikanEfektif, aksen: st.aksen,
       properti: st.properti, intensitasGerak: cine('cineGerak', 1),
       gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
       bicara: !!(dialogAktif && dialogAktif.pemeran === id),
@@ -551,9 +730,53 @@ function gambarFrame(t, dtAnim) {
   renderer.toneMappingExposure = 1.02 * cine('cineCahaya', 1);
   debu.material.opacity = 0.34 * cine('cinePartikel', 0.35) * cineTotal;
   debu.visible = debu.material.opacity > 0.005;
-  debu.position.x = Math.sin(t * 0.11) * 1.4;      // angin sangat pelan
+  const angin = cine('cineAngin', 0.4);
+  debu.position.x = Math.sin(t * 0.11) * 1.4 * (0.4 + angin); // angin pelan
   debu.position.y = Math.sin(t * 0.07 + 2) * 0.35;
-  renderer.render(scene, camera);
+  // scene atmosphere: kabut/haze per waktu + slider
+  const suasana = suasanaAdegan(i);
+  const kabutDasar = { siang: 0.006, sore: 0.011, malam: 0.016 }[suasana.waktu] || 0.008;
+  const kabut = kabutDasar * cine('cineKabut', 0.5) * 2 * cineTotal;
+  if (kabut > 0.001) {
+    if (!scene.fog) scene.fog = new THREE.FogExp2(0xcfd8e2, kabut);
+    scene.fog.density = kabut;
+    scene.fog.color.set(suasana.waktu === 'malam' ? 0x1c2438
+      : suasana.waktu === 'sore' ? 0xe8c9a8 : 0xcfd8e2);
+  } else scene.fog = null;
+  // volumetric shaft mengikuti titik fokus, kuat per waktu hari
+  const volKuat = cine('cineVolumetrik', 0.5) * cineTotal *
+    ({ siang: 0.55, sore: 1, malam: 0.22 }[suasana.waktu] || 0.5);
+  grupShaft.visible = volKuat > 0.02;
+  if (grupShaft.visible && fokusInfo.titik) {
+    grupShaft.position.set(fokusInfo.titik.x - 1.6, 0, fokusInfo.titik.z - 0.8);
+    grupShaft.rotation.y = Math.sin(t * 0.05) * 0.05;
+    for (const m of grupShaft.children)
+      m.material.opacity = (m.name === 'debuShaft' ? 0.75 : 0.16) * volKuat;
+    const ds = grupShaft.getObjectByName('debuShaft');
+    if (ds) { ds.position.y = Math.sin(t * 0.13) * 0.3; ds.position.x = Math.sin(t * 0.09 + 1) * 0.4 * (0.4 + angin); }
+  }
+  // render: lewat post shader bila cinematic menyala
+  if (cineTotal > 0.03) {
+    siapkanPost(layar.width, layar.height);
+    const moodPanel = ($('cineMood') || {}).value || 'otomatis';
+    const moodNama = moodPanel !== 'otomatis' ? moodPanel
+      : (suasana.mood && suasana.mood !== 'otomatis' ? suasana.mood
+        : suasana.waktu === 'sore' ? 'pagi' : suasana.waktu === 'malam' ? 'malam' : 'hangat');
+    const grade = MOOD_GRADE[moodNama] || MOOD_GRADE.netral;
+    matPost.uniforms.tWarna.value = rtPost.texture;
+    matPost.uniforms.tKedalaman.value = rtPost.depthTexture;
+    matPost.uniforms.fokusJarak.value =
+      lerp(fokusInfo.jarak, fokusInfo.jarakB, fokusInfo.rack);
+    matPost.uniforms.dofKuat.value = cine('cineDof', 0.25) * cineTotal;
+    matPost.uniforms.hangat.value = grade[0] * cineTotal;
+    matPost.uniforms.dingin.value = grade[1] * cineTotal;
+    renderer.setRenderTarget(rtPost);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(scenePost, kameraPost);
+  } else {
+    renderer.render(scene, camera);
+  }
   kompositCinematic(t, cineTotal);
   // komposit + teks
   if ($('subtitleOn').checked) gambarTeks(a, i, t);
@@ -925,8 +1148,28 @@ document.querySelectorAll('#rasio button').forEach(b => b.onclick = () => {
 });
 ['judul', 'resolusi', 'fps', 'panggung', 'waktuHari', 'cuaca', 'gaya', 'musik', 'figuranOn'].forEach(id => $(id).onchange = ubahDariPanel);
 $('bayangan').onchange = () => { terapkanBayangan(); gambarFrame(tSekarang); };
-['cineTotal','cineGerak','cineHalus','cineDof','cineGrain','cineBlur','cinePartikel','cineCahaya','kecKamera']
+['cineTotal','cineGerak','cineHalus','cineDof','cineGrain','cineBlur','cinePartikel','cineCahaya','kecKamera',
+ 'cineHandheld','cineVolumetrik','cineKabut','cineAngin']
   .forEach(id => { const el = $(id); if (el) el.oninput = () => gambarFrame(tSekarang); });
+['kurvaAwal', 'kurvaAkhir'].forEach(id => { const el = $(id);
+  if (el) el.oninput = () => { gambarKurva(); gambarFrame(tSekarang); }; });
+{ const el = $('cineMood'); if (el) el.onchange = () => gambarFrame(tSekarang); }
+{ const el = $('presetCinematic');
+  if (el) el.onchange = () => terapkanPresetCinematic(el.value); }
+{ // seret titik kontrol kurva langsung di kanvas
+  const cv = $('kurvaCanvas');
+  if (cv) {
+    let seret = null;
+    const posisi = e => { const r = cv.getBoundingClientRect();
+      return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    cv.onpointerdown = e => { const [x] = posisi(e);
+      seret = Math.abs(x - cine('kurvaAwal', 0.35)) < Math.abs(x - cine('kurvaAkhir', 0.65))
+        ? 'kurvaAwal' : 'kurvaAkhir'; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (!seret) return; const [x] = posisi(e);
+      $(seret).value = jepit(x, 0, 1); gambarKurva(); gambarFrame(tSekarang); };
+    cv.onpointerup = () => { seret = null; };
+  }
+}
 $('subtitleOn').onchange = $('ukuranTeks').oninput = () => gambarFrame(tSekarang);
 
 $('btnTerapkan').onclick = async () => {
@@ -947,6 +1190,56 @@ $('btnSimpanNaskah').onclick = () => {
   a.click();
 };
 
+// ---------- camera director & preset cinematic & kurva gerak ----------
+function bangunDirector() {
+  const wadah = $('director'); if (!wadah || !naskah) return;
+  wadah.innerHTML = '';
+  naskah.adegan.forEach((a, i) => {
+    const shots = (a._kameraAsli || a.kamera).shots;
+    const daftar = Array.isArray(shots) && shots.length
+      ? shots.map(sh => ({ mulai: sh.mulai || 0,
+          label: sh.preset || (a._kameraAsli || a.kamera).preset || 'mata' }))
+      : [{ mulai: 0, label: (a._kameraAsli || a.kamera).preset || 'mata' }];
+    daftar.forEach(sh => {
+      const b = document.createElement('button');
+      b.textContent = `${i + 1} · ${sh.label}`;
+      b.title = 'Lompat ke shot ini';
+      b.onclick = () => { pause(); hentiKatalog();
+        tSekarang = adeganMulai[i] + sh.mulai + 0.01; gambarFrame(tSekarang); };
+      wadah.appendChild(b);
+    });
+  });
+}
+const PRESET_CINEMATIC = {
+  drama:   { cineTotal: 1, cineDof: 0.3, cineGrain: 0.18, cineBlur: 0.12, cinePartikel: 0.35, cineVolumetrik: 0.5, cineHandheld: 0.25, cineKabut: 0.5, cineMood: 'otomatis' },
+  pagi:    { cineTotal: 1, cineDof: 0.22, cineGrain: 0.1, cineBlur: 0.08, cinePartikel: 0.5, cineVolumetrik: 0.9, cineHandheld: 0.2, cineKabut: 0.35, cineMood: 'pagi' },
+  sedih:   { cineTotal: 1, cineDof: 0.42, cineGrain: 0.24, cineBlur: 0.16, cinePartikel: 0.25, cineVolumetrik: 0.3, cineHandheld: 0.12, cineKabut: 0.7, cineMood: 'sedih' },
+  tegang:  { cineTotal: 1.1, cineDof: 0.38, cineGrain: 0.3, cineBlur: 0.1, cinePartikel: 0.2, cineVolumetrik: 0.25, cineHandheld: 0.55, cineKabut: 0.85, cineMood: 'tegang' },
+  bersih:  { cineTotal: 0, cineDof: 0, cineGrain: 0, cineBlur: 0, cinePartikel: 0, cineVolumetrik: 0, cineHandheld: 0, cineKabut: 0, cineMood: 'netral' },
+};
+function terapkanPresetCinematic(nama) {
+  const pr = PRESET_CINEMATIC[nama]; if (!pr) return;
+  for (const [id, v] of Object.entries(pr)) { const el = $(id); if (el) el.value = v; }
+  gambarFrame(tSekarang);
+}
+function gambarKurva() {
+  const cv = $('kurvaCanvas'); if (!cv) return;
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.clearRect(0, 0, W, H);
+  c.strokeStyle = '#463829'; c.strokeRect(4.5, 4.5, W - 9, H - 9);
+  c.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const x = 5 + (W - 10) * i / 40, y = H - 5 - (H - 10) * kurvaGerak(i / 40);
+    i ? c.lineTo(x, y) : c.moveTo(x, y);
+  }
+  c.strokeStyle = '#ffb02e'; c.lineWidth = 2; c.stroke();
+  const a = cine('kurvaAwal', 0.35), b = cine('kurvaAkhir', 0.65);
+  c.fillStyle = '#2ea36b';
+  for (const [x, y] of [[5 + (W - 10) * a, H - 5 - (H - 10) * a * 0.4],
+                        [5 + (W - 10) * b, H - 5 - (H - 10) * (1 - (1 - b) * 0.4)]]) {
+    c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill();
+  }
+}
 window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran,
   get naskah() { return naskah; }, get totalDurasi() { return totalDurasi; },
   setWaktu(t) { tSekarang = t; gambarFrame(t); } };
@@ -965,7 +1258,7 @@ window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran,
     if (selC.value === '') return;
     await terapkanNaskah(JSON.parse(JSON.stringify(window.CONTOH_NASKAH[+selC.value])));
   };
-  bangunKatalog();
+  bangunKatalog(); gambarKurva();
   const awal = (window.CONTOH_NASKAH || [])[0] || { judul: 'Video Pertama', pemeran: [{ id: 'pakrt', nama: 'Pak RT', skin: 'pak-rt', posisi: [0, 0] }], adegan: [{ durasi: 5, kamera: { preset: 'mata', gerakan: 'dolly-maju' }, aksi: [{ pemeran: 'pakrt', animasi: 'lambai' }], dialog: [{ pemeran: 'pakrt', teks: 'Halo warga!' }] }] };
   await terapkanNaskah(JSON.parse(JSON.stringify(awal)));
 })();

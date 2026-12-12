@@ -996,9 +996,13 @@
     p.sikuKiriX = -0.14; p.sikuKananX = -0.14;
     p.kakiKiriZ = 0.04; p.kakiKananZ = 0.04;
     if (!bergerak) {
-      const geser = Math.sin(t * 0.4);                         // berat badan pindah kaki, pelan
-      p.akarX = geser * 0.02;
-      p.badanZ = geser * 0.02 + napas * 0.005;
+      // Human Imperfection: tidak berdiri tegak sempurna — tiap karakter
+      // punya kemiringan bawaan kecil yang tetap (dari fase), berat badan
+      // pindah dengan ritme tidak teratur, bukan metronom.
+      const miringBawaan = Math.sin(f * 7.3) * 0.016;
+      const geser = Math.sin(t * 0.4 + f) * 0.7 + Math.sin(t * 0.173 + f * 2.1) * 0.45;
+      p.akarX = geser * 0.016;
+      p.badanZ = miringBawaan + geser * 0.016 + napas * 0.005;
       p.badanX = 0.015 + napas * 0.008;
       p.bahuKiriX = Math.sin(t * 1.4) * 0.02;                  // tangan menggantung di samping
       p.bahuKananX = -Math.sin(t * 1.4) * 0.02;
@@ -1007,7 +1011,7 @@
       p.pergelanganKiriX = Math.sin(t * 1.1) * 0.03;
       p.pergelanganKananX = -Math.sin(t * 1.1) * 0.03;
       p.kepalaY = Math.sin(t * 0.3) * 0.08 + Math.sin(t * 0.17) * 0.05; // lirikan halus
-      p.kepalaZ = Math.sin(t * 0.7) * 0.018;
+      p.kepalaZ = Math.sin(f * 5.1) * 0.02 + Math.sin(t * 0.7) * 0.014; // kepala jarang lurus sempurna
       p.kepalaX = Math.sin(t * 0.55) * 0.018;
       p.lututKiriX = 0.03 + Math.max(0, geser) * 0.035;
       p.lututKananX = 0.03 + Math.max(0, -geser) * 0.035;
@@ -1032,16 +1036,18 @@
       p.badanZ += -Math.sin(f) * 0.05 * amp;
       p.kepalaX += -(lari ? 0.34 : 0.13) * 0.55 * amp + Math.sin(f * 2 + 0.7) * 0.05 * amp;
       p.kepalaZ += Math.sin(f + 0.6) * 0.07 * amp;
-      p.bahuKiriX = ayun2 * ayunLengan;
-      p.bahuKananX = ayun * ayunLengan;
+      // langkah & ayunan tidak identik 100%: sisi dominan sedikit lebih besar
+      const dominan = 1 + Math.sin(f * 3.7) * 0.05;
+      p.bahuKiriX = ayun2 * ayunLengan * dominan;
+      p.bahuKananX = ayun * ayunLengan / dominan;
       p.bahuKiriZ += Math.sin(f) * 0.04 * amp;
       p.bahuKananZ += Math.sin(f) * 0.04 * amp;
       p.sikuKiriX = -(sikuDasar * amp + 0.12 + Math.max(0, Math.sin(f + Math.PI - 0.8)) * 0.4 * amp);
       p.sikuKananX = -(sikuDasar * amp + 0.12 + Math.max(0, Math.sin(f - 0.8)) * 0.4 * amp);
       p.pergelanganKiriX = Math.sin(f - 1.4) * 0.25 * amp;
       p.pergelanganKananX = Math.sin(f + Math.PI - 1.4) * 0.25 * amp;
-      p.kakiKiriX = ayun * ayunKaki;
-      p.kakiKananX = ayun2 * ayunKaki;
+      p.kakiKiriX = ayun * ayunKaki * dominan;
+      p.kakiKananX = ayun2 * ayunKaki / dominan;
       p.lututKiriX = tekuk(f); p.lututKananX = tekuk(f + Math.PI);
       p.pergelanganKakiKiriX = -(p.kakiKiriX + p.lututKiriX) * 0.55 * amp;
       p.pergelanganKakiKananX = -(p.kakiKananX + p.lututKananX) * 0.55 * amp;
@@ -1060,6 +1066,16 @@
       p.kepalaZ += Math.sin(t * 0.9) * 0.025;
       p.badanX += 0.03;
       p.badanY += Math.sin(t * 0.8) * 0.025;
+    }
+
+    // --- look-at: kepala mengikuti objek/orang, badan menyusul sedikit.
+    // Mata bergerak lebih dulu (lirikan diisi app seketika), kepala
+    // mengejar lewat blend pose + pegas leher — tidak serempak mekanis.
+    if (keadaan.lihatYaw != null && !bergerak) {
+      const yaw = Math.max(-1.15, Math.min(1.15, keadaan.lihatYaw));
+      p.kepalaY += yaw * 0.68;
+      p.badanY += yaw * 0.2;
+      p.kepalaX += Math.max(-0.5, Math.min(0.6, keadaan.lihatPitch || 0)) * 0.62;
     }
 
     // --- postur menimpa idle (tapi tidak saat berjalan) ---

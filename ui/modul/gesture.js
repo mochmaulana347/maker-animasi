@@ -200,7 +200,7 @@
         p.kepalaZ = -0.25;
         break;
       }
-      case 'sedih': {
+      case 'sedih': { kilauMata: 0.35,
         p.badanX = 0.3 + napas * 0.025;                        // bahu turun, dada kempis
         p.kepalaX = 0.48; p.kepalaZ = 0.07;
         p.bahuKiriX = p.bahuKananX = -0.12;
@@ -1111,34 +1111,34 @@
   // mulutLengkung -1..1, mulutBuka 0..1, mulutLebar 0..1.3, gigi 0/1
   // rona/airMata/keringat/urat/kantung/hidung 0..1, lirikanX/Y -1..1
   const WAJAH_DASAR = { alisY: 0, alisMiring: 0, mataBuka: 1, mataSenyum: 0,
-    mataSempit: 0, lirikanX: 0, lirikanY: 0, mulutLengkung: 0.08,
+    mataSempit: 0, kilauMata: 0.75, lirikanX: 0, lirikanY: 0, mulutLengkung: 0.08,
     mulutBuka: 0, mulutLebar: 0.8, gigi: 0, bibirGetar: 0, hidung: 0,
     rona: 0, airMata: 0, keringat: 0, urat: 0, kantung: 0 };
   const WAJAH = {
     'netral': {},
-    'senyum': { alisY: .15, mataSenyum: .35, mulutLengkung: .55, mulutLebar: .95, rona: .35 },
-    'senyum-lebar': { alisY: .3, mataSenyum: .7, mataBuka: .85, mulutLengkung: .85, mulutBuka: .3, mulutLebar: 1.15, gigi: 1, rona: .55 },
-    'tertawa': { alisY: .35, mataSenyum: 1, mataBuka: .25, mulutLengkung: .9, mulutBuka: .95, mulutLebar: 1.2, gigi: 1, rona: .7 },
+    'senyum': { kilauMata: 0.95, alisY: .15, mataSenyum: .35, mulutLengkung: .55, mulutLebar: .95, rona: .35 },
+    'senyum-lebar': { kilauMata: 1, alisY: .3, mataSenyum: .7, mataBuka: .85, mulutLengkung: .85, mulutBuka: .3, mulutLebar: 1.15, gigi: 1, rona: .55 },
+    'tertawa': { kilauMata: 0.9, alisY: .35, mataSenyum: 1, mataBuka: .25, mulutLengkung: .9, mulutBuka: .95, mulutLebar: 1.2, gigi: 1, rona: .7 },
     'sedih': { alisMiring: -.8, alisY: .2, mataBuka: .72, lirikanY: .45, mulutLengkung: -.65, mulutLebar: .75, airMata: .45, kantung: .3 },
-    'menangis': { alisMiring: -1, alisY: .3, mataBuka: .35, mataSempit: .5, lirikanY: .5, mulutLengkung: -.85, mulutBuka: .45, mulutLebar: .9, bibirGetar: 1, airMata: 1, rona: .4 },
-    'terharu': { alisMiring: -.65, alisY: .35, mataBuka: .8, mataSenyum: .3, mulutLengkung: .4, mulutLebar: .85, airMata: .7, rona: .5 },
-    'kaget': { alisY: 1, mataBuka: 1.3, mulutLengkung: 0, mulutBuka: .8, mulutLebar: .45, keringat: .3 },
-    'takut': { alisY: .85, alisMiring: -.55, mataBuka: 1.25, lirikanX: .5, mulutLengkung: -.35, mulutBuka: .4, mulutLebar: .8, bibirGetar: .7, keringat: 1 },
-    'marah': { alisMiring: 1, alisY: -.35, mataBuka: .8, mataSempit: .55, mulutLengkung: -.55, mulutBuka: .35, mulutLebar: .95, gigi: 1, urat: 1, rona: .45, hidung: .5 },
-    'kesal': { alisMiring: .7, alisY: -.2, mataBuka: .75, mataSempit: .6, lirikanX: .65, mulutLengkung: -.45, mulutLebar: .7, urat: .45 },
-    'bingung': { alisY: .4, alisMiring: -.3, mataBuka: .9, lirikanX: .55, lirikanY: -.3, mulutLengkung: -.1, mulutBuka: .18, mulutLebar: .55 },
-    'malu': { alisMiring: -.45, alisY: .3, mataBuka: .65, lirikanY: .65, lirikanX: .35, mulutLengkung: .3, mulutLebar: .6, rona: 1 },
-    'bangga': { alisY: .25, mataBuka: .85, mataSenyum: .4, lirikanY: -.25, mulutLengkung: .65, mulutLebar: 1, gigi: 1, rona: .3 },
-    'lelah': { alisMiring: -.35, mataBuka: .45, kantung: 1, lirikanY: .35, mulutLengkung: -.25, mulutLebar: .7 },
-    'mengantuk': { alisY: -.15, mataBuka: .18, kantung: .7, lirikanY: .5, mulutLengkung: -.05, mulutBuka: .55, mulutLebar: .5 },
-    'sakit': { alisMiring: -.7, mataBuka: .5, mataSempit: .6, kantung: .8, mulutLengkung: -.6, mulutBuka: .25, gigi: 1, keringat: .8, rona: .25 },
-    'jijik': { alisMiring: .55, mataBuka: .6, mataSempit: .75, hidung: 1, lirikanX: .5, mulutLengkung: -.7, mulutBuka: .3, mulutLebar: .65 },
-    'curiga': { alisMiring: .45, alisY: -.1, mataBuka: .7, mataSempit: .8, lirikanX: .8, mulutLengkung: -.2, mulutLebar: .6 },
-    'berharap': { alisY: .55, alisMiring: -.4, mataBuka: 1.15, lirikanY: -.45, mulutLengkung: .45, mulutBuka: .22, mulutLebar: .8, rona: .4 },
-    'lega': { alisY: .2, mataSenyum: .65, mataBuka: .5, mulutLengkung: .6, mulutBuka: .35, mulutLebar: .95, rona: .35 },
-    'cemburu': { alisMiring: .8, mataBuka: .75, mataSempit: .7, lirikanX: -.75, mulutLengkung: -.5, mulutLebar: .65, rona: .5, urat: .4 },
-    'sombong': { alisY: .3, mataBuka: .65, mataSempit: .45, lirikanY: .55, mulutLengkung: .35, mulutLebar: .75 },
-    'pasrah': { alisMiring: -.5, alisY: .25, mataBuka: .55, lirikanY: .4, mulutLengkung: -.3, mulutLebar: .7, kantung: .4 },
+    'menangis': { kilauMata: 0.25, alisMiring: -1, alisY: .3, mataBuka: .35, mataSempit: .5, lirikanY: .5, mulutLengkung: -.85, mulutBuka: .45, mulutLebar: .9, bibirGetar: 1, airMata: 1, rona: .4 },
+    'terharu': { kilauMata: 1, alisMiring: -.65, alisY: .35, mataBuka: .8, mataSenyum: .3, mulutLengkung: .4, mulutLebar: .85, airMata: .7, rona: .5 },
+    'kaget': { kilauMata: 0.9, alisY: 1, mataBuka: 1.3, mulutLengkung: 0, mulutBuka: .8, mulutLebar: .45, keringat: .3 },
+    'takut': { kilauMata: 0.65, alisY: .85, alisMiring: -.55, mataBuka: 1.25, lirikanX: .5, mulutLengkung: -.35, mulutBuka: .4, mulutLebar: .8, bibirGetar: .7, keringat: 1 },
+    'marah': { kilauMata: 0.55, alisMiring: 1, alisY: -.35, mataBuka: .8, mataSempit: .55, mulutLengkung: -.55, mulutBuka: .35, mulutLebar: .95, gigi: 1, urat: 1, rona: .45, hidung: .5 },
+    'kesal': { kilauMata: 0.5, alisMiring: .7, alisY: -.2, mataBuka: .75, mataSempit: .6, lirikanX: .65, mulutLengkung: -.45, mulutLebar: .7, urat: .45 },
+    'bingung': { kilauMata: 0.7, alisY: .4, alisMiring: -.3, mataBuka: .9, lirikanX: .55, lirikanY: -.3, mulutLengkung: -.1, mulutBuka: .18, mulutLebar: .55 },
+    'malu': { kilauMata: 0.8, alisMiring: -.45, alisY: .3, mataBuka: .65, lirikanY: .65, lirikanX: .35, mulutLengkung: .3, mulutLebar: .6, rona: 1 },
+    'bangga': { kilauMata: 0.9, alisY: .25, mataBuka: .85, mataSenyum: .4, lirikanY: -.25, mulutLengkung: .65, mulutLebar: 1, gigi: 1, rona: .3 },
+    'lelah': { kilauMata: 0.3, alisMiring: -.35, mataBuka: .45, kantung: 1, lirikanY: .35, mulutLengkung: -.25, mulutLebar: .7 },
+    'mengantuk': { kilauMata: 0.2, alisY: -.15, mataBuka: .18, kantung: .7, lirikanY: .5, mulutLengkung: -.05, mulutBuka: .55, mulutLebar: .5 },
+    'sakit': { kilauMata: 0.3, alisMiring: -.7, mataBuka: .5, mataSempit: .6, kantung: .8, mulutLengkung: -.6, mulutBuka: .25, gigi: 1, keringat: .8, rona: .25 },
+    'jijik': { kilauMata: 0.45, alisMiring: .55, mataBuka: .6, mataSempit: .75, hidung: 1, lirikanX: .5, mulutLengkung: -.7, mulutBuka: .3, mulutLebar: .65 },
+    'curiga': { kilauMata: 0.5, alisMiring: .45, alisY: -.1, mataBuka: .7, mataSempit: .8, lirikanX: .8, mulutLengkung: -.2, mulutLebar: .6 },
+    'berharap': { kilauMata: 1, alisY: .55, alisMiring: -.4, mataBuka: 1.15, lirikanY: -.45, mulutLengkung: .45, mulutBuka: .22, mulutLebar: .8, rona: .4 },
+    'lega': { kilauMata: 0.85, alisY: .2, mataSenyum: .65, mataBuka: .5, mulutLengkung: .6, mulutBuka: .35, mulutLebar: .95, rona: .35 },
+    'cemburu': { kilauMata: 0.5, alisMiring: .8, mataBuka: .75, mataSempit: .7, lirikanX: -.75, mulutLengkung: -.5, mulutLebar: .65, rona: .5, urat: .4 },
+    'sombong': { kilauMata: 0.6, alisY: .3, mataBuka: .65, mataSempit: .45, lirikanY: .55, mulutLengkung: .35, mulutLebar: .75 },
+    'pasrah': { kilauMata: 0.35, alisMiring: -.5, alisY: .25, mataBuka: .55, lirikanY: .4, mulutLengkung: -.3, mulutLebar: .7, kantung: .4 },
   };
   // parameter wajah pada intensitas 0..1 (0 = netral, 1 = penuh)
   function parameterWajah(ekspresi, intensitas) {
@@ -1150,6 +1150,44 @@
     return hasil;
   }
 
+  // --- lip-sync: bentuk mulut mengikuti bunyi huruf dialog ---
+  // progres 0..1 = posisi ucapan di dalam teks; vokal menentukan bentuk
+  // (a terbuka lebar, i melebar gigi terlihat, u/o membulat kecil,
+  // e melebar sedang), m/b/p menutup, spasi/tanda baca = jeda.
+  const BENTUK_HURUF = {
+    a: { mulutBuka: .78, mulutLebar: .88, gigi: 0, rahang: .8 },
+    i: { mulutBuka: .3, mulutLebar: 1.18, gigi: 1, rahang: .15 },
+    u: { mulutBuka: .46, mulutLebar: .36, gigi: 0, rahang: .35 },
+    e: { mulutBuka: .48, mulutLebar: .98, gigi: .7, rahang: .4 },
+    o: { mulutBuka: .66, mulutLebar: .5, gigi: 0, rahang: .6 },
+    m: { mulutBuka: .04, mulutLebar: .72, gigi: 0, rahang: 0 },
+    b: { mulutBuka: .05, mulutLebar: .74, gigi: 0, rahang: 0 },
+    p: { mulutBuka: .05, mulutLebar: .74, gigi: 0, rahang: 0 },
+    s: { mulutBuka: .24, mulutLebar: 1.05, gigi: 1, rahang: .1 },
+    z: { mulutBuka: .24, mulutLebar: 1.05, gigi: 1, rahang: .1 },
+    f: { mulutBuka: .2, mulutLebar: .9, gigi: 1, rahang: .1 },
+    v: { mulutBuka: .2, mulutLebar: .9, gigi: 1, rahang: .1 },
+    w: { mulutBuka: .4, mulutLebar: .42, gigi: 0, rahang: .3 },
+    r: { mulutBuka: .42, mulutLebar: .8, gigi: .4, rahang: .35 },
+    l: { mulutBuka: .4, mulutLebar: .82, gigi: .5, rahang: .3 },
+  };
+  function bentukMulutBicara(teks, progres, t) {
+    const s = String(teks || 'halo warga kampung kita').toLowerCase();
+    const pos = Math.max(0, Math.min(0.999, progres == null
+      ? ((t || 0) * 0.14) % 1 : progres));
+    const idx = Math.floor(pos * s.length);
+    const huruf = s[idx] || 'a';
+    if (/[\s.,!?;:\-—]/.test(huruf))
+      return { mulutBuka: .03, mulutLebar: .78, gigi: 0, rahang: 0, pipi: 0 };
+    const b = BENTUK_HURUF[huruf] ||
+      { mulutBuka: .36, mulutLebar: .8, gigi: .2, rahang: .28 };
+    // denyut suku kata halus di atas bentuk hurufnya
+    const denyut = 0.82 + 0.18 * Math.sin((t || 0) * 17 + idx * 2.1);
+    return { mulutBuka: b.mulutBuka * denyut, mulutLebar: b.mulutLebar,
+      gigi: b.gigi, rahang: b.rahang * denyut, pipi: b.mulutBuka * .5 };
+  }
+
   global.Gesture = { hitung, poseKosong, KUNCI, GESTURE, TAHAN, POSTUR, EKSPRESI,
-    KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah };
+    KATALOG, PROPERTI, PROPERTI_GESTURE, WAJAH, WAJAH_DASAR, parameterWajah,
+    bentukMulutBicara };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -271,6 +271,10 @@ function gambarFrame(t, dtAnim) {
       properti: st.properti,
       gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
       bicara: !!(dialogAktif && dialogAktif.pemeran === id),
+      bicaraTeks: dialogAktif && dialogAktif.pemeran === id ? dialogAktif.teks : null,
+      bicaraProgres: dialogAktif && dialogAktif.pemeran === id
+        ? Math.max(0, Math.min(1, (tLokalDialog - (dialogAktif.mulai || 0)) /
+            (dialogAktif.durasi || a.durasi || 3))) : 0,
     };
     if (katalogAktif && pemeranPertama) Object.assign(keadaan, keadaanKatalog());
     pemeranPertama = false;
@@ -395,7 +399,9 @@ function keadaanKatalog() {
   const k = { animasi: 'idle', postur: 'berdiri', ekspresi: katalogEkspresi,
     ekspresiIntensitas: +$('intensitasWajah').value, lirikan: null,
     properti: undefined, gesture: null, gestureT: null, gestureDurasi: 0,
-    bicara: katalogAktif && katalogAktif.jenis === 'ekspresi' };
+    bicara: katalogAktif && katalogAktif.jenis === 'ekspresi',
+    bicaraTeks: 'Halo warga, apa kabar semua hari ini?',
+    bicaraProgres: (katalogT % 3.2) / 3.2 };
   if (!katalogAktif) return k;
   if (katalogAktif.jenis === 'postur') k.postur = katalogAktif.nama;
   else if (katalogAktif.jenis === 'gesture') {

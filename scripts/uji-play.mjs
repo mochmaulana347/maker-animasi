@@ -3,6 +3,9 @@
 // berjalan dan tidak ada exception. Regresi v1.8.0: suaraFrame memakai
 // variabel `kamera` yang tidak ada -> frame pertama Play melempar
 // ReferenceError, loop rAF mati, Play diam di 0:00 tanpa pesan.
+// Regresi v2.2.0: aturKamera membaca `setKamera` tak terdefinisi ->
+// Play berhenti di adegan berkamera.target. Uji ini memutar SEMUA
+// contoh/*.json (termasuk demo v22) dari adegan ber-target pertama.
 // Pakai: xvfb-run -a node scripts/uji-play.mjs
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,7 +22,7 @@ const exe = `${process.env.HOME}/.cache/ms-playwright/${chromeDir}/chrome-linux6
 const proc = spawn(exe, ['--no-sandbox', '--use-gl=angle',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   `--remote-debugging-port=${CDP}`, '--remote-debugging-address=127.0.0.1',
-  '--user-data-dir=/tmp/chrome-uji-play', '--disable-dev-shm-usage',
+  `--user-data-dir=${fs.mkdtempSync('/tmp/chrome-uji-play-')}`, '--disable-dev-shm-usage',
   '--autoplay-policy=no-user-gesture-required',
   '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
 const tunggu = ms => new Promise(r => setTimeout(r, ms));
@@ -68,39 +71,46 @@ try {
 
   async function ujiPlay(label, muatExpr) {
     if (muatExpr) await evalJs(muatExpr);
-    await tunggu(300);
+    // resolusi kecil agar swiftshader tidak menyiksa: jalur kode sama
+    await evalJs(`(async () => { const n = JSON.parse(JSON.stringify(window.__maker.naskah));
+      if ((n.resolusi || 720) > 360) { n.resolusi = 360;
+        await window.__maker.terapkanNaskah(n); } return 'kecil'; })()`);
+    await evalJs(`document.getElementById('cineTotal').value = 0;
+      document.getElementById('bayangan').value = 0; 'ringan'`);
+    await tunggu(200);
+    // Lompat ke adegan berkamera.target pertama (jalur smart-camera
+    // yang meledak di v2.2.0), atau awal bila tidak ada.
+    const t0 = await evalJs(`(() => {
+      const n = window.__maker.naskah; let acc = 0, t = 0;
+      for (const a of n.adegan) {
+        if (a.kamera && a.kamera.target) { t = acc + 0.1; break; }
+        acc += a.durasi;
+      }
+      window.__maker.setWaktu(t); return t; })()`);
     await evalJs(`document.getElementById('btnMain').click(); 'klik Play'`);
-    // swiftshader lambat: satu frame bisa >2 detik; tunggu sampai
-    // timeline benar-benar lewat 1 detik (maks ~25 detik).
     let s = null;
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 30; i++) {
       await tunggu(1000);
       s = await evalJs(`({ t: window.__maker.tSekarang,
         main: window.__maker.main,
         waktu: document.getElementById('waktu').textContent,
         status: document.getElementById('status').textContent })`);
-      if (s.t > 1 || !s.main) break;
+      if (s.t > t0 + 0.5 || !s.main) break;
     }
-    s = await evalJs(`({ t: window.__maker.tSekarang,
-      main: window.__maker.main,
-      waktu: document.getElementById('waktu').textContent,
-      status: document.getElementById('status').textContent })`);
-    cek(label + ': waktu berjalan', s.t > 1 && s.main,
-      `t=${s.t.toFixed(2)} waktu="${s.waktu}" status="${s.status}"`);
+    cek(label + ': Play jalan dari adegan ber-target',
+      s.t > t0 + 0.5 && s.main && !/error/i.test(s.status),
+      `t0=${t0.toFixed(2)} t=${s.t.toFixed(2)} waktu="${s.waktu}" status="${s.status}"`);
     await evalJs(`if (window.__maker.main) document.getElementById('btnMain').click(); 'jeda'`);
     await tunggu(200);
   }
 
   await ujiPlay('contoh bawaan');
-  await ujiPlay('demo v18', `(async () => {
-    const n = await (await fetch('../contoh/10-demo-v18.json')).json();
-    await window.__maker.terapkanNaskah(n); return n.judul; })()`);
-  const v17 = path.join(process.env.HOME,
-    'workspace/your_files/maker-animasi/naskah-demo-v17.json');
-  if (fs.existsSync(v17)) {
-    await evalJs(`window.__v17 = ${fs.readFileSync(v17, 'utf8')}; 'ok'`);
-    await ujiPlay('demo v17 Rantang untuk Kakek',
-      `(async () => { await window.__maker.terapkanNaskah(window.__v17); return 'ok'; })()`);
+  const berkasContoh = fs.readdirSync(path.join(akar, 'contoh'))
+    .filter(f => f.endsWith('.json')).sort();
+  for (const f of berkasContoh) {
+    await ujiPlay('contoh ' + f, `(async () => {
+      const n = await (await fetch('../contoh/${f}')).json();
+      await window.__maker.terapkanNaskah(n); return n.judul; })()`);
   }
   cek('tanpa exception', exceptions.length === 0, exceptions.join(' | ').slice(0, 400));
   ws.close();

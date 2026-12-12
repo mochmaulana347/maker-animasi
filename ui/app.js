@@ -62,6 +62,14 @@ const debuGeo = new THREE.BufferGeometry();
 const debu = new THREE.Points(debuGeo, new THREE.PointsMaterial({
   color: 0xfff3d8, size: 0.045, transparent: true, opacity: 0.12, depthWrite: false }));
 scene.add(debu);
+// Pengaturan terpusat dibuat SEBELUM runtime kamera/animasi memakainya.
+// (v2.2.0: aturKamera membaca `setKamera` yang tidak pernah didefinisikan
+// -> Play berhenti "setKamera is not defined" di adegan ber-target.)
+const pengaturan = window.Pengaturan ? window.Pengaturan.buatPengaturan() : null;
+const nilaiPengaturan = (id, bawaan) => {
+  const v = pengaturan ? pengaturan.nilai(id) : undefined;
+  return v === undefined ? bawaan : v;
+};
 const cacheElCine = new Map();
 function cine(id, bawaan) {
   let el = cacheElCine.get(id);
@@ -660,11 +668,11 @@ function aturKamera(t) {
   // Smart camera: obstacle-aware + face-aware + composition evaluator.
   // Manual override sutradara: kamera.bebas=true melewati koreksi.
   window.__debugKamera = null;
-  if (window.Kamera && window.Fisik && st && !a.kamera.bebas && setKamera.autoKamera !== false) {
-    const colliderKamera = setKamera.hindariPenghalang === false ? []
+  if (window.Kamera && window.Fisik && st && !a.kamera.bebas && nilaiPengaturan('autoKamera', true) !== false) {
+    const colliderKamera = nilaiPengaturan('hindariPenghalang', true) === false ? []
       : window.Fisik.daftarColliderLingkungan(
         naskah, suasanaAdegan(idxAdegan).panggung);
-    const butuhWajah = setKamera.prioritasWajah !== false &&
+    const butuhWajah = nilaiPengaturan('prioritasWajah', true) !== false &&
       (preset === 'dekat' || presetMentah === 'close-up' ||
       presetMentah === 'medium' || presetMentah === 'shot-reverse' ||
       presetMentah === 'over-shoulder' || presetMentah === 'ots');
@@ -1931,7 +1939,6 @@ function autoFixValidator() {
 // preview) lewat elemen panel yang sudah terhubung ke runtime.
 // Reset TIDAK menghapus naskah, scene, skin, background, audio/cache,
 // aset impor, proyek, maupun kunci ElevenLabs.
-const pengaturan = window.Pengaturan ? window.Pengaturan.buatPengaturan() : null;
 let modePengaturan = 'simple';
 const GRUP_TEKNIS = ['Format video', 'Dunia', 'Cinematic', 'Camera director',
   'Motion curve', 'Fisik, QC & Developer Tools', 'Katalog gesture & wajah',

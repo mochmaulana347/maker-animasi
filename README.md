@@ -133,6 +133,16 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
 
+## v2.2.1 — Perbaikan Play berhenti (setKamera is not defined)
+
+- Akar: smart-camera membaca variabel `setKamera` yang tidak pernah
+  didefinisikan, jadi Play berhenti di adegan berkamera.target.
+  Kini membaca pengaturan terpusat (`autoKamera`, `prioritasWajah`,
+  `hindariPenghalang`) yang dibuat sebelum runtime kamera.
+- Regresi `scripts/uji-play.mjs` memutar semua `contoh/*.json`
+  (termasuk demo v22 `contoh/11-demo-v22.json`) dari adegan
+  ber-target pertama: waktu harus maju, tanpa exception.
+
 ## v2.2.0 — Render lebih cepat, 5 panggung baru, editor visual, suara lebih kaya
 
 - **Render Kualitas lebih cepat**: encode JPEG async (`toBlob`+FileReader)

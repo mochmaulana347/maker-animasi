@@ -190,14 +190,17 @@
     sun.shadow.camera.far = 220;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = .03;
     grup.add(sun); grup.add(sun.target);
-    ctx.hemi = hemi; ctx.sun = sun;
+    // rim light halus dari belakang-kiri: memisahkan subjek dari latar
+    const rim = new THREE.DirectionalLight(0xffe2b8, .38);
+    rim.position.set(-30, 26, -42); grup.add(rim); grup.add(rim.target);
+    ctx.hemi = hemi; ctx.sun = sun; ctx.rim = rim;
     return ctx;
   }
   const LANGIT = { siang: 0xa9c9e2, sore: 0xeab98d, malam: 0x182238 };
   function setWaktuCtx(ctx, mode) {
     ctx.waktu = mode;
     ctx.scene.background = new THREE.Color(LANGIT[mode] || LANGIT.siang);
-    ctx.scene.fog = new THREE.Fog(LANGIT[mode] || LANGIT.siang, 90, 260);
+    ctx.scene.fog = new THREE.Fog(LANGIT[mode] || LANGIT.siang, 34, 110); // haze atmosfer halus
     const { sun, hemi } = ctx;
     if (mode === 'sore') {
       sun.color.set(0xffb36b); sun.intensity = 1.02; sun.position.set(-58, 22, 30);
@@ -809,7 +812,7 @@
     motor(ctx.grup, 4.6, 5.6, .25, 0x3a7d3a);
     motor(ctx.grup, -5.4, 5.9, -.15, 0x8c2f2f);
 
-    figuran(ctx, 'ibu-daster', -2.4, -.15, .1, 'idle');                    // penjual di balik etalase
+    figuran(ctx, 'ibu-warung-hijab', -2.4, -.15, .1, 'idle');              // penjual berhijab di balik etalase
     figuran(ctx, 'mas-ojol', 2.45, 2.85, Math.PI, 'duduk', { y: .55 });   // duduk bangku meja
     figuran(ctx, 'bapak-warung', 3.55, 2.85, Math.PI + .25, 'duduk', { y: .55 });
     figuran(ctx, 'anak-smp', -3.4, 3.15, Math.PI, 'duduk', { y: .62 });   // bangku panjang

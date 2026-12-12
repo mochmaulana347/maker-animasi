@@ -15,6 +15,8 @@ const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, pr
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; // highlight roll-off film
+renderer.toneMappingExposure = 1.02;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87b5d9);
 const camera = new THREE.PerspectiveCamera(52, 9 / 16, 0.1, 300);
@@ -24,6 +26,21 @@ let panggung = null, pemeran = new Map(), efekCuaca = null;
 let panggungSemua = new Map(), efekSemua = new Map(), kunciAktif = '';
 let naskah = null, totalDurasi = 0, adeganMulai = [];
 let tSekarang = 0, main = false, renderAktif = false, batalRender = false;
+window.Cinematic = { halus: 1 };
+const debuGeo = new THREE.BufferGeometry();
+{
+  const N = 240, posArr = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    posArr[i * 3] = (Math.sin(i * 127.1) * 43758.5 % 1) * 22;
+    posArr[i * 3 + 1] = Math.abs(Math.sin(i * 311.7) * 12543.2 % 1) * 5 + 0.3;
+    posArr[i * 3 + 2] = (Math.sin(i * 74.7) * 28001.8 % 1) * 18;
+  }
+  debuGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+}
+const debu = new THREE.Points(debuGeo, new THREE.PointsMaterial({
+  color: 0xfff3d8, size: 0.045, transparent: true, opacity: 0.12, depthWrite: false }));
+scene.add(debu);
+function cine(id, bawaan) { const el = $(id); return el ? +el.value : bawaan; }
 let narasiTerakhir = -1;
 
 function ukuranVideo() {
@@ -191,19 +208,40 @@ function posisiPemeran(id, t) {
     for (const aksi of aksiSaya) {
       const mulai = mulaiAdegan + (aksi.mulai || 0);
       if (t < mulai) break;
-      if (aksi.posisi) { // pindah tempat seketika (ganti lokasi adegan)
-        pos = new THREE.Vector3(aksi.posisi[0], aksi.y !== undefined ? aksi.y : 0, aksi.posisi[1]);
-        if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
+      if (aksi.posisi) {
+        const tujuanPos = new THREE.Vector3(aksi.posisi[0],
+          aksi.y !== undefined ? aksi.y : 0, aksi.posisi[1]);
+        // Pindah seketika HANYA saat cut ke lokasi baru (awal adegan +
+        // panggung berganti) — seperti film. Di lokasi yang sama,
+        // "posisi" berarti jalan ke sana, tidak teleport di depan kamera.
+        const cutLokasi = (aksi.mulai || 0) === 0 &&
+          (i === 0 || suasanaAdegan(i).panggung !== suasanaAdegan(i - 1).panggung);
+        if (cutLokasi) {
+          pos = tujuanPos;
+          if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
+        } else {
+          const dari = pos.clone(), jarak = dari.distanceTo(tujuanPos);
+          const durJalan = Math.max(0.6, aksi.durasi || jarak / 1.55);
+          const prog = jepit((t - mulai) / durJalan, 0, 1);
+          pos.lerpVectors(dari, tujuanPos, halus(prog));
+          if (prog < 1 && jarak > 0.05) {
+            hadap = Math.atan2(tujuanPos.x - dari.x, tujuanPos.z - dari.z);
+            anim = 'jalan'; animAdegan = i; bergerak = true; postur = 'berdiri';
+          } else if (aksi.hadap !== undefined) hadap = aksi.hadap * Math.PI / 180;
+        }
       }
       if (aksi.ke) {
         if (aksi.ekspresi) { ekspresi = aksi.ekspresi; if (aksi.aksen === undefined) aksen = undefined; }
         if (aksi.ekspresiIntensitas !== undefined) ekspresiIntensitas = aksi.ekspresiIntensitas;
         if (aksi.aksen !== undefined) aksen = aksi.aksen;
         if (aksi.properti !== undefined) properti = aksi.properti;
-        const segDur = Math.max(0.1, aksi.durasi || (a.durasi - (aksi.mulai || 0)));
-        const prog = jepit((t - mulai) / segDur, 0, 1);
         const tujuan = new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1]);
         const dari = pos.clone();
+        // tempo normal: tanpa durasi eksplisit, kecepatan jalan manusia
+        // ~1.55 satuan/detik (lari ~3.4), bukan mengisi sisa adegan
+        const segDur = Math.max(0.4, aksi.durasi ||
+          dari.distanceTo(tujuan) / (aksi.animasi === 'lari' || aksi.animasi === 'berlari-panik' ? 3.4 : 1.55));
+        const prog = jepit((t - mulai) / segDur, 0, 1);
         pos.lerpVectors(dari, tujuan, halus(prog));
         postur = 'berdiri'; gestureTahan = null;
         if (prog < 1 && dari.distanceTo(tujuan) > 0.05) {
@@ -250,6 +288,38 @@ function posisiPemeran(id, t) {
     }
   }
   if (animAdegan >= 0 && adeganPada(t).i > animAdegan && anim !== 'idle') anim = 'idle';
+  // Anti-blink: pemeran yang baru "tampil" di lokasi yang sama JALAN
+  // MASUK dari luar frame; yang hilang di adegan berikut JALAN KELUAR
+  // dulu. Hilang/muncul seketika hanya saat cut ganti lokasi.
+  {
+    const ci = adeganPada(t).i, aKini = naskah.adegan[ci];
+    const hadir = j => j < 0 || j >= naskah.adegan.length ||
+      !naskah.adegan[j].tampil || naskah.adegan[j].tampil.includes(id);
+    const samaPanggung = j => j >= 0 && j < naskah.adegan.length &&
+      suasanaAdegan(j).panggung === suasanaAdegan(ci).panggung;
+    const tepi = new THREE.Vector3(pos.x >= 0 ? 6.5 : -6.5, 0, 3.5);
+    if (!bergerak && ci > 0 && hadir(ci) && !hadir(ci - 1) && samaPanggung(ci - 1)) {
+      const durMasuk = Math.min(2.2, aKini.durasi * 0.45);
+      const lokalT = t - adeganMulai[ci];
+      if (lokalT < durMasuk) {
+        const dari = pos.clone().add(tepi), tujuan = pos.clone();
+        pos.lerpVectors(dari, tujuan, halus(jepit(lokalT / durMasuk, 0, 1)));
+        hadap = Math.atan2(tujuan.x - dari.x, tujuan.z - dari.z);
+        anim = 'jalan'; bergerak = true; postur = 'berdiri';
+      }
+    } else if (!bergerak && hadir(ci) && ci + 1 < naskah.adegan.length &&
+        !hadir(ci + 1) && samaPanggung(ci + 1)) {
+      const durKeluar = Math.min(2.2, aKini.durasi * 0.45);
+      const sisa = adeganMulai[ci] + aKini.durasi - t;
+      if (sisa < durKeluar) {
+        const dari = pos.clone(), tujuan = pos.clone().add(tepi);
+        pos.lerpVectors(dari, tujuan, halus(jepit(1 - sisa / durKeluar, 0, 1)));
+        hadap = Math.atan2(tujuan.x - dari.x, tujuan.z - dari.z);
+        anim = 'jalan'; bergerak = true; postur = 'berdiri';
+      }
+    }
+  }
+  if (bergerak) postur = 'berdiri';
   let gesture = gestureTahan, gestureT = null, gestureDurasi = 0;
   if (gestureAktif && t >= gestureAktif.mulai && t <= gestureAktif.mulai + gestureAktif.durasi) {
     gesture = gestureAktif.nama;
@@ -266,12 +336,18 @@ function posisiPemeranDasar(id, t) {
     const a = naskah.adegan[i], mulaiAdegan = adeganMulai[i];
     if (t < mulaiAdegan) break;
     for (const aksi of a.aksi) {
-      if (aksi.pemeran !== id || !aksi.ke) continue;
+      if (aksi.pemeran !== id || (!aksi.ke && !aksi.posisi)) continue;
       const mulai = mulaiAdegan + (aksi.mulai || 0);
       if (t < mulai) continue;
-      const segDur = Math.max(0.1, aksi.durasi || (a.durasi - (aksi.mulai || 0)));
+      const tujuan = aksi.ke
+        ? new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1])
+        : new THREE.Vector3(aksi.posisi[0], aksi.y !== undefined ? aksi.y : 0, aksi.posisi[1]);
+      const cutLokasi = !aksi.ke && (aksi.mulai || 0) === 0 &&
+        (i === 0 || suasanaAdegan(i).panggung !== suasanaAdegan(i - 1).panggung);
+      if (cutLokasi) { pos = tujuan; continue; }
+      const segDur = Math.max(0.4, aksi.durasi ||
+        pos.distanceTo(tujuan) / (aksi.animasi === 'lari' ? 3.4 : 1.55));
       const prog = jepit((t - mulai) / segDur, 0, 1);
-      const tujuan = new THREE.Vector3(aksi.ke[0], aksi.y !== undefined ? aksi.y : pos.y, aksi.ke[1]);
       pos.lerpVectors(pos.clone(), tujuan, halus(prog));
     }
   }
@@ -279,44 +355,160 @@ function posisiPemeranDasar(id, t) {
 }
 function aturKamera(t) {
   const { a, lokal } = adeganPada(t);
-  const titik = panggung.kameraTitik[a.kamera.preset] || panggung.kameraTitik.mata;
+  // Preset film: establishing | medium | two-shot | close-up |
+  // over-shoulder | shot-reverse (+ preset lama lebar/mata/dekat/atas).
+  const presetFilm = { establishing: 'lebar', wide: 'lebar', medium: 'mata',
+    'two-shot': 'mata', 'close-up': 'dekat', closeup: 'dekat',
+    'over-shoulder': 'mata', ots: 'mata', 'shot-reverse': 'mata', srs: 'mata' };
+  const presetMentah = a.kamera.preset || 'mata';
+  const preset = presetFilm[presetMentah] || presetMentah;
+  const titik = panggung.kameraTitik[preset] || panggung.kameraTitik.mata;
   const pos = titik.posisi.clone(), target = titik.target.clone();
   camera.fov = titik.fov || 52;
-  // kamera.target + preset dekat/mata: kamera di depan pemeran itu,
-  // setinggi wajahnya (untuk shot sedih/dialog dekat)
-  if (a.kamera.target && a.kamera.gerakan !== 'follow' &&
-      (a.kamera.preset === 'dekat' || a.kamera.preset === 'mata')) {
-    const st = posisiPemeran(a.kamera.target, t);
-    if (st) {
-      const jauh = a.kamera.preset === 'dekat' ? 5.9 : 8.2;
+  const st = a.kamera.target ? posisiPemeran(a.kamera.target, t) : null;
+  const lawanId = a.kamera.lawan || a.kamera.bahu;
+  const lawan = lawanId ? posisiPemeran(lawanId, t) : null;
+  if (st && a.kamera.gerakan !== 'follow' && (preset === 'dekat' || preset === 'mata')) {
+    const tinggiKepala = st.pos.y + (st.postur.startsWith('duduk') ? 1.95 : 2.3);
+    if (lawan) {
+      // Sumbu percakapan A->B. Kamera SELALU di sisi yang sama dari
+      // sumbu (aturan 180 derajat): shot-reverse-shot tidak melompat
+      // sisi, eyeline konsisten. "sisi":"kanan" membalik sisi sumbu
+      // untuk seluruh percakapan (tulis sama di semua adegannya).
+      const sumbu = lawan.pos.clone().sub(st.pos); sumbu.y = 0;
+      const jarakAB = Math.max(0.6, sumbu.length()); sumbu.normalize();
+      const tegak = new THREE.Vector3(-sumbu.z, 0, sumbu.x)
+        .multiplyScalar(a.kamera.sisi === 'kanan' ? -1 : 1);
+      if (presetMentah === 'two-shot') {
+        // dua orang dalam satu frame, kamera menyamping: kedalaman
+        // foreground/background, subjek tidak di tengah persis
+        const tengah = st.pos.clone().add(lawan.pos).multiplyScalar(0.5);
+        const jauh = Math.max(6.2, jarakAB * 1.5);
+        target.set(tengah.x, tengah.y + 1.85, tengah.z);
+        pos.copy(target).addScaledVector(tegak, jauh).addScaledVector(sumbu, -jauh * 0.18);
+        pos.y = target.y + 0.55;
+      } else if (presetMentah === 'over-shoulder' || presetMentah === 'ots') {
+        // dari belakang bahu lawan: bahu lawan jadi foreground,
+        // wajah target di sepertiga frame
+        target.set(st.pos.x, tinggiKepala - 0.3, st.pos.z);
+        pos.copy(lawan.pos).addScaledVector(sumbu, -1.7).addScaledVector(tegak, 1.15);
+        pos.y = tinggiKepala + 0.25;
+      } else {
+        // medium / close-up / shot-reverse: di depan subjek, miring
+        // mengikuti sumbu, headroom wajar (aim di bawah mata)
+        const jauh = preset === 'dekat' ? 4.6 : 6.3;
+        target.set(st.pos.x, tinggiKepala - 0.32, st.pos.z);
+        pos.copy(st.pos).addScaledVector(sumbu, jauh * 0.58)
+          .addScaledVector(tegak, jauh * 0.72);
+        pos.y = tinggiKepala + 0.3;
+      }
+    } else {
+      const jauh = preset === 'dekat' ? 4.9 : 7.2;
       const arahHadap = new THREE.Vector3(Math.sin(st.hadap), 0, Math.cos(st.hadap));
       const samping = new THREE.Vector3(arahHadap.z, 0, -arahHadap.x);
-      const tinggiKepala = st.pos.y + (st.postur.startsWith('duduk') ? 1.95 : 2.3);
-      target.set(st.pos.x, tinggiKepala - 0.25, st.pos.z);
+      target.set(st.pos.x, tinggiKepala - 0.32, st.pos.z);
       pos.copy(target).addScaledVector(arahHadap, jauh)
-        .addScaledVector(samping, jauh * 0.32);
-      pos.y = tinggiKepala + 0.35;
+        .addScaledVector(samping, jauh * 0.3);
+      pos.y = tinggiKepala + 0.3;
     }
+    // rule of thirds: geser titik aim menyamping supaya subjek duduk
+    // di sepertiga frame, bukan selalu persis di tengah
+    const arahPandang = target.clone().sub(pos).normalize();
+    const sampingKamera = new THREE.Vector3()
+      .crossVectors(arahPandang, new THREE.Vector3(0, 1, 0)).normalize();
+    target.addScaledVector(sampingKamera, preset === 'dekat' ? -0.42 : -0.6);
   }
+  // Gerakan kamera bermotivasi & kecil; bawaan diam seperti film drama.
   const kec = +$('kecKamera').value, g = halus(jepit(lokal * kec, 0, 1));
+  window.__rackFokus = 0;
   const arah = target.clone().sub(pos).normalize();
   const samping = new THREE.Vector3().crossVectors(arah, new THREE.Vector3(0, 1, 0)).normalize();
   switch (a.kamera.gerakan) {
-    case 'dolly-maju': pos.addScaledVector(arah, g * pos.distanceTo(target) * 0.35); break;
-    case 'dolly-mundur': pos.addScaledVector(arah, -g * 4); break;
-    case 'pan-kiri': target.addScaledVector(samping, -g * 5); break;
-    case 'pan-kanan': target.addScaledVector(samping, g * 5); break;
-    case 'zoom-in': camera.fov = lerp(camera.fov, camera.fov * 0.62, g); break;
-    case 'zoom-out': camera.fov = lerp(camera.fov, camera.fov * 1.35, g); break;
+    case 'dolly-maju': pos.addScaledVector(arah, g * pos.distanceTo(target) * 0.22); break;
+    case 'dolly-mundur': pos.addScaledVector(arah, -g * 2.4); break;
+    case 'pan-kiri': target.addScaledVector(samping, -g * 2.2); break;
+    case 'pan-kanan': target.addScaledVector(samping, g * 2.2); break;
+    case 'zoom-in': camera.fov = lerp(camera.fov, camera.fov * 0.8, g); break;
+    case 'zoom-out': camera.fov = lerp(camera.fov, camera.fov * 1.16, g); break;
     case 'follow': {
-      const p = a.kamera.target && posisiPemeran(a.kamera.target, t);
-      if (p) { target.copy(p.pos).y = 1.6; pos.lerp(new THREE.Vector3(p.pos.x + 4.5, 2.6, p.pos.z + 6.5), 0.85); }
+      if (st) { target.copy(st.pos).y = 1.7; pos.lerp(new THREE.Vector3(st.pos.x + 4.2, 2.7, st.pos.z + 6.2), 0.85); }
       break;
     }
+    case 'tilt-naik': target.y += g * 1.1; break;
+    case 'tilt-turun': target.y -= g * 1.1; break;
+    case 'rack-focus': window.__rackFokus = g; break;
+    case 'handheld':
+      pos.x += Math.sin(t * 1.6) * 0.025; pos.y += Math.sin(t * 2.1 + 1) * 0.018;
+      break;
+    default: break; // diam: shot statis, tanpa guncangan
   }
-  // guncangan handheld halus
-  pos.x += Math.sin(t * 1.7) * 0.03; pos.y += Math.sin(t * 2.3 + 1) * 0.02;
   camera.position.copy(pos); camera.lookAt(target); camera.updateProjectionMatrix();
+}
+let kanvasPrev = null, polaGrain = null;
+function kompositCinematic(t, cineTotal) {
+  const W = layar.width, H = layar.height;
+  const dof = cine('cineDof', 0.25) * cineTotal *
+    (window.__rackFokus ? 0.5 + window.__rackFokus : 1);
+  const blurGerak = cine('cineBlur', 0.12) * cineTotal;
+  ctx2d.save();
+  ctx2d.globalCompositeOperation = 'source-over';
+  ctx2d.globalAlpha = 1; ctx2d.filter = 'none';
+  if (dof > 0.03) {
+    // DOF ringan: latar blur, bidang tengah (subjek) tetap tajam
+    ctx2d.filter = `blur(${(dof * 7).toFixed(1)}px)`;
+    ctx2d.drawImage(glCanvas, -8, -8, W + 16, H + 16);
+    ctx2d.filter = 'none';
+    ctx2d.beginPath();
+    ctx2d.ellipse(W / 2, H * 0.46, W * (0.62 - dof * 0.14), H * (0.42 - dof * 0.08), 0, 0, Math.PI * 2);
+    ctx2d.clip();
+    ctx2d.drawImage(glCanvas, 0, 0, W, H);
+    ctx2d.restore(); ctx2d.save();
+  } else {
+    ctx2d.drawImage(glCanvas, 0, 0, W, H);
+  }
+  // motion blur natural: sisa frame sebelumnya sangat tipis
+  if (blurGerak > 0.03 && kanvasPrev && kanvasPrev.width === W) {
+    ctx2d.globalAlpha = blurGerak * 0.32;
+    ctx2d.drawImage(kanvasPrev, 0, 0);
+    ctx2d.globalAlpha = 1;
+  }
+  if (!kanvasPrev) kanvasPrev = document.createElement('canvas');
+  if (kanvasPrev.width !== W || kanvasPrev.height !== H) { kanvasPrev.width = W; kanvasPrev.height = H; }
+  kanvasPrev.getContext('2d').drawImage(layar, 0, 0);
+  // color grading cinematic: hangat lembut + vignette sangat tipis
+  if (cineTotal > 0.03) {
+    ctx2d.globalCompositeOperation = 'soft-light';
+    ctx2d.fillStyle = `rgba(255,196,130,${0.16 * cineTotal})`;
+    ctx2d.fillRect(0, 0, W, H);
+    ctx2d.globalCompositeOperation = 'source-over';
+    const vg = ctx2d.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42,
+      W / 2, H / 2, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, `rgba(8,6,4,${0.2 * cineTotal})`);
+    ctx2d.fillStyle = vg; ctx2d.fillRect(0, 0, W, H);
+  }
+  // film grain halus (deterministik mengikuti t agar render stabil)
+  const grain = cine('cineGrain', 0.18) * cineTotal;
+  if (grain > 0.03) {
+    if (!polaGrain) {
+      polaGrain = document.createElement('canvas'); polaGrain.width = polaGrain.height = 140;
+      const gctx = polaGrain.getContext('2d');
+      const img = gctx.createImageData(140, 140);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = 110 + Math.random() * 90;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+      }
+      gctx.putImageData(img, 0, 0);
+    }
+    const bingkai = Math.floor(t * 24);
+    const ox = (bingkai * 47) % 140, oy = (bingkai * 83) % 140;
+    ctx2d.globalAlpha = grain * 0.13;
+    ctx2d.globalCompositeOperation = 'overlay';
+    for (let x = -ox; x < W; x += 140)
+      for (let y = -oy; y < H; y += 140) ctx2d.drawImage(polaGrain, x, y);
+    ctx2d.globalAlpha = 1; ctx2d.globalCompositeOperation = 'source-over';
+  }
+  ctx2d.restore();
 }
 function gambarFrame(t, dtAnim) {
   if (!naskah || !panggung) return;
@@ -337,7 +529,7 @@ function gambarFrame(t, dtAnim) {
     const keadaan = {
       animasi: st.anim, postur: st.postur, ekspresi: st.ekspresi,
       ekspresiIntensitas: st.ekspresiIntensitas, lirikan: st.lirikan, aksen: st.aksen,
-      properti: st.properti,
+      properti: st.properti, intensitasGerak: cine('cineGerak', 1),
       gesture: st.gesture, gestureT: st.gestureT, gestureDurasi: st.gestureDurasi,
       bicara: !!(dialogAktif && dialogAktif.pemeran === id),
       bicaraTeks: dialogAktif && dialogAktif.pemeran === id ? dialogAktif.teks : null,
@@ -353,9 +545,17 @@ function gambarFrame(t, dtAnim) {
   panggung.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   if (efekCuaca) efekCuaca.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   aturKamera(t);
+  // cinematic: cahaya, partikel, kehalusan dari panel
+  const cineTotal = cine('cineTotal', 1);
+  window.Cinematic.halus = cine('cineHalus', 1);
+  renderer.toneMappingExposure = 1.02 * cine('cineCahaya', 1);
+  debu.material.opacity = 0.34 * cine('cinePartikel', 0.35) * cineTotal;
+  debu.visible = debu.material.opacity > 0.005;
+  debu.position.x = Math.sin(t * 0.11) * 1.4;      // angin sangat pelan
+  debu.position.y = Math.sin(t * 0.07 + 2) * 0.35;
   renderer.render(scene, camera);
+  kompositCinematic(t, cineTotal);
   // komposit + teks
-  ctx2d.drawImage(glCanvas, 0, 0, layar.width, layar.height);
   if ($('subtitleOn').checked) gambarTeks(a, i, t);
   $('seek').value = totalDurasi ? Math.round(t / totalDurasi * 1000) : 0;
   $('waktu').textContent = fmt(t) + ' / ' + fmt(totalDurasi);
@@ -725,6 +925,8 @@ document.querySelectorAll('#rasio button').forEach(b => b.onclick = () => {
 });
 ['judul', 'resolusi', 'fps', 'panggung', 'waktuHari', 'cuaca', 'gaya', 'musik', 'figuranOn'].forEach(id => $(id).onchange = ubahDariPanel);
 $('bayangan').onchange = () => { terapkanBayangan(); gambarFrame(tSekarang); };
+['cineTotal','cineGerak','cineHalus','cineDof','cineGrain','cineBlur','cinePartikel','cineCahaya','kecKamera']
+  .forEach(id => { const el = $(id); if (el) el.oninput = () => gambarFrame(tSekarang); });
 $('subtitleOn').onchange = $('ukuranTeks').oninput = () => gambarFrame(tSekarang);
 
 $('btnTerapkan').onclick = async () => {

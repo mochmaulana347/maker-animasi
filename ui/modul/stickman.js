@@ -301,7 +301,7 @@
     jalanKe(x, z, opsi) {
       opsi = opsi || {};
       this.tujuan = { x, z, lari: !!opsi.lari,
-        kecepatan: opsi.kecepatan || (opsi.lari ? 7 : 3.2), selesai: opsi.selesai || null };
+        kecepatan: opsi.kecepatan || (opsi.lari ? 4.2 : 2.3), selesai: opsi.selesai || null };
       this.setKeadaan({ postur: 'berdiri', gesture: null });
       this.setAnimasi(this.tujuan.lari ? 'lari' : 'jalan');
       return this;
@@ -339,7 +339,7 @@
       const bergerak = a === 'jalan' || a === 'lari';
       const k = 1 - Math.pow(.002, dt);
       this.amp += ((bergerak ? 1 : 0) - this.amp) * k;
-      if (bergerak) this.fase += dt * (a === 'lari' ? 13.5 : 8.6);
+      if (bergerak) this.fase += dt * (a === 'lari' ? 11.5 : 7.4);
 
       const G = global.Gesture;
       const keadaan = Object.assign({}, this.keadaan, { animasi: a });
@@ -353,7 +353,7 @@
       }
       const target = G ? G.hitung(keadaan, t, this.fase, this.amp)
         : { akarY: 0, akarX: 0, akarRotX: 0, akarRotZ: 0, squash: 0 };
-      const laju = bergerak ? 26 : 7.5;
+      const laju = (bergerak ? 22 : 5.4) * ((window.Cinematic && window.Cinematic.halus) || 1); // transisi pose pelan & lembut
       const b = 1 - Math.exp(-laju * dt);
       for (const kunci of Object.keys(target)) {
         if (this.pose[kunci] == null) this.pose[kunci] = 0;
@@ -380,7 +380,7 @@
       const napas = Math.sin(t * 2.1) * .018;
       this.torso.scale.set(1 + napas * 1.6, 1, 1 + napas * 1.6);
 
-      const pegas = 90, redam = 11;
+      const pegas = 42, redam = 10; // kepala tanpa overshoot lebay
       this.kepalaLag.vx += ((P.kepalaX - this.kepalaLag.x) * pegas - this.kepalaLag.vx * redam) * dt;
       this.kepalaLag.vz += ((P.kepalaZ - this.kepalaLag.z) * pegas - this.kepalaLag.vz * redam) * dt;
       this.kepalaLag.x += this.kepalaLag.vx * dt;
@@ -414,7 +414,7 @@
       this.setProperti(propMau || null);
 
       // wajah dinamis: blend parameter, kedip, lirikan, mulut bicara
-      const bw = 1 - Math.exp(-9 * dt);
+      const bw = 1 - Math.exp(-5.5 * dt);
       for (const kunci of Object.keys(this.wajahTarget)) {
         if (typeof this.wajahTarget[kunci] === 'number')
           this.wajahParams[kunci] = (this.wajahParams[kunci] || 0) +
@@ -448,11 +448,14 @@
         p.gigi = this.mulutBicara.gigi;
         p.rahang = this.mulutBicara.rahang;
         p.rona = Math.min(1, p.rona + this.mulutBicara.pipi * .22);
-        p.alisY += Math.sin(t * 4.6) * 0.14;
+        p.alisY += Math.sin(t * 3.2) * 0.06;
       }
       if (this.keadaan.lirikan) {
         p.lirikanX = this.keadaan.lirikan[0] || 0;
         p.lirikanY = this.keadaan.lirikan[1] || 0;
+      } else {
+        p.lirikanX += Math.sin(t * 0.9 + Math.sin(t * 0.31) * 3) * 0.16;
+        p.lirikanY += Math.sin(t * 0.63 + 1.7) * 0.08;
       }
       const buka = Math.max(0.03, Math.min(1.35, p.mataBuka));
       const kilau = Math.max(0, Math.min(1, p.kilauMata == null ? 0.75 : p.kilauMata));

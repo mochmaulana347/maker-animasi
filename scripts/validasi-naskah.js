@@ -5,7 +5,7 @@ require('../ui/modul/gesture.js');
 const G = global.Gesture;
 const PANG = ['jalan-kampung', 'pos-ronda', 'warung-kopi', 'dalam-rumah', 'mushola'];
 const SKIN = ('pak-rt bapak-ronda bapak-warung ibu-daster ibu-kerudung mas-ojol satpam ' +
-  'petani-lokal anak-sd anak-smp mbak-kasir kakek-sarung nenek-kebaya bapak-kantor ' +
+  'ibu-warung-hijab petani-lokal anak-sd anak-smp mbak-kasir kakek-sarung nenek-kebaya bapak-kantor ' +
   'pink-hoodie streetwear mekanik petani kakek baker skater-cowo skater-cewe ' +
   'gamer-cowo gamer-cewe pemadam anak-sekolah').split(' ');
 const ANIM = ['idle', 'jalan', 'lari', 'ngobrol'];
@@ -78,6 +78,16 @@ for (const berkas of process.argv.slice(2)) {
       if (!ids.has(d.pemeran)) salah.push(`adegan ${i + 1}: dialog pemeran ${d.pemeran}`);
     if (a.kamera && a.kamera.target && !ids.has(a.kamera.target))
       salah.push(`adegan ${i + 1}: kamera.target ${a.kamera.target}`);
+    const PRESET = ['lebar','mata','dekat','atas','establishing','medium',
+      'two-shot','close-up','over-shoulder','shot-reverse'];
+    if (a.kamera && a.kamera.preset && !PRESET.includes(a.kamera.preset))
+      salah.push(`adegan ${i + 1}: kamera.preset ${a.kamera.preset}`);
+    for (const f of ['lawan','bahu'])
+      if (a.kamera && a.kamera[f] && !ids.has(a.kamera[f]))
+        salah.push(`adegan ${i + 1}: kamera.${f} ${a.kamera[f]}`);
+    if (a.kamera && ['two-shot','over-shoulder','shot-reverse'].includes(a.kamera.preset)
+        && !(a.kamera.target && (a.kamera.lawan || a.kamera.bahu)))
+      salah.push(`adegan ${i + 1}: preset ${a.kamera.preset} butuh kamera.target + kamera.lawan`);
   });
   if (salah.length) { gagal++; console.log(berkas, 'TIDAK VALID:\n -', salah.join('\n -')); }
   else console.log(berkas, 'valid •', n.adegan.length, 'adegan •', total.toFixed(0), 'detik •', n.judul);

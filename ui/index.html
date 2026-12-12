@@ -63,7 +63,18 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Cuaca</label><select id="cuaca"><option value="cerah">Cerah</option><option value="hujan">🌧️ Hujan</option><option value="salju">❄️ Salju</option></select></div>
     <label class="check"><input type="checkbox" id="figuranOn" checked> Figuran warga di panggung</label>
     <div class="baris"><label>Karakter</label><select id="gaya"><option value="blok">🧱 Blok (skin lokal)</option><option value="stickman">🕴️ Stickman</option></select></div>
-    <div class="baris"><label>Kecepatan kamera</label><input type="range" id="kecKamera" min="0.3" max="2" step="0.1" value="1"></div>
+    <div class="baris"><label>Gerakan kamera</label><input type="range" id="kecKamera" min="0.3" max="2" step="0.1" value="1"></div>
+
+    <h2>Cinematic</h2>
+    <div class="baris"><label>Intensitas cinematic</label><input type="range" id="cineTotal" min="0" max="1.5" step="0.05" value="1"></div>
+    <div class="baris"><label>Intensitas gerakan</label><input type="range" id="cineGerak" min="0.3" max="1.4" step="0.05" value="1"></div>
+    <div class="baris"><label>Kehalusan animasi</label><input type="range" id="cineHalus" min="0.4" max="1.6" step="0.05" value="1"></div>
+    <div class="baris"><label>Depth of field</label><input type="range" id="cineDof" min="0" max="1" step="0.05" value="0.25"></div>
+    <div class="baris"><label>Film grain</label><input type="range" id="cineGrain" min="0" max="1" step="0.05" value="0.18"></div>
+    <div class="baris"><label>Motion blur</label><input type="range" id="cineBlur" min="0" max="1" step="0.05" value="0.12"></div>
+    <div class="baris"><label>Partikel atmosfer</label><input type="range" id="cinePartikel" min="0" max="1" step="0.05" value="0.35"></div>
+    <div class="baris"><label>Intensitas cahaya</label><input type="range" id="cineCahaya" min="0.5" max="1.5" step="0.05" value="1"></div>
+    <p class="kecil">Semua efek bisa dimatikan (geser ke 0) bila laptop terasa berat. Bawaan ringan untuk T480.</p>
 
     <h2>Katalog gesture & wajah</h2>
     <p class="kecil">Klik untuk pratinjau di pemeran pertama. Semua nama ini bisa ditulis di naskah.</p>

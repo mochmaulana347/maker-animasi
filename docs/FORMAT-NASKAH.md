@@ -242,31 +242,51 @@ lalu adegan berikutnya pagi cerah di warung:
 ```
 
 Field `tampil` (array `id` pemeran) menentukan siapa saja yang hadir di
-adegan itu; tanpa field ini semua pemeran tampil. Untuk menaruh pemeran di
-posisi baru saat ganti lokasi, pakai aksi dengan field `posisi: [x, z]`
-(pindah seketika, boleh digabung `hadap`, `y`, `postur`, `gesture`,
-`ekspresi` dalam aksi yang sama).
+adegan itu; tanpa field ini semua pemeran tampil.
+
+**Anti-teleport (kontinuitas film):** karakter tidak pernah muncul/hilang
+tiba-tiba di depan kamera. Pemeran yang baru masuk `tampil` di lokasi yang
+sama akan **jalan masuk dari luar frame**; yang hilang di adegan berikutnya
+**jalan keluar frame dulu** baru tidak tampil. Aksi `posisi: [x, z]` hanya
+pindah seketika saat **cut ke lokasi baru** (awal adegan + `panggung`
+berganti); di lokasi yang sama, `posisi` berarti jalan ke sana dengan tempo
+normal. Tanpa `durasi`, kecepatan jalan bawaan ~1,55 satuan/detik (lari
+~3,4) seperti manusia sungguhan — natural itu proporsional, bukan lambat.
 
 ### Kamera
 
+Kamera mengikuti disiplin film drama: kebanyakan shot **diam** (static),
+gerakan hanya bila bermotivasi mengikuti aksi, subjek di sepertiga frame
+(rule of thirds) dengan headroom wajar, dan percakapan dua orang tidak
+pernah melompat sisi sumbu (aturan 180 derajat).
+
 ```json
-"kamera": { "preset": "lebar", "gerakan": "follow", "target": "ibu" }
+"kamera": { "preset": "shot-reverse", "gerakan": "diam",
+            "target": "pakrt", "lawan": "badrun" }
 ```
 
 | Field | Nilai valid | Keterangan |
 | --- | --- | --- |
-| `preset` | `"lebar"`, `"mata"`, `"dekat"`, `"atas"` | Jarak/sudut awal kamera. `lebar` menampilkan seluruh panggung, `mata` setinggi mata dengan jarak menengah, `dekat` untuk fokus ke pemeran, `atas` dari atas panggung. |
-| `gerakan` | `"diam"`, `"dolly-maju"`, `"dolly-mundur"`, `"pan-kiri"`, `"pan-kanan"`, `"zoom-in"`, `"zoom-out"`, `"follow"` | Gerakan kamera selama adegan. `dolly-maju`/`dolly-mundur` kamera bergerak mendekat/menjauh, `pan-kiri`/`pan-kanan` kamera menoleh ke kiri/kanan, `zoom-in`/`zoom-out` memperbesar/memperkecil gambar, `follow` kamera mengikuti pemeran. |
-| `target` | `id` pemeran | Hanya untuk gerakan `"follow"`: `id` pemeran yang diikuti kamera. Untuk gerakan lain, field ini tidak ditulis. |
+| `preset` | `"establishing"`, `"medium"`, `"two-shot"`, `"close-up"`, `"over-shoulder"`, `"shot-reverse"` (+ lama `"lebar"`, `"mata"`, `"dekat"`, `"atas"`) | Jenis shot. Lihat panduan di bawah. |
+| `gerakan` | `"diam"`, `"dolly-maju"`, `"dolly-mundur"`, `"pan-kiri"`, `"pan-kanan"`, `"zoom-in"`, `"zoom-out"`, `"follow"`, `"handheld"`, `"tilt-naik"`, `"tilt-turun"`, `"rack-focus"` | Bawaan `"diam"`. Dolly/pan bergerak kecil dan pelan. Hindari zoom sembarangan; potong (cut) ke shot lebih dekat lebih filmis. |
+| `target` | `id` pemeran | Subjek shot (medium/close-up/shot-reverse/over-shoulder/two-shot/follow). |
+| `lawan` | `id` pemeran | Lawan bicara subjek. Wajib untuk `two-shot`, `over-shoulder`, `shot-reverse`: menentukan sumbu percakapan. |
+| `sisi` | `"kiri"` (bawaan) / `"kanan"` | Sisi sumbu tempat kamera berada. Tulis sama di semua adegan satu percakapan agar tidak melanggar aturan 180 derajat. |
 
-Panduan memilih kamera:
+Panduan memilih shot:
 
-- Adegan pembuka dan penutup: `lebar` + `diam` atau `dolly-mundur`.
-- Dialog dua orang: `mata` + `diam`.
-- Punchline atau ekspresi penting: `dekat` + `zoom-in`.
-- Pemeran masuk/berjalan jauh: `lebar` + `pan-kiri`/`pan-kanan`, atau
-  `follow` dengan `target` pemeran yang berjalan.
-- Jangan memakai gerakan yang sama di semua adegan; variasikan secukupnya.
+- **Lokasi baru:** `establishing` + `diam` satu adegan (atau `two-shot`
+  bila langsung dialog), supaya penonton tahu kita di mana.
+- **Dialog dua orang:** `two-shot` dulu, lalu bergantian
+  `shot-reverse` dengan `target` = yang bicara, `lawan` = lawan bicaranya.
+  Eyeline dan sisi sumbu dijaga engine.
+- **Satu orang bicara/beraksi:** `medium` + `target`.
+- **Momen emosional penting saja:** `close-up` + `target`. Jangan sering.
+- **Kedalaman foreground:** `over-shoulder` — bahu lawan di depan frame,
+  wajah target di sepertiga frame.
+- **Pemeran berjalan jauh:** `establishing` diam membiarkan dia masuk/
+  keluar frame (cut on action), atau `follow` seperlunya.
+- Jangan menggerakkan kamera di semua adegan; shot diam adalah bawaan film.
 
 ### Aksi
 
@@ -289,7 +309,21 @@ Animasi dasar yang tersedia:
 | `idle` | Berdiri hidup: napas, berat badan bergeser, tangan bergerak halus |
 | `jalan` | Berjalan ke posisi `ke` |
 | `lari` | Berlari ke posisi `ke` |
-| `ngobrol` | Tangan ikut bicara, kepala mengangguk berkala. Cocok untuk yang sedang dialog |
+| `ngobrol` | Bicara natural: tangan kebanyakan diam, sesekali gerakan kecil setinggi perut, angguk sangat kecil. Cocok untuk yang sedang dialog |
+
+#### Preset natural
+
+Gesture ditahan berakting kecil untuk keseharian: `menunggu` (berat badan
+pindah, sesekali menoleh), `mendengarkan` (angguk sangat kecil tidak
+beraturan), `berpikir` (tatapan bawah-samping), `gugup`, `melihat-sekitar`,
+`menoleh` (kepala dulu, badan menyusul), `melihat-benda`. Emosi otomatis
+tidak mengangkat tangan ke wajah/dada: sedih = menunduk diam, kaget = mata
+lebar + kepala mundur sedikit, tertawa = bahu berguncang kecil.
+
+Panel **Cinematic** mengatur intensitas cinematic keseluruhan, intensitas
+gerakan, kehalusan animasi, depth of field, film grain, motion blur,
+partikel atmosfer, dan intensitas cahaya — semua bisa dimatikan (0) demi
+performa; bawaan ringan.
 
 #### Postur, gesture, ekspresi (field aksi tambahan)
 

@@ -37,6 +37,7 @@
     'bapak-warung':   { nama: 'Bapak Warung Kopi', berkas: 'lokal-bapak-warung.png', slim: false },
     'ibu-daster':     { nama: 'Ibu Daster',     berkas: 'lokal-ibu-daster.png',     slim: false },
     'ibu-kerudung':   { nama: 'Ibu Kerudung',   berkas: 'lokal-ibu-kerudung.png',   slim: false },
+    'ibu-warung-hijab': { nama: 'Ibu Warung Hijab', berkas: 'lokal-ibu-warung-hijab.png', slim: false },
     'mas-ojol':       { nama: 'Mas Ojol',       berkas: 'lokal-mas-ojol.png',       slim: false },
     'satpam':         { nama: 'Satpam',         berkas: 'lokal-satpam.png',         slim: false },
     'petani-lokal':   { nama: 'Petani Lokal',   berkas: 'lokal-petani.png',         slim: false },
@@ -569,7 +570,7 @@
     jalanKe(x, z, opsi) {
       opsi = opsi || {};
       this.tujuan = { x, z, lari: !!opsi.lari,
-        kecepatan: opsi.kecepatan || (opsi.lari ? 7 : 3.2), selesai: opsi.selesai || null };
+        kecepatan: opsi.kecepatan || (opsi.lari ? 4.2 : 2.3), selesai: opsi.selesai || null };
       this.setKeadaan({ postur: 'berdiri', gesture: null });
       this.setAnimasi(this.tujuan.lari ? 'lari' : 'jalan');
       return this;
@@ -607,7 +608,7 @@
       const bergerak = a === 'jalan' || a === 'lari';
       const k = 1 - Math.pow(.002, dt);
       this.amp += ((bergerak ? 1 : 0) - this.amp) * k;
-      if (bergerak) this.fase += dt * (a === 'lari' ? 13.5 : 8.6);
+      if (bergerak) this.fase += dt * (a === 'lari' ? 11.5 : 7.4);
 
       // timer gesture internal bila timeline tidak mengisi gestureT
       const G = global.Gesture;
@@ -623,7 +624,7 @@
       const target = G ? G.hitung(keadaan, t, this.fase, this.amp)
         : { akarY: 0, akarX: 0, akarRotX: 0, akarRotZ: 0, squash: 0 };
       // blend pose: transisi postur/gesture melebur, jalan tetap responsif
-      const laju = bergerak ? 26 : 7.5;
+      const laju = (bergerak ? 22 : 5.4) * ((window.Cinematic && window.Cinematic.halus) || 1); // transisi pose pelan & lembut
       const b = 1 - Math.exp(-laju * dt);
       for (const kunci of Object.keys(target)) {
         if (this.pose[kunci] == null) this.pose[kunci] = 0;
@@ -647,7 +648,7 @@
       this.pinggang.rotation.z = P.badanZ;
 
       // kepala: pegas follow-through mengejar pose target
-      const pegas = 90, redam = 11;
+      const pegas = 42, redam = 10; // kepala tanpa overshoot lebay
       this.kepalaLag.vx += ((P.kepalaX - this.kepalaLag.x) * pegas - this.kepalaLag.vx * redam) * dt;
       this.kepalaLag.vz += ((P.kepalaZ - this.kepalaLag.z) * pegas - this.kepalaLag.vz * redam) * dt;
       this.kepalaLag.x += this.kepalaLag.vx * dt;
@@ -686,7 +687,7 @@
         this.aksenKepala.update(t);
       }
       // wajah dinamis: blend parameter, kedip, mulut bicara, lirikan
-      const bw = 1 - Math.exp(-9 * dt);
+      const bw = 1 - Math.exp(-5.5 * dt);
       for (const kunci of Object.keys(this.wajahTarget)) {
         if (typeof this.wajahTarget[kunci] === 'number')
           this.wajahParams[kunci] = (this.wajahParams[kunci] || 0) +
@@ -718,11 +719,15 @@
           p.gigi = this.mulutBicara.gigi;
           p.rahang = this.mulutBicara.rahang;
           p.rona = Math.min(1, p.rona + this.mulutBicara.pipi * .22);
-          p.alisY += Math.sin(t * 4.6) * 0.14;      // alis ikut bicara
+          p.alisY += Math.sin(t * 3.2) * 0.06;      // alis ikut bicara
         }
         if (this.keadaan.lirikan) {
           p.lirikanX = this.keadaan.lirikan[0] || 0;
           p.lirikanY = this.keadaan.lirikan[1] || 0;
+        } else {
+          // mata hidup: lirikan mikro tidak beraturan, kepala tidak ikut
+          p.lirikanX += Math.sin(t * 0.9 + Math.sin(t * 0.31) * 3) * 0.16;
+          p.lirikanY += Math.sin(t * 0.63 + 1.7) * 0.08;
         }
         // pulihkan muka depan dari skin bersih, lalu gambar fitur
         // dinamis di atasnya — kulit asli tetap jadi latarnya

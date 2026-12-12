@@ -9,6 +9,15 @@ karakter blok bersendi lengkap dengan 26 skin warga lokal (Pak RT, bapak ronda, 
 mas ojol, satpam, anak SD, dll), stickman, siang/sore/malam, hujan/salju, musik prosedural
 (termasuk musik sedih), narasi suara perangkat, subtitle otomatis.
 
+**Baru di v1.4.0 — akting & kamera film natural:** gesture otomatis tidak
+lagi mengangkat tangan ke wajah/dada (sedih = menunduk diam, kaget = mata
+lebar, bicara = tangan kebanyakan diam), tempo normal proporsional,
+anti-teleport (masuk/keluar frame dengan berjalan, pindah seketika hanya
+saat cut ganti lokasi), preset kamera film (establishing, medium, two-shot,
+close-up, over-shoulder, shot-reverse-shot dengan aturan 180 derajat, rule
+of thirds, shot diam sebagai bawaan), skin baru `ibu-warung-hijab`
+(Bu Sari berhijab + celemek).
+
 **Baru di v1.3.1 — naskah panjang multi-lokasi:** satu naskah kini bisa pindah
 panggung, waktu, cuaca, dan musik antar adegan (field `panggung`/`waktu`/`cuaca`/
 `musik`/`figuran` per adegan, berlanjut sampai diganti), pemeran bisa diatur

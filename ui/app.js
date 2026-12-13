@@ -235,7 +235,16 @@ async function bangunDunia() {
   for (let i = 0; i < naskah.pemeran.length; i++) {
     const def = naskah.pemeran[i];
     let karakter;
-    if (naskah.gayaKarakter === 'stickman') {
+    const gayaPemeran = def.gaya || naskah.gayaKarakter;
+    if (gayaPemeran === '2d' && window.Karakter2D) {
+      // Hybrid 2D modular: aset SVG per bagian, rig prosedural,
+      // directional/billboard di dunia 3D yang sama.
+      const data2d = def.karakter2dData || def.karakter2d ||
+        (def.skin === 'mas-ojol' ? 'ojol' : 'anak_sekolah');
+      karakter = await window.Karakter2D.muat(data2d, {
+        tinggi: def.tinggi || 2.6, mode: def.mode2d || 'directional' });
+      if (karakter.setKamera) karakter.setKamera(camera);
+    } else if (gayaPemeran === 'stickman') {
       karakter = Stickman.buatKarakterStickman({ warna: warnaStick[i % warnaStick.length], celana: 0x2c3e50 });
     } else {
       karakter = await Blokman.muat(def.skin || 'pak-rt', { tinggi: 2.6, basePath: 'models/skins/' });
@@ -947,6 +956,7 @@ function gambarFrame(t, dtAnim) {
       st.pos.x = h.x; st.pos.z = h.z;
     }
   }
+  aturKamera(t); // kamera dulu: karakter 2D directional membaca posisi kamera frame ini
   let pemeranPertama = true;
   for (const [id, p] of pemeran) {
     if (!p.karakter.grup.visible) continue;
@@ -1022,13 +1032,13 @@ function gambarFrame(t, dtAnim) {
     }
     if (katalogAktif && pemeranPertama) Object.assign(keadaan, keadaanKatalog());
     pemeranPertama = false;
+    if (p.karakter.setKamera) p.karakter.setKamera(camera);
     p.karakter.setKeadaan(keadaan);
     p.karakter.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   }
   suaraFrame(t, i, a, dialogAktif, keadaanSemua);
   panggung.update(dtAnim !== undefined ? dtAnim : 1 / 30);
   if (efekCuaca) efekCuaca.update(dtAnim !== undefined ? dtAnim : 1 / 30);
-  aturKamera(t);
   // cinematic: cahaya, partikel, kehalusan dari panel
   const cineTotal = cine('cineTotal', 1);
   window.Cinematic.halus = cine('cineHalus', 1);
@@ -2727,7 +2737,17 @@ window.__maker = { terapkanNaskah, gambarFrame, posisiPemeran, jalankanValidator
     await terapkanNaskah(JSON.parse(JSON.stringify(window.CONTOH_NASKAH[+selC.value])));
   };
   bangunKatalog(); gambarKurva();
-  const awal = (window.CONTOH_NASKAH || [])[0] || { judul: 'Video Pertama', pemeran: [{ id: 'pakrt', nama: 'Pak RT', skin: 'pak-rt', posisi: [0, 0] }], adegan: [{ durasi: 5, kamera: { preset: 'mata', gerakan: 'dolly-maju' }, aksi: [{ pemeran: 'pakrt', animasi: 'lambai' }], dialog: [{ pemeran: 'pakrt', teks: 'Halo warga!' }] }] };
+  document.addEventListener('creator2d:pakai', async e => {
+  const data = e.detail && (e.detail.karakter || e.detail);
+  if (!data || !naskah || !naskah.pemeran.length) return;
+  const n = JSON.parse(JSON.stringify(naskah));
+  n.gayaKarakter = '2d';
+  n.pemeran[0].karakter2dData = data;
+  n.pemeran[0].karakter2d = data.id;
+  await terapkanNaskah(n);
+  status('Karakter 2D "' + (data.nama || data.id) + '" dipakai untuk pemeran pertama.');
+});
+const awal = (window.CONTOH_NASKAH || [])[0] || { judul: 'Video Pertama', pemeran: [{ id: 'pakrt', nama: 'Pak RT', skin: 'pak-rt', posisi: [0, 0] }], adegan: [{ durasi: 5, kamera: { preset: 'mata', gerakan: 'dolly-maju' }, aksi: [{ pemeran: 'pakrt', animasi: 'lambai' }], dialog: [{ pemeran: 'pakrt', teks: 'Halo warga!' }] }] };
   await terapkanNaskah(JSON.parse(JSON.stringify(awal)));
   initPengaturan();
 })();

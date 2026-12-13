@@ -4,6 +4,7 @@ global.window = global;
 require('../ui/modul/gesture.js');
 const Fisik = require('../ui/modul/fisik.js');
 const G = global.Gesture;
+const K2D = require('../ui/modul/karakter2d.js');
 const PANG = ['jalan-kampung', 'pos-ronda', 'warung-kopi', 'dalam-rumah', 'mushola',
   'bengkel', 'minimarket', 'lapangan', 'puskesmas', 'balai-desa'];
 const SKIN = ('pak-rt bapak-ronda bapak-warung ibu-daster ibu-kerudung mas-ojol satpam ' +
@@ -30,7 +31,17 @@ for (const berkas of process.argv.slice(2)) {
   for (const p of n.pemeran || []) {
     if (ids.has(p.id)) salah.push('id dobel: ' + p.id);
     ids.add(p.id);
-    if (!SKIN.includes(p.skin)) salah.push('skin tidak dikenal: ' + p.skin);
+    const gayaP = p.gaya || n.gayaKarakter;
+    if (!['blok','stickman','2d'].includes(gayaP)) salah.push('gaya tidak dikenal: ' + gayaP);
+    if (gayaP !== '2d' && !SKIN.includes(p.skin)) salah.push('skin tidak dikenal: ' + p.skin);
+    if (p.karakter2d && typeof p.karakter2d === 'string' &&
+        !K2D.PRESET[p.karakter2d] && !p.karakter2dData)
+      salah.push('karakter2d tidak dikenal (preset: ' + Object.keys(K2D.PRESET).join(', ') +
+        '; atau sertakan karakter2dData): ' + p.karakter2d);
+    if (p.karakter2dData) {
+      const v = K2D.validasiKarakter(p.karakter2dData);
+      if (!v.sah) salah.push('karakter2dData ' + p.id + ': ' + v.error.join('; '));
+    }
     if (!Array.isArray(p.posisi) || p.posisi.some(v => Math.abs(v) > 8))
       salah.push('posisi di luar -8..8: ' + p.id);
   }
@@ -53,7 +64,8 @@ for (const berkas of process.argv.slice(2)) {
       if (aksi.postur && !G.POSTUR.includes(aksi.postur)) salah.push(`adegan ${i + 1}: postur ${aksi.postur}`);
       if (aksi.gesture && !G.GESTURE[aksi.gesture] && !G.TAHAN.includes(aksi.gesture))
         salah.push(`adegan ${i + 1}: gesture ${aksi.gesture}`);
-      if (aksi.ekspresi && !G.EKSPRESI.includes(G.normalisasiEkspresi(aksi.ekspresi)))
+      if (aksi.ekspresi && !G.EKSPRESI.includes(G.normalisasiEkspresi(aksi.ekspresi)) &&
+          !K2D.EKSPRESI[K2D.normalisasiEkspresi(aksi.ekspresi)])
         salah.push(`adegan ${i + 1}: ekspresi ${aksi.ekspresi}`);
       if (aksi.aksen !== undefined && aksi.aksen !== null) {
         const daftarAksen = Array.isArray(aksi.aksen) ? aksi.aksen : [aksi.aksen];

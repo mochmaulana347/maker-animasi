@@ -133,6 +133,21 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
 
+## v2.3.0 — Karakter 2D modular hybrid + Character Creator
+
+Gaya karakter baru **Kartun 2D modular**: karakter SVG per bagian tubuh
+(kepala, rambut, mata, alis, mulut, torso, lengan, tangan, kaki, aksesori)
+dengan rig hierarkis + IK, ekspresi 13 + lip-sync 8 bentuk mulut, animasi
+prosedural natural (foot planting anti sliding, weight shift, anticipation,
+follow-through, secondary motion), directional depan/samping/belakang atau
+billboard di panggung 3D yang sama, bayangan nyata. Preset `anak_sekolah`
+dan `ojol`; struktur aset contoh di `ui/assets/characters/`. Panel Character
+Creator: edit proporsi/warna/model/outline, preview 3 arah, library lokal,
+impor aset SVG/character.json milikmu, ekspor, pakai di naskah. Naskah:
+`"gayaKarakter":"2d"`, pemeran `"karakter2d":"ojol"` atau `karakter2dData`
+penuh. Contoh: menu contoh "Ojol dan Anak Sekolah (Karakter 2D)".
+Blok/stickman dan naskah lama tidak berubah.
+
 ## v2.2.1 — Perbaikan Play berhenti (setKamera is not defined)
 
 - Akar: smart-camera membaca variabel `setKamera` yang tidak pernah

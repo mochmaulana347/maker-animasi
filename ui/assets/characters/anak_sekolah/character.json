@@ -1,0 +1,35 @@
+{
+  "versi": 1,
+  "id": "anak_sekolah",
+  "nama": "Anak Sekolah",
+  "proporsi": {
+    "kepala": 1.12,
+    "lebarBadan": 0.92,
+    "panjangLengan": 0.92,
+    "panjangKaki": 0.9
+  },
+  "warna": {
+    "kulit": "#f2c79b",
+    "rambut": "#2b2118",
+    "pakaian": "#f7f7f2",
+    "celana": "#b03030",
+    "aksesori": "#c0392b",
+    "outline": "#26221f"
+  },
+  "outline": {
+    "tebal": 3.2,
+    "warna": "#26221f"
+  },
+  "model": {
+    "mata": "bulat",
+    "alis": "lengkung",
+    "mulut": "standar",
+    "rambut": "pendek",
+    "aksesori": "tas",
+    "pakaian": "seragam",
+    "celana": "pendek"
+  },
+  "ekspresiBawaan": "senang",
+  "rig": {},
+  "asetSVG": {}
+}

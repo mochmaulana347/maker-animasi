@@ -93,7 +93,7 @@ luar daftar tidak valid.
 | `panggung` | string | lihat daftar panggung | Lokasi awal cerita. Adegan boleh pindah lokasi lewat field `panggung` per adegan (lihat "Pindah lokasi antar adegan"). |
 | `waktu` | string | `"siang"`, `"sore"`, `"malam"` | Suasana cahaya. Pagi hari ditulis `"siang"`. |
 | `cuaca` | string | `"cerah"`, `"hujan"`, `"salju"` | Efek cuaca di panggung. |
-| `gayaKarakter` | string | `"blok"`, `"stickman"` | Gaya gambar semua pemeran. |
+| `gayaKarakter` | string | `"blok"`, `"stickman"`, `"2d"` | Gaya gambar semua pemeran. `"2d"` = kartun 2D modular hybrid di dunia 3D. |
 | `musik` | objek | lihat di bawah | Musik latar. |
 | `pemeran` | array | minimal 1 pemeran | Daftar karakter yang tampil. |
 | `adegan` | array | minimal 1 adegan | Rangkaian adegan, dimainkan berurutan. |
@@ -547,7 +547,7 @@ STRUKTUR JSON (semua field wajib ada):
               "lapangan" | "puskesmas" | "balai-desa",
   "waktu": "siang" | "sore" | "malam",
   "cuaca": "cerah" | "hujan" | "salju",
-  "gayaKarakter": "blok" | "stickman",
+  "gayaKarakter": "blok" | "stickman" | "2d",
   "musik": { "jenis": "ceria" | "tenang" | "malam" | "sedih" | "tanpa",
              "volume": angka 0.0-1.0 },
   "pemeran": [
@@ -850,3 +850,46 @@ Maksud: `jalan`, `ambil`, `serahkan`, `dengarkan`, `tunjuk`, `pikir`,
 `menoleh`, `duduk`, `bangkit`, `bicara`. Parameter opsional:
 `intensity`, `speed`, `target`, `duration`, `style`, `handPreference`.
 JSON lama tanpa `maksud` tetap jalan persis seperti sebelumnya.
+
+
+## Karakter 2D modular (v2.3.0)
+
+Gaya hybrid: karakter kartun 2D (SVG per bagian tubuh) hidup di panggung
+3D yang sama. Aktifkan per naskah atau per pemeran:
+
+```json
+"gayaKarakter": "2d",
+"pemeran": [
+  {"id": "dimas", "skin": "anak-sd", "karakter2d": "anak_sekolah", "tinggi": 2.0, "posisi": [-1, 2]},
+  {"id": "ojol", "skin": "mas-ojol", "karakter2d": "ojol", "posisi": [1, 2]}
+]
+```
+
+- Preset bawaan: `anak_sekolah`, `ojol`. Contoh struktur aset lengkap ada di
+  `ui/assets/characters/<nama>/` (`character.json`, `body/*.svg`,
+  `face/eyes|eyebrows|mouth/*.svg`, `expressions/presets.json`,
+  `animations/presets.json`, `accessories/*.svg`) — ini format aset yang
+  bisa kamu ganti dengan gambarmu sendiri.
+- Pemeran boleh membawa data penuh: `"karakter2dData": { ...character.json... }`
+  termasuk `asetSVG: {"head": "<svg ...>{{kulit}}...</svg>", ...}` per bagian
+  (head, hair, eyeL/R, browL/R, mouth, nose, neck, torso, clothing,
+  armUpperL/R, armLowerL/R, handL/R, legUpperL/R, legLowerL/R, feetL/R,
+  accessory). Placeholder warna: `{{kulit}} {{rambut}} {{pakaian}}
+  {{celana}} {{aksesori}} {{outline}}`.
+- Panel **Karakter 2D modular** di aplikasi = Character Creator: edit
+  proporsi/warna/model mata-alis-mulut/rambut/aksesori/outline, preview
+  depan/samping/belakang, library lokal (simpan/duplikat/rename/hapus),
+  impor `character.json` + file `.svg` per bagian (nama file menentukan
+  bagian, mis. `head.svg`, `arm_upper.svg`, `eye.svg`), ekspor JSON,
+  tombol Pakai di naskah.
+- Ekspresi 2D (selain nama ekspresi lama): `neutral happy sad angry scared
+  surprised confused crying laughing embarrassed worried determined sleepy`
+  dan alias Indonesia (`senang sedih marah takut kaget bingung menangis
+  tertawa malu cemas bertekad mengantuk`). Mulut lip-sync 8+ bentuk.
+- `"mode2d": "directional"` (bawaan: depan/samping/belakang mengikuti hadap
+  vs kamera) atau `"billboard"` (selalu menghadap kamera). `"gaya": "2d"`
+  per pemeran mencampur karakter 2D dengan blok/stickman dalam satu naskah.
+- Animasi prosedural: gait foot-planting anti sliding, IK tangan/kaki,
+  weight shift, anticipation/follow-through, secondary motion, blink,
+  eye tracking, state machine idle/jalan/lari/bicara/duduk/reach/gesture.
+  Gesture/postur/ekspresi/dialog naskah lama tetap dipakai apa adanya.

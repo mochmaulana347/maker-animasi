@@ -1,0 +1,230 @@
+{
+ "judul": "Ojol dan Anak Sekolah (Karakter 2D)",
+ "rasio": "9:16",
+ "resolusi": 720,
+ "fps": 30,
+ "panggung": "jalan-kampung",
+ "waktu": "sore",
+ "cuaca": "cerah",
+ "gayaKarakter": "2d",
+ "musik": {
+  "jenis": "tenang",
+  "volume": 0.35
+ },
+ "figuran": false,
+ "mood": "hangat",
+ "pemeran": [
+  {
+   "id": "dimas",
+   "nama": "Dimas",
+   "skin": "anak-sd",
+   "karakter2d": "anak_sekolah",
+   "tinggi": 2.0,
+   "posisi": [
+    -3.2,
+    1.8
+   ],
+   "hadap": 80
+  },
+  {
+   "id": "ojol",
+   "nama": "Mas Ojol",
+   "skin": "mas-ojol",
+   "karakter2d": "ojol",
+   "tinggi": 2.6,
+   "posisi": [
+    3.4,
+    2.2
+   ],
+   "hadap": 260
+  }
+ ],
+ "adegan": [
+  {
+   "durasi": 7,
+   "kamera": {
+    "preset": "establishing",
+    "gerakan": "dolly-maju"
+   },
+   "mood": "hangat",
+   "aksi": [
+    {
+     "pemeran": "dimas",
+     "animasi": "jalan",
+     "ke": [
+      -0.8,
+      1.8
+     ],
+     "ekspresi": "sedih",
+     "ekspresiIntensitas": 0.5,
+     "aksen": null
+    },
+    {
+     "pemeran": "ojol",
+     "animasi": "jalan",
+     "ke": [
+      1.2,
+      2.0
+     ],
+     "ekspresi": "netral",
+     "aksen": null
+    }
+   ],
+   "dialog": [],
+   "narasi": "",
+   "subtitle": "Sore itu Dimas pulang sendiri."
+  },
+  {
+   "durasi": 8,
+   "kamera": {
+    "preset": "two-shot",
+    "gerakan": "diam",
+    "target": "ojol",
+    "lawan": "dimas",
+    "sisi": "kiri"
+   },
+   "aksi": [
+    {
+     "pemeran": "ojol",
+     "gesture": "menunggu",
+     "lihat": "dimas",
+     "ekspresi": "netral",
+     "aksen": null
+    },
+    {
+     "pemeran": "dimas",
+     "gesture": "mendengarkan",
+     "lihat": "ojol",
+     "ekspresi": "cemas",
+     "ekspresiIntensitas": 0.5,
+     "aksen": null
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "ojol",
+     "mulai": 1,
+     "durasi": 3,
+     "teks": "Dik, kok sendirian? Rumahnya di mana?"
+    },
+    {
+     "pemeran": "dimas",
+     "mulai": 4.6,
+     "durasi": 2.6,
+     "teks": "Di ujung gang, Om."
+    }
+   ],
+   "narasi": "",
+   "subtitle": ""
+  },
+  {
+   "durasi": 7,
+   "kamera": {
+    "preset": "close-up",
+    "gerakan": "push-in",
+    "target": "dimas"
+   },
+   "aksi": [
+    {
+     "pemeran": "dimas",
+     "gesture": "menunjuk",
+     "lihat": "ojol",
+     "ekspresi": "berharap",
+     "ekspresiIntensitas": 0.5,
+     "aksen": null
+    },
+    {
+     "pemeran": "ojol",
+     "gesture": "angguk",
+     "lihat": "dimas",
+     "ekspresi": "senyum",
+     "ekspresiIntensitas": 0.5,
+     "aksen": null
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "ojol",
+     "mulai": 2,
+     "durasi": 3,
+     "teks": "Ya sudah, Om antar sampai depan rumah."
+    }
+   ],
+   "narasi": "",
+   "subtitle": ""
+  },
+  {
+   "durasi": 9,
+   "kamera": {
+    "preset": "medium",
+    "gerakan": "follow",
+    "target": "ojol"
+   },
+   "aksi": [
+    {
+     "pemeran": "ojol",
+     "animasi": "jalan",
+     "ke": [
+      -2.6,
+      2.4
+     ],
+     "ekspresi": "senyum",
+     "ekspresiIntensitas": 0.45,
+     "aksen": null
+    },
+    {
+     "pemeran": "dimas",
+     "animasi": "jalan",
+     "ke": [
+      -3.6,
+      1.9
+     ],
+     "ekspresi": "senang",
+     "ekspresiIntensitas": 0.5,
+     "aksen": null
+    }
+   ],
+   "dialog": [
+    {
+     "pemeran": "dimas",
+     "mulai": 4,
+     "durasi": 3,
+     "teks": "Makasih ya, Om."
+    }
+   ],
+   "narasi": "",
+   "subtitle": ""
+  },
+  {
+   "durasi": 7,
+   "kamera": {
+    "preset": "wide",
+    "gerakan": "pull-out",
+    "target": "dimas"
+   },
+   "mood": "malam",
+   "waktu": "malam",
+   "aksi": [
+    {
+     "pemeran": "dimas",
+     "gesture": "lambai",
+     "lihat": "ojol",
+     "ekspresi": "senang",
+     "ekspresiIntensitas": 0.55,
+     "aksen": null
+    },
+    {
+     "pemeran": "ojol",
+     "gesture": "lambai",
+     "lihat": "dimas",
+     "ekspresi": "senyum",
+     "ekspresiIntensitas": 0.5,
+     "aksen": null
+    }
+   ],
+   "dialog": [],
+   "narasi": "",
+   "subtitle": "Kebaikan kecil, pulang dengan tenang."
+  }
+ ]
+}

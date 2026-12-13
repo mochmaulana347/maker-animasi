@@ -1,0 +1,35 @@
+{
+  "versi": 1,
+  "id": "ojol",
+  "nama": "Ojol",
+  "proporsi": {
+    "kepala": 1,
+    "lebarBadan": 1.05,
+    "panjangLengan": 1,
+    "panjangKaki": 1.02
+  },
+  "warna": {
+    "kulit": "#c98d5f",
+    "rambut": "#1d1712",
+    "pakaian": "#00aa13",
+    "celana": "#2e3138",
+    "aksesori": "#008f10",
+    "outline": "#1e2420"
+  },
+  "outline": {
+    "tebal": 3.2,
+    "warna": "#1e2420"
+  },
+  "model": {
+    "mata": "oval",
+    "alis": "tebal",
+    "mulut": "standar",
+    "rambut": "helm",
+    "aksesori": "box",
+    "pakaian": "jaket",
+    "celana": "panjang"
+  },
+  "ekspresiBawaan": "netral",
+  "rig": {},
+  "asetSVG": {}
+}

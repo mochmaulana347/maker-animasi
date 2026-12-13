@@ -86,7 +86,7 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><label>Waktu</label><select id="waktuHari"><option value="siang">☀️ Siang</option><option value="sore">🌇 Sore</option><option value="malam">🌙 Malam</option></select></div>
     <div class="baris"><label>Cuaca</label><select id="cuaca"><option value="cerah">Cerah</option><option value="hujan">🌧️ Hujan</option><option value="salju">❄️ Salju</option></select></div>
     <label class="check"><input type="checkbox" id="figuranOn" checked> Figuran warga di panggung</label>
-    <div class="baris"><label>Karakter</label><select id="gaya"><option value="blok">🧱 Blok (skin lokal)</option><option value="stickman">🕴️ Stickman</option></select></div>
+    <div class="baris"><label>Karakter</label><select id="gaya"><option value="blok">🧱 Blok (skin lokal)</option><option value="stickman">🕴️ Stickman</option><option value="2d">🎨 Kartun 2D modular</option></select></div>
     <div class="baris"><label>Gerakan kamera</label><input type="range" id="kecKamera" min="0.3" max="2" step="0.1" value="1"></div>
 
     <h2>Cinematic</h2>
@@ -141,6 +141,10 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
     <div class="baris"><button id="btnValidator" style="flex:1">🔍 Validasi animasi</button>
     <button id="btnAutoFix" style="flex:1">🛠 Auto-fix aman</button></div>
     <div id="hasilValidator"><p class="kecil">Validator memeriksa foot sliding, melayang, tembus dinding/lantai, teleport, tumpuk badan, sendi mustahil, kontak objek, dan transisi.</p></div>
+
+    <h2>Karakter 2D modular</h2>
+    <div id="creator2d"></div>
+    <p class="kecil">Buat/edit karakter kartun 2D (SVG per bagian tubuh), impor aset SVG-mu sendiri, simpan ke library, lalu Pakai di naskah. Di naskah: <b>"gayaKarakter":"2d"</b> dan pemeran <b>"karakter2d":"anak_sekolah"|"ojol"</b> atau data karakter penuh.</p>
 
     <h2>Katalog gesture & wajah</h2>
     <p class="kecil">Klik untuk pratinjau di pemeran pertama. Semua nama ini bisa ditulis di naskah.</p>
@@ -217,6 +221,8 @@ textarea{width:100%;min-height:110px;background:#1a140f;color:var(--ink);border:
 <script src="modul/properti.js"></script>
 <script src="modul/blokman.js"></script>
 <script src="modul/stickman.js"></script>
+<script src="modul/karakter2d.js"></script>
+<script src="modul/creator2d.js"></script>
 <script src="modul/panggung.js"></script>
 <script src="contoh-naskah.js"></script>
 <script src="app.js"></script>

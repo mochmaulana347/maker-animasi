@@ -46,25 +46,25 @@
   "armLowerR": {
    "anchor": [
     0,
-    -0.338
+    -0.3
    ]
   },
   "handR": {
    "anchor": [
     0,
-    -0.472
+    -0.441
    ]
   },
   "armLowerL": {
    "anchor": [
     0,
-    -0.338
+    -0.3
    ]
   },
   "handL": {
    "anchor": [
     0,
-    -0.472
+    -0.441
    ]
   },
   "legLowerR": {
@@ -108,64 +108,190 @@
    "src": "assets/characters/ojol-2d/parts/head.png",
    "ukuran": [
     0.453,
-    0.528
+    0.629
    ],
    "pivot": [
     0.0,
-    -0.232
-   ]
+    -0.181
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-head.png",
+    "ukuran": [
+     0.423,
+     0.642
+    ],
+    "pivot": [
+     0.0,
+     -0.188
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-head.png",
+    "ukuran": [
+     0.415,
+     0.63
+    ],
+    "pivot": [
+     -0.03,
+     -0.181
+    ]
+   }
   },
   "armUpperR": {
    "src": "assets/characters/ojol-2d/parts/armUpperR.png",
    "ukuran": [
-    0.322,
-    0.432
+    0.402,
+    0.426
    ],
    "pivot": [
-    -0.08,
-    0.162
+    0.003,
+    0.127
    ],
    "anchor": [
-    -0.33,
-    0.838
-   ]
+    -0.231,
+    0.744
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-armUpperR.png",
+    "ukuran": [
+     0.281,
+     0.404
+    ],
+    "pivot": [
+     -0.011,
+     0.116
+    ],
+    "anchor": [
+     -0.338,
+     0.65
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-armUpperR.png",
+    "ukuran": [
+     0.174,
+     0.649
+    ],
+    "pivot": [
+     0.021,
+     0.239
+    ],
+    "anchor": [
+     -0.035,
+     0.771
+    ]
+   }
   },
   "armLowerR": {
    "src": "assets/characters/ojol-2d/parts/armLowerR.png",
    "ukuran": [
     0.228,
-    0.674
+    0.67
    ],
    "pivot": [
-    -0.054,
-    0.297
-   ]
+    -0.025,
+    0.268
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-armLowerR.png",
+    "ukuran": [
+     0.188,
+     0.605
+    ],
+    "pivot": [
+     -0.024,
+     0.236
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-armLowerR.png",
+    "ukuran": [
+     0.134,
+     0.569
+    ],
+    "pivot": [
+     0.021,
+     0.217
+    ]
+   }
   },
   "armUpperL": {
    "src": "assets/characters/ojol-2d/parts/armUpperL.png",
    "ukuran": [
-    0.322,
-    0.432
+    0.402,
+    0.426
    ],
    "pivot": [
-    0.08,
-    0.162
+    -0.005,
+    0.127
    ],
    "anchor": [
-    0.33,
-    0.838
-   ]
+    0.229,
+    0.744
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-armUpperL.png",
+    "ukuran": [
+     0.281,
+     0.404
+    ],
+    "pivot": [
+     0.008,
+     0.116
+    ],
+    "anchor": [
+     0.336,
+     0.65
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-armUpperL.png",
+    "ukuran": [
+     0.174,
+     0.649
+    ],
+    "pivot": [
+     0.021,
+     0.239
+    ],
+    "anchor": [
+     0.035,
+     0.771
+    ]
+   }
   },
   "armLowerL": {
    "src": "assets/characters/ojol-2d/parts/armLowerL.png",
    "ukuran": [
     0.228,
-    0.674
+    0.67
    ],
    "pivot": [
-    0.054,
-    0.297
-   ]
+    0.025,
+    0.268
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-armLowerL.png",
+    "ukuran": [
+     0.188,
+     0.605
+    ],
+    "pivot": [
+     0.022,
+     0.236
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-armLowerL.png",
+    "ukuran": [
+     0.134,
+     0.569
+    ],
+    "pivot": [
+     0.021,
+     0.217
+    ]
+   }
   },
   "torso": {
    "src": "assets/characters/ojol-2d/parts/torso.png",
@@ -176,81 +302,251 @@
    "pivot": [
     0.0,
     -0.468
-   ]
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-torso.png",
+    "ukuran": [
+     0.866,
+     0.964
+    ],
+    "pivot": [
+     0.0,
+     -0.442
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-torso.png",
+    "ukuran": [
+     0.556,
+     1.005
+    ],
+    "pivot": [
+     -0.0,
+     -0.436
+    ]
+   }
   },
   "legUpperR": {
    "src": "assets/characters/ojol-2d/parts/legUpperR.png",
    "ukuran": [
-    0.288,
-    0.656
+    0.267,
+    0.711
    ],
    "pivot": [
     0.0,
-    0.315
+    0.288
    ],
    "anchor": [
-    -0.147,
+    -0.157,
     0.0
-   ]
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-legUpperR.png",
+    "ukuran": [
+     0.276,
+     0.685
+    ],
+    "pivot": [
+     0.0,
+     0.302
+    ],
+    "anchor": [
+     -0.163,
+     0.0
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-legUpperR.png",
+    "ukuran": [
+     0.34,
+     0.659
+    ],
+    "pivot": [
+     -0.03,
+     0.315
+    ],
+    "anchor": [
+     -0.04,
+     0.0
+    ]
+   }
   },
   "legLowerR": {
    "src": "assets/characters/ojol-2d/parts/legLowerR.png",
    "ukuran": [
     0.213,
-    0.464
+    0.606
    ],
    "pivot": [
     0.0,
-    0.306
-   ]
+    0.235
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-legLowerR.png",
+    "ukuran": [
+     0.233,
+     0.605
+    ],
+    "pivot": [
+     0.0,
+     0.234
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-legLowerR.png",
+    "ukuran": [
+     0.233,
+     0.605
+    ],
+    "pivot": [
+     0.032,
+     0.234
+    ]
+   }
   },
   "feetR": {
    "src": "assets/characters/ojol-2d/parts/feetR.png",
    "ukuran": [
     0.271,
-    0.254
+    0.294
    ],
    "pivot": [
-    0.13,
-    0.088
-   ]
+    0.12,
+    0.067
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-feetR.png",
+    "ukuran": [
+     0.279,
+     0.294
+    ],
+    "pivot": [
+     0.079,
+     0.068
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-feetR.png",
+    "ukuran": [
+     0.463,
+     0.294
+    ],
+    "pivot": [
+     -0.089,
+     0.068
+    ]
+   }
   },
   "legUpperL": {
    "src": "assets/characters/ojol-2d/parts/legUpperL.png",
    "ukuran": [
-    0.291,
-    0.656
+    0.271,
+    0.711
    ],
    "pivot": [
     0.0,
-    0.315
+    0.288
    ],
    "anchor": [
-    0.149,
+    0.159,
     0.0
-   ]
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-legUpperL.png",
+    "ukuran": [
+     0.279,
+     0.685
+    ],
+    "pivot": [
+     0.0,
+     0.302
+    ],
+    "anchor": [
+     0.15,
+     0.0
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-legUpperL.png",
+    "ukuran": [
+     0.34,
+     0.659
+    ],
+    "pivot": [
+     -0.03,
+     0.315
+    ],
+    "anchor": [
+     0.04,
+     0.0
+    ]
+   }
   },
   "legLowerL": {
    "src": "assets/characters/ojol-2d/parts/legLowerL.png",
    "ukuran": [
     0.217,
-    0.464
+    0.606
    ],
    "pivot": [
     0.0,
-    0.306
-   ]
+    0.235
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-legLowerL.png",
+    "ukuran": [
+     0.233,
+     0.605
+    ],
+    "pivot": [
+     0.0,
+     0.234
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-legLowerL.png",
+    "ukuran": [
+     0.233,
+     0.605
+    ],
+    "pivot": [
+     0.032,
+     0.234
+    ]
+   }
   },
   "feetL": {
    "src": "assets/characters/ojol-2d/parts/feetL.png",
    "ukuran": [
     0.267,
-    0.254
+    0.294
    ],
    "pivot": [
-    -0.134,
-    0.088
-   ]
+    -0.124,
+    0.067
+   ],
+   "belakang": {
+    "src": "assets/characters/ojol-2d/parts/belakang-feetL.png",
+    "ukuran": [
+     0.279,
+     0.294
+    ],
+    "pivot": [
+     -0.075,
+     0.068
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/ojol-2d/parts/samping-feetL.png",
+    "ukuran": [
+     0.463,
+     0.294
+    ],
+    "pivot": [
+     -0.089,
+     0.068
+    ]
+   }
   }
  },
  "sembunyikanTanpaGambar": true,
@@ -260,11 +556,11 @@
    "src": "assets/characters/ojol-2d/parts/head-angry.png",
    "ukuran": [
     0.416,
-    0.528
+    0.63
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ]
   }
  }

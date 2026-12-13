@@ -46,25 +46,25 @@
   "armLowerR": {
    "anchor": [
     0,
-    -0.357
+    -0.315
    ]
   },
   "handR": {
    "anchor": [
     0,
-    -0.424
+    -0.396
    ]
   },
   "armLowerL": {
    "anchor": [
     0,
-    -0.357
+    -0.315
    ]
   },
   "handL": {
    "anchor": [
     0,
-    -0.424
+    -0.396
    ]
   },
   "legLowerR": {
@@ -108,73 +108,73 @@
    "src": "assets/characters/pemuda-kuning/parts/head.png",
    "ukuran": [
     0.478,
-    0.527
+    0.629
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-head.png",
     "ukuran": [
-     0.476,
-     0.527
+     0.477,
+     0.629
     ],
     "pivot": [
      0.0,
-     -0.231
+     -0.182
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-head.png",
     "ukuran": [
-     0.427,
-     0.524
+     0.429,
+     0.63
     ],
     "pivot": [
      -0.009,
-     -0.231
+     -0.181
     ]
    }
   },
   "armUpperR": {
    "src": "assets/characters/pemuda-kuning/parts/armUpperR.png",
    "ukuran": [
-    0.362,
-    0.451
+    0.402,
+    0.441
    ],
    "pivot": [
-    -0.08,
-    0.172
+    0.008,
+    0.135
    ],
    "anchor": [
-    -0.28,
-    0.838
+    -0.178,
+    0.744
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-armUpperR.png",
     "ukuran": [
-     0.361,
-     0.449
+     0.402,
+     0.441
     ],
     "pivot": [
-     -0.08,
-     0.171
+     0.007,
+     0.135
     ],
     "anchor": [
-     -0.279,
-     0.838
+     -0.179,
+     0.744
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-armUpperR.png",
     "ukuran": [
-     0.187,
-     0.507
+     0.166,
+     0.542
     ],
     "pivot": [
-     0.0,
-     0.2
+     0.021,
+     0.185
     ],
     "anchor": [
      -0.035,
@@ -186,73 +186,73 @@
    "src": "assets/characters/pemuda-kuning/parts/armLowerR.png",
    "ukuran": [
     0.228,
-    0.625
+    0.624
    ],
    "pivot": [
-    -0.054,
-    0.272
+    -0.017,
+    0.245
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-armLowerR.png",
     "ukuran": [
-     0.227,
+     0.228,
      0.623
     ],
     "pivot": [
-     -0.053,
-     0.271
+     -0.018,
+     0.244
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-armLowerR.png",
     "ukuran": [
-     0.139,
-     0.579
+     0.129,
+     0.609
     ],
     "pivot": [
-     0.0,
-     0.249
+     0.021,
+     0.237
     ]
    }
   },
   "armUpperL": {
    "src": "assets/characters/pemuda-kuning/parts/armUpperL.png",
    "ukuran": [
-    0.362,
-    0.451
+    0.402,
+    0.441
    ],
    "pivot": [
-    0.08,
-    0.172
+    -0.01,
+    0.135
    ],
    "anchor": [
-    0.28,
-    0.838
+    0.177,
+    0.744
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-armUpperL.png",
     "ukuran": [
-     0.361,
-     0.449
+     0.402,
+     0.441
     ],
     "pivot": [
-     0.08,
-     0.171
+     -0.01,
+     0.135
     ],
     "anchor": [
-     0.279,
-     0.838
+     0.176,
+     0.744
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-armUpperL.png",
     "ukuran": [
-     0.187,
-     0.507
+     0.166,
+     0.542
     ],
     "pivot": [
-     0.0,
-     0.2
+     0.021,
+     0.185
     ],
     "anchor": [
      0.035,
@@ -264,32 +264,32 @@
    "src": "assets/characters/pemuda-kuning/parts/armLowerL.png",
    "ukuran": [
     0.228,
-    0.625
+    0.624
    ],
    "pivot": [
-    0.054,
-    0.272
+    0.013,
+    0.245
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-armLowerL.png",
     "ukuran": [
-     0.227,
+     0.228,
      0.623
     ],
     "pivot": [
-     0.053,
-     0.271
+     0.015,
+     0.244
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-armLowerL.png",
     "ukuran": [
-     0.139,
-     0.579
+     0.129,
+     0.609
     ],
     "pivot": [
-     0.0,
-     0.249
+     0.021,
+     0.237
     ]
    }
   },
@@ -306,64 +306,64 @@
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-torso.png",
     "ukuran": [
-     0.709,
-     0.909
+     0.711,
+     0.911
     ],
     "pivot": [
      0.0,
-     -0.482
+     -0.484
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-torso.png",
     "ukuran": [
-     0.456,
-     0.906
+     0.458,
+     0.911
     ],
     "pivot": [
      -0.0,
-     -0.481
+     -0.483
     ]
    }
   },
   "legUpperR": {
    "src": "assets/characters/pemuda-kuning/parts/legUpperR.png",
    "ukuran": [
-    0.271,
-    0.564
+    0.248,
+    0.618
    ],
    "pivot": [
-    0.003,
-    0.241
+    0.0,
+    0.214
    ],
    "anchor": [
-    -0.127,
+    -0.141,
     0.0
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-legUpperR.png",
     "ukuran": [
-     0.268,
-     0.561
+     0.254,
+     0.617
     ],
     "pivot": [
-     0.004,
-     0.241
+     0.0,
+     0.215
     ],
     "anchor": [
-     -0.126,
+     -0.137,
      0.0
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-legUpperR.png",
     "ukuran": [
-     0.319,
-     0.558
+     0.326,
+     0.616
     ],
     "pivot": [
      -0.026,
-     0.24
+     0.214
     ],
     "anchor": [
      -0.04,
@@ -375,32 +375,32 @@
    "src": "assets/characters/pemuda-kuning/parts/legLowerR.png",
    "ukuran": [
     0.162,
-    0.621
+    0.629
    ],
    "pivot": [
     0.0,
-    0.252
+    0.247
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-legLowerR.png",
     "ukuran": [
      0.171,
-     0.618
+     0.629
     ],
     "pivot": [
      0.0,
-     0.251
+     0.247
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-legLowerR.png",
     "ukuran": [
-     0.208,
-     0.655
+     0.212,
+     0.659
     ],
     "pivot": [
-     0.019,
-     0.234
+     0.017,
+     0.235
     ]
    }
   },
@@ -408,73 +408,73 @@
    "src": "assets/characters/pemuda-kuning/parts/feetR.png",
    "ukuran": [
     0.236,
-    0.202
+    0.242
    ],
    "pivot": [
-    0.111,
-    0.073
+    0.097,
+    0.053
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-feetR.png",
     "ukuran": [
-     0.245,
-     0.199
+     0.246,
+     0.24
     ],
     "pivot": [
-     0.075,
-     0.074
+     0.064,
+     0.054
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-feetR.png",
     "ukuran": [
-     0.41,
-     0.199
+     0.412,
+     0.241
     ],
     "pivot": [
      -0.057,
-     0.074
+     0.054
     ]
    }
   },
   "legUpperL": {
    "src": "assets/characters/pemuda-kuning/parts/legUpperL.png",
    "ukuran": [
-    0.268,
-    0.564
+    0.253,
+    0.618
    ],
    "pivot": [
-    -0.003,
-    0.241
+    0.0,
+    0.214
    ],
    "anchor": [
-    0.125,
+    0.141,
     0.0
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-legUpperL.png",
     "ukuran": [
-     0.276,
-     0.561
+     0.254,
+     0.617
     ],
     "pivot": [
-     -0.002,
-     0.241
+     0.0,
+     0.215
     ],
     "anchor": [
-     0.129,
+     0.137,
      0.0
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-legUpperL.png",
     "ukuran": [
-     0.319,
-     0.558
+     0.326,
+     0.616
     ],
     "pivot": [
      -0.026,
-     0.24
+     0.214
     ],
     "anchor": [
      0.04,
@@ -486,32 +486,32 @@
    "src": "assets/characters/pemuda-kuning/parts/legLowerL.png",
    "ukuran": [
     0.162,
-    0.621
+    0.629
    ],
    "pivot": [
     0.0,
-    0.252
+    0.247
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-legLowerL.png",
     "ukuran": [
      0.171,
-     0.618
+     0.629
     ],
     "pivot": [
      0.0,
-     0.251
+     0.247
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-legLowerL.png",
     "ukuran": [
-     0.208,
-     0.655
+     0.212,
+     0.659
     ],
     "pivot": [
-     0.019,
-     0.234
+     0.017,
+     0.235
     ]
    }
   },
@@ -519,32 +519,32 @@
    "src": "assets/characters/pemuda-kuning/parts/feetL.png",
    "ukuran": [
     0.236,
-    0.202
+    0.242
    ],
    "pivot": [
-    -0.11,
-    0.073
+    -0.094,
+    0.053
    ],
    "belakang": {
     "src": "assets/characters/pemuda-kuning/parts/belakang-feetL.png",
     "ukuran": [
-     0.242,
-     0.199
+     0.243,
+     0.24
     ],
     "pivot": [
-     -0.07,
-     0.074
+     -0.063,
+     0.054
     ]
    },
    "samping": {
     "src": "assets/characters/pemuda-kuning/parts/samping-feetL.png",
     "ukuran": [
-     0.41,
-     0.199
+     0.412,
+     0.241
     ],
     "pivot": [
      -0.057,
-     0.074
+     0.054
     ]
    }
   }
@@ -556,44 +556,44 @@
    "src": "assets/characters/pemuda-kuning/parts/head-happy.png",
    "ukuran": [
     0.383,
-    0.528
+    0.63
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ]
   },
   "sad": {
    "src": "assets/characters/pemuda-kuning/parts/head-sad.png",
    "ukuran": [
     0.383,
-    0.528
+    0.63
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ]
   },
   "surprised": {
    "src": "assets/characters/pemuda-kuning/parts/head-surprised.png",
    "ukuran": [
     0.385,
-    0.528
+    0.63
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ]
   },
   "angry": {
    "src": "assets/characters/pemuda-kuning/parts/head-angry.png",
    "ukuran": [
     0.386,
-    0.528
+    0.63
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ]
   }
  }

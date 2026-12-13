@@ -46,25 +46,25 @@
   "armLowerR": {
    "anchor": [
     0,
-    -0.34
+    -0.297
    ]
   },
   "handR": {
    "anchor": [
     0,
-    -0.404
+    -0.382
    ]
   },
   "armLowerL": {
    "anchor": [
     0,
-    -0.34
+    -0.297
    ]
   },
   "handL": {
    "anchor": [
     0,
-    -0.404
+    -0.382
    ]
   },
   "legLowerR": {
@@ -108,64 +108,190 @@
    "src": "assets/characters/pak-rt-2d/parts/head.png",
    "ukuran": [
     0.453,
-    0.527
+    0.631
    ],
    "pivot": [
     0.0,
-    -0.232
-   ]
+    -0.18
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-head.png",
+    "ukuran": [
+     0.435,
+     0.629
+    ],
+    "pivot": [
+     0.0,
+     -0.181
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-head.png",
+    "ukuran": [
+     0.43,
+     0.629
+    ],
+    "pivot": [
+     -0.056,
+     -0.181
+    ]
+   }
   },
   "armUpperR": {
    "src": "assets/characters/pak-rt-2d/parts/armUpperR.png",
    "ukuran": [
-    0.362,
-    0.433
+    0.402,
+    0.423
    ],
    "pivot": [
-    -0.08,
-    0.163
+    0.006,
+    0.126
    ],
    "anchor": [
-    -0.332,
-    0.838
-   ]
+    -0.229,
+    0.744
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-armUpperR.png",
+    "ukuran": [
+     0.281,
+     0.472
+    ],
+    "pivot": [
+     -0.014,
+     0.15
+    ],
+    "anchor": [
+     -0.334,
+     0.65
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-armUpperR.png",
+    "ukuran": [
+     0.166,
+     0.676
+    ],
+    "pivot": [
+     0.021,
+     0.252
+    ],
+    "anchor": [
+     -0.035,
+     0.797
+    ]
+   }
   },
   "armLowerR": {
    "src": "assets/characters/pak-rt-2d/parts/armLowerR.png",
    "ukuran": [
     0.228,
-    0.606
+    0.611
    ],
    "pivot": [
-    -0.054,
-    0.263
-   ]
+    -0.016,
+    0.238
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-armLowerR.png",
+    "ukuran": [
+     0.188,
+     0.627
+    ],
+    "pivot": [
+     -0.024,
+     0.247
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-armLowerR.png",
+    "ukuran": [
+     0.121,
+     0.623
+    ],
+    "pivot": [
+     0.021,
+     0.244
+    ]
+   }
   },
   "armUpperL": {
    "src": "assets/characters/pak-rt-2d/parts/armUpperL.png",
    "ukuran": [
-    0.362,
-    0.433
+    0.402,
+    0.423
    ],
    "pivot": [
-    0.08,
-    0.163
+    -0.009,
+    0.126
    ],
    "anchor": [
-    0.332,
-    0.838
-   ]
+    0.226,
+    0.744
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-armUpperL.png",
+    "ukuran": [
+     0.281,
+     0.472
+    ],
+    "pivot": [
+     0.012,
+     0.15
+    ],
+    "anchor": [
+     0.332,
+     0.65
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-armUpperL.png",
+    "ukuran": [
+     0.166,
+     0.676
+    ],
+    "pivot": [
+     0.021,
+     0.252
+    ],
+    "anchor": [
+     0.035,
+     0.797
+    ]
+   }
   },
   "armLowerL": {
    "src": "assets/characters/pak-rt-2d/parts/armLowerL.png",
    "ukuran": [
     0.228,
-    0.606
+    0.611
    ],
    "pivot": [
-    0.054,
-    0.263
-   ]
+    0.014,
+    0.238
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-armLowerL.png",
+    "ukuran": [
+     0.188,
+     0.627
+    ],
+    "pivot": [
+     0.022,
+     0.247
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-armLowerL.png",
+    "ukuran": [
+     0.121,
+     0.623
+    ],
+    "pivot": [
+     0.021,
+     0.244
+    ]
+   }
   },
   "torso": {
    "src": "assets/characters/pak-rt-2d/parts/torso.png",
@@ -176,81 +302,251 @@
    "pivot": [
     0.0,
     -0.441
-   ]
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-torso.png",
+    "ukuran": [
+     0.848,
+     1.083
+    ],
+    "pivot": [
+     0.0,
+     -0.395
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-torso.png",
+    "ukuran": [
+     0.53,
+     1.088
+    ],
+    "pivot": [
+     -0.0,
+     -0.395
+    ]
+   }
   },
   "legUpperR": {
    "src": "assets/characters/pak-rt-2d/parts/legUpperR.png",
    "ukuran": [
-    0.316,
-    0.601
+    0.306,
+    0.655
    ],
    "pivot": [
-    0.002,
-    0.341
+    0.0,
+    0.314
    ],
    "anchor": [
-    -0.151,
+    -0.158,
     0.0
-   ]
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-legUpperR.png",
+    "ukuran": [
+     0.313,
+     0.576
+    ],
+    "pivot": [
+     0.0,
+     0.357
+    ],
+    "anchor": [
+     -0.158,
+     0.0
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-legUpperR.png",
+    "ukuran": [
+     0.383,
+     0.605
+    ],
+    "pivot": [
+     -0.03,
+     0.342
+    ],
+    "anchor": [
+     -0.04,
+     0.0
+    ]
+   }
   },
   "legLowerR": {
    "src": "assets/characters/pak-rt-2d/parts/legLowerR.png",
    "ukuran": [
     0.252,
-    0.474
+    0.615
    ],
    "pivot": [
     0.0,
-    0.312
-   ]
+    0.242
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-legLowerR.png",
+    "ukuran": [
+     0.26,
+     0.617
+    ],
+    "pivot": [
+     0.0,
+     0.24
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-legLowerR.png",
+    "ukuran": [
+     0.296,
+     0.617
+    ],
+    "pivot": [
+     0.014,
+     0.241
+    ]
+   }
   },
   "feetR": {
    "src": "assets/characters/pak-rt-2d/parts/feetR.png",
    "ukuran": [
     0.262,
-    0.228
+    0.269
    ],
    "pivot": [
-    0.129,
-    0.087
-   ]
+    0.123,
+    0.067
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-feetR.png",
+    "ukuran": [
+     0.26,
+     0.269
+    ],
+    "pivot": [
+     0.061,
+     0.066
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-feetR.png",
+    "ukuran": [
+     0.455,
+     0.268
+    ],
+    "pivot": [
+     -0.078,
+     0.067
+    ]
+   }
   },
   "legUpperL": {
    "src": "assets/characters/pak-rt-2d/parts/legUpperL.png",
    "ukuran": [
-    0.316,
-    0.601
+    0.302,
+    0.655
    ],
    "pivot": [
     0.0,
-    0.341
+    0.314
    ],
    "anchor": [
-    0.149,
+    0.156,
     0.0
-   ]
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-legUpperL.png",
+    "ukuran": [
+     0.31,
+     0.576
+    ],
+    "pivot": [
+     0.0,
+     0.357
+    ],
+    "anchor": [
+     0.157,
+     0.0
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-legUpperL.png",
+    "ukuran": [
+     0.383,
+     0.605
+    ],
+    "pivot": [
+     -0.03,
+     0.342
+    ],
+    "anchor": [
+     0.04,
+     0.0
+    ]
+   }
   },
   "legLowerL": {
    "src": "assets/characters/pak-rt-2d/parts/legLowerL.png",
    "ukuran": [
     0.249,
-    0.474
+    0.615
    ],
    "pivot": [
     0.0,
-    0.312
-   ]
+    0.242
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-legLowerL.png",
+    "ukuran": [
+     0.26,
+     0.617
+    ],
+    "pivot": [
+     0.0,
+     0.24
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-legLowerL.png",
+    "ukuran": [
+     0.296,
+     0.617
+    ],
+    "pivot": [
+     0.014,
+     0.241
+    ]
+   }
   },
   "feetL": {
    "src": "assets/characters/pak-rt-2d/parts/feetL.png",
    "ukuran": [
     0.262,
-    0.228
+    0.269
    ],
    "pivot": [
-    -0.128,
-    0.087
-   ]
+    -0.121,
+    0.067
+   ],
+   "belakang": {
+    "src": "assets/characters/pak-rt-2d/parts/belakang-feetL.png",
+    "ukuran": [
+     0.26,
+     0.269
+    ],
+    "pivot": [
+     -0.063,
+     0.066
+    ]
+   },
+   "samping": {
+    "src": "assets/characters/pak-rt-2d/parts/samping-feetL.png",
+    "ukuran": [
+     0.455,
+     0.268
+    ],
+    "pivot": [
+     -0.078,
+     0.067
+    ]
+   }
   }
  },
  "sembunyikanTanpaGambar": true,
@@ -260,11 +556,11 @@
    "src": "assets/characters/pak-rt-2d/parts/head-happy.png",
    "ukuran": [
     0.405,
-    0.528
+    0.63
    ],
    "pivot": [
     0.0,
-    -0.232
+    -0.181
    ]
   }
  }

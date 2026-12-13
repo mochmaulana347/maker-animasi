@@ -890,7 +890,7 @@ Gaya hybrid: karakter kartun 2D (SVG per bagian tubuh) hidup di panggung
   vs kamera) atau `"billboard"` (selalu menghadap kamera). `"gaya": "2d"`
   per pemeran mencampur karakter 2D dengan blok/stickman dalam satu naskah.
 
-### Karakter aset potongan gambar (v2.4.0)
+### Karakter aset potongan gambar (v2.4.0, samping/belakang v2.4.1)
 
 Preset potongan sheet gambar asli (PNG transparan per bagian di
 `ui/assets/characters/<id>/parts/`, dipotong `scripts/potong-aset2d.py`):
@@ -907,7 +907,10 @@ Preset potongan sheet gambar asli (PNG transparan per bagian di
 - Preset: `pemuda-kuning` (depan/samping/belakang asli + ekspresi
   senang/sedih/kaget/marah), `pak-rt-2d` (senang), `ibu-kampung-2d`
   (kaget), `kakek-kampung-2d` (sedih), `bapak-ronda-2d`, `ojol-2d`
-  (marah), `anak-kampung-2d`. Tanpa `karakter2d`, skin lama
+  (marah), `anak-kampung-2d` — sejak v2.4.1 keenam warga juga punya
+  potongan samping/belakang asli (`samping-*.png`/`belakang-*.png` per
+  bagian, sheet sumber di `docs/aset/`), dipakai otomatis mode
+  directional mengikuti arah jalan/hadap. Tanpa `karakter2d`, skin lama
   `pak-rt`/`ibu-kerudung`/`kakek-sarung`/`bapak-ronda`/`mas-ojol`/
   `anak-sd`/`anak-smp` otomatis memakai preset aset ini pada gaya 2d.
 - Ekspresi naskah mengganti kepala dengan potongan ekspresi user bila

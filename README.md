@@ -133,6 +133,31 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
 
+## v2.4.1 — Samping/belakang asli 6 warga + kepala tidak copot
+
+Dua sheet samping+belakang baru (`docs/aset/warga-samping-belakang-1/2.png`)
+dipotong jadi `samping-*.png`/`belakang-*.png` per bagian rig untuk
+`pak-rt-2d`, `ibu-kampung-2d`, `kakek-kampung-2d`, `bapak-ronda-2d`,
+`ojol-2d`, `anak-kampung-2d` (profil di sheet menghadap kiri, disimpan
+ter-flip seperti pemuda; ransel anak, ekor kerudung ibu, sarung kakek,
+sepatu bot ronda, jaket ojol ikut tampak samping/belakang asli, bukan
+ilusi kompres/flip potongan depan). Kepala seperti copot diperbaiki di
+semua karakter aset (termasuk pemuda): potongan kepala memanjang jadi
+stub leher/kerah taper yang overlap badan, sisa dagu/kumis statis di
+crop torso dibuang, kepala ekspresi warga yang terpotong di dagu diberi
+stub dari potongan depannya; overlap bahu/siku/pinggul/lutut/pergelangan
+diperbesar, saluran lengan di torso/kaki ditambal warna tepi (ayunan
+lengan jalan tidak membuka lubang latar), titik bahu crop dipindah ke
+sendi bahu di dalam lengan dan pivot segmen ke pusat isi potongan
+(lengan terangkat gesture menempel bahu). Uji: `node scripts/uji-aset2d.js`
+(92 lulus, termasuk varian samping/belakang + stub leher semua preset),
+screenshot headless depan/samping/belakang/jalan/gesture/close-up kepala
+Pak RT menengok-angguk-miring, Play semua contoh tanpa exception.
+Batas jujur: lengan samping mengikuti panjang rig depan (di sheet lengan
+profil lebih panjang, tangan berhenti setinggi hem), lengan jauh samping
+memakai potongan yang sama, mata menyatu di potongan kepala (tidak
+berkedip), tambal saluran lengan berupa smear warna tepi kain.
+
 ## v2.4.0 — Karakter aset potongan gambar user (warga kampung 2D)
 
 Sheet karakter gambar user dipotong apa adanya (bukan digambar ulang)
@@ -152,10 +177,9 @@ topi, topi-ronda, peci (kepala); jas-hujan (torso), sarung (pinggul),
 tas (punggung). Skin lama (`pak-rt`, `mas-ojol`, dst) otomatis memetakan
 ke preset aset ini pada gaya 2d. Contoh: menu contoh "Warga Kampung
 Aset 2D" (`contoh/13-warga-aset-2d.json`). Uji:
-`node scripts/uji-aset2d.js`. Batas jujur: warga selain pemuda hanya
-tampak depan (belakang memakai potongan depan, wajah disembunyikan
-sistem directional), mata menyatu di potongan kepala (tidak berkedip),
-lengan/kaki potongan A-pose dirapikan jadi segmen tegak.
+`node scripts/uji-aset2d.js`. Batas jujur: mata menyatu di potongan
+kepala (tidak berkedip), lengan/kaki potongan A-pose dirapikan jadi
+segmen tegak. (Samping/belakang 6 warga menyusul di v2.4.1.)
 
 ## v2.3.0 — Karakter 2D modular hybrid + Character Creator
 

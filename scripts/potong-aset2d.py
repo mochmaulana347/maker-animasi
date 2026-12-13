@@ -8,6 +8,9 @@ Sumber (gambar asli user, TIDAK digambar ulang):
   sheet warga  : Pak RT, Ibu kerudung, Kakek sarung, Bapak Ronda/Linmas,
                  Pemuda/Ojol hijau, Anak SD + properti kampung + ekspresi
                  Pak RT senang/Ibu kaget/Kakek sedih/Pemuda marah (latar putih)
+  sheet sb1/sb2: samping+belakang 6 warga (docs/aset/warga-samping-
+                 belakang-1/2.png, latar putih, profil menghadap kiri
+                 di-flip saat simpan seperti pemuda)
 
 Cara: matte latar dengan flood-fill dari tepi (putih/abu di dalam karakter
 aman karena outline menghalangi), deteksi kotak objek via komponen
@@ -22,7 +25,14 @@ sendi di ujung atas. Hasil:
   blok PRESET di ui/modul/karakter2d.js + registri GAMBAR di
   ui/modul/properti.js dibangkitkan ulang di antara penanda MULAI/SELESAI.
 
+Kepala dipotong memanjang ke bawah pivot leher sebagai stub leher/kerah
+taper (overlap badan) dan sisa dagu di crop torso dihapus, supaya
+menengok/angguk/geleng tidak membuka celah atau meninggalkan dagu statis.
+Kepala ekspresi warga (terpotong di dagu di sheet) diberi stub yang sama
+dari potongan depan karakternya.
+
 Pakai: python3 scripts/potong-aset2d.py [sheet-pemuda.png] [sheet-warga.jpg]
+       [sheet-sb1.png] [sheet-sb2.png]
 Butuh: Pillow, numpy, scipy.
 """
 import json
@@ -167,6 +177,136 @@ def hapus_segmen(rgba, a, b, lebar):
     return Image.fromarray(arr)
 
 
+def taper_leher(im, cx, y_mulai, setengah_awal, setengah_akhir):
+    """Di bawah y_mulai hanya kolom tengah yang dipertahankan (stub leher
+    meruncing ke kerah): bahu/kerah samping tidak ikut berputar kepala."""
+    arr = np.asarray(im).copy()
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    t = np.clip((yy - y_mulai) / max(1.0, h - y_mulai), 0, 1)
+    setengah = setengah_awal + (setengah_akhir - setengah_awal) * t
+    arr[(yy > y_mulai) & (np.abs(xx - cx) > setengah), 3] = 0
+    return Image.fromarray(arr)
+
+
+def hapus_dagu(im, cx, y_batas, setengah):
+    """Hapus sisa dagu/leher statis di tengah atas crop torso: piksel itu
+    milik kepala; tertinggal di torso ia terlihat seperti kepala copot
+    saat kepala bergerak. Kerah/bahu di sisi dipertahankan."""
+    arr = np.asarray(im).copy()
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    arr[(yy < y_batas) & (np.abs(xx - cx) < setengah), 3] = 0
+    return Image.fromarray(arr)
+
+
+def pusat_isi_x(im):
+    """Pusat massa alpha (x px) 70% baris atas potongan segmen: pivot
+    sendi harus di sini, kalau tidak isi mengorbit pivot saat berputar
+    dan lengan terlihat copot dari bahu/siku."""
+    alpha = np.asarray(im)[:, :, 3].astype(float)
+    alpha = alpha[:max(1, int(alpha.shape[0] * 0.7))]
+    if alpha.sum() == 0:
+        return im.width / 2
+    return float((alpha.sum(0) * np.arange(im.width)).sum() / alpha.sum())
+
+
+def ekstensi_atas(im):
+    """Isi baris kosong di atas isi potongan segmen dengan warna piksel
+    opak pertama per kolom (bola bahu dari piksel asli). Tanpa ini
+    pivot bahu berada di area transparan dan lengan terangkat terlihat
+    terlepas dari bahu."""
+    arr = np.asarray(im).copy()
+    h, w = arr.shape[:2]
+    for x in range(w):
+        kolom = np.where(arr[:, x, 3] > 40)[0]
+        if len(kolom) and 0 < kolom[0] < 0.5 * h:
+            # hanya belasan px di atas isi (sekitar pivot), memudar:
+            # streak panjang terlihat seperti blok abu di belakang bahu
+            mulai = max(0, kolom[0] - 16)
+            arr[mulai:kolom[0], x] = arr[kolom[0], x]
+            arr[mulai:kolom[0], x, 3] = (
+                255 * (np.arange(mulai, kolom[0]) - mulai + 1) /
+                (kolom[0] - mulai + 1)).astype(np.uint8)
+    return Image.fromarray(arr)
+
+
+def lebarkan_atas(im, tambah):
+    """Lebarkan isi baris atas potongan lengan (dilasi horizontal warna
+    tepi, memudar ke bawah): bola bahu/siku supaya segmen proksimal
+    tidak terlihat seperti strip tipis saat lengan diangkat."""
+    arr = np.asarray(im).copy()
+    h, w = arr.shape[:2]
+    batas = int(0.55 * h)
+    for y in range(batas):
+        t = int(round(tambah * (1 - y / max(1, batas))))
+        if t <= 0:
+            continue
+        baris = arr[y, :, 3] > 40
+        if not baris.any():
+            continue
+        x0 = int(np.argmax(baris))
+        x1 = w - int(np.argmax(baris[::-1]))
+        arr[y, max(0, x0 - t):x0] = arr[y, x0]
+        arr[y, x1:min(w, x1 + t)] = arr[y, x1 - 1]
+    return Image.fromarray(arr)
+
+
+def taper_segmen(im, pusat_x, frac_atas, frac_bawah):
+    """Runcingkan potongan segmen lengan: buang wedge pola torso di
+    sudut jendela crop yang terlihat seperti flap saat lengan berayun.
+    frac = setengah lebar dipertahankan / lebar gambar, atas->bawah."""
+    arr = np.asarray(im).copy()
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    frac = frac_atas + (frac_bawah - frac_atas) * (yy / max(1, h - 1))
+    arr[np.abs(xx - pusat_x) > frac * w, 3] = 0
+    return Image.fromarray(arr)
+
+
+def tambal_segmen(rgba, a, b, lebar):
+    """Hapus segmen a->b dari crop (lengan dari badan/kaki) lalu tambal
+    saluran interiornya dengan interpolasi warna tepi kiri-kanan per
+    baris. Tanpa tambal, lengan yang berayun membuka lubang latar di
+    badan; tambal terlihat seperti lipatan kain di belakang lengan.
+    Saluran yang menyentuh siluet luar tetap transparan."""
+    arr = np.asarray(rgba).copy().astype(np.float32)
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    a = np.array(a, float)
+    b = np.array(b, float)
+    d = b - a
+    t = np.clip(((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) /
+                max(1.0, float(d @ d)), 0, 1)
+    jarak = np.hypot(xx - (a[0] + t * d[0]), yy - (a[1] + t * d[1]))
+    mask = (jarak < lebar / 2) & (arr[:, :, 3] > 40)
+    asli = arr.copy()
+    arr[mask, 3] = 0
+    for y in range(h):
+        baris = mask[y]
+        if not baris.any():
+            continue
+        x = 0
+        while x < w:
+            if not baris[x]:
+                x += 1
+                continue
+            x0 = x
+            while x < w and baris[x]:
+                x += 1
+            x1 = x  # run [x0, x1)
+            kiri = asli[y, x0 - 2] if x0 >= 2 else None
+            kanan = asli[y, x1 + 1] if x1 + 1 < w else None
+            if kiri is None or kanan is None or \
+                    kiri[3] <= 40 or kanan[3] <= 40:
+                continue  # menyentuh siluet: biarkan transparan
+            for xi in range(x0, x1):
+                u = (xi - x0 + 1) / (x1 - x0 + 1)
+                arr[y, xi, :3] = kiri[:3] * (1 - u) + kanan[:3] * u
+                arr[y, xi, 3] = 255
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+
+
 def runs_baris(alpha, y, min_lebar=12):
     baris = alpha[int(y)]
     runs, mulai = [], None
@@ -204,7 +344,19 @@ KONFIG = {
                                  aksesori='#1d1712', outline='#241a12'),
                       model=dict(rambut='pendek', pakaian='kemeja',
                                  celana='panjang'),
-                      torsoBawah=0.54, legAtas=0.535),
+                      torsoBawah=0.54, legAtas=0.535,
+                      sb=('sb1', 0, 1),
+                      belakang=dict(leher=0.185, bahu=0.235,
+                                    pergelanganTangan=0.545,
+                                    torsoBawah=0.575, legAtas=0.565,
+                                    bahuFracDada=0.98,
+                                    pergelanganTepi=0.035,
+                                    lebarLenganAtas=0.105,
+                                    lebarLenganBawah=0.07),
+                      samping=dict(leher=0.185, bahu=0.215, siku=0.42,
+                                   ujung=0.625, torsoBawah=0.575,
+                                   legAtas=0.555, lebarAtas=0.062,
+                                   lebarBawah=0.045)),
     'ibu-kampung-2d': dict(nama='Ibu Kampung (aset 2D)', sheet='warga',
                            indeks=1,
                            warna=dict(kulit='#e8b088', rambut='#d9b8b0',
@@ -216,7 +368,22 @@ KONFIG = {
                            torsoBawah=0.52, legAtas=0.50,
                            legUpperBawah=0.925, legLowerAda=False,
                            lutut=0.86, pergelanganY=0.94, feetAtas=0.925,
-                           lebarLenganAtas=0.11),
+                           lebarLenganAtas=0.14, leherSetengah=0.07,
+                           sb=('sb1', 2, 3),
+                           belakang=dict(leher=0.21, bahu=0.23,
+                                         pergelanganTangan=0.53,
+                                         legUpperBawah=0.905,
+                                         feetAtas=0.905,
+                                    bahuFracDada=0.98,
+                                    pergelanganTepi=0.035,
+                                    lebarLenganAtas=0.105,
+                                    lebarLenganBawah=0.07),
+                           samping=dict(leher=0.20, bahu=0.225, siku=0.50,
+                                        ujung=0.61, legUpperBawah=0.90,
+                                        feetAtas=0.90, armX=0.02,
+                                        lebarAtas=0.055,
+                                        lebarBawah=0.042,
+                                        stubGeser=0.01)),
     'kakek-kampung-2d': dict(nama='Kakek Kampung (aset 2D)', sheet='warga',
                              indeks=2,
                              warna=dict(kulit='#d99a68', rambut='#e8e2d4',
@@ -226,7 +393,22 @@ KONFIG = {
                                         celana='panjang'),
                              torsoBawah=0.54, legAtas=0.535,
                              legUpperBawah=0.88, lutut=0.88,
-                             pergelanganY=0.945, feetAtas=0.93),
+                             pergelanganY=0.945, feetAtas=0.93,
+                             sb=('sb1', 4, 5),
+                             belakang=dict(leher=0.20, bahu=0.245,
+                                           pergelanganTangan=0.56,
+                                           torsoBawah=0.60, legAtas=0.59,
+                                           legUpperBawah=0.905,
+                                    bahuFracDada=0.98,
+                                    pergelanganTepi=0.035,
+                                    lebarLenganAtas=0.105,
+                                    lebarLenganBawah=0.07),
+                             samping=dict(leher=0.20, bahu=0.235, siku=0.43,
+                                          ujung=0.635, torsoBawah=0.595,
+                                          legAtas=0.585,
+                                          legUpperBawah=0.895,
+                                          lebarAtas=0.06,
+                                          lebarBawah=0.045)),
     'bapak-ronda-2d': dict(nama='Bapak Ronda / Linmas (aset 2D)',
                            sheet='warga', indeks=3,
                            warna=dict(kulit='#c98d5f', rambut='#1d1712',
@@ -235,7 +417,21 @@ KONFIG = {
                            model=dict(rambut='topi', pakaian='kemeja',
                                       celana='panjang'),
                            torsoBawah=0.505, legAtas=0.50, lutut=0.715,
-                           pergelanganY=0.86, feetAtas=0.845),
+                           pergelanganY=0.86, feetAtas=0.845,
+                           sb=('sb2', 0, 1),
+                           belakang=dict(leher=0.19, bahu=0.225,
+                                         pergelanganTangan=0.50,
+                                         torsoBawah=0.465, legAtas=0.455,
+                                         feetAtas=0.87,
+                                    bahuFracDada=0.98,
+                                    pergelanganTepi=0.035,
+                                    lebarLenganAtas=0.105,
+                                    lebarLenganBawah=0.07),
+                           samping=dict(leher=0.18, bahu=0.21, siku=0.40,
+                                        ujung=0.615, torsoBawah=0.50,
+                                        legAtas=0.49, feetAtas=0.86,
+                                        lebarAtas=0.062,
+                                        lebarBawah=0.045)),
     'ojol-2d': dict(nama='Pemuda Ojol (aset 2D)', sheet='warga', indeks=4,
                     warna=dict(kulit='#e0a878', rambut='#1d1712',
                                pakaian='#22b84a', celana='#2e3a4a',
@@ -244,7 +440,19 @@ KONFIG = {
                                celana='panjang'),
                     pergelanganTangan=0.495, sikuFrac=0.42,
                     torsoBawah=0.52, legAtas=0.515, pergelanganY=0.92, feetAtas=0.905,
-                    lebarLenganAtas=0.12),
+                    lebarLenganAtas=0.15, leherSetengah=0.042,
+                    sb=('sb2', 2, 3),
+                    belakang=dict(leher=0.19, bahu=0.235,
+                                  pergelanganTangan=0.51,
+                                  torsoBawah=0.535, legAtas=0.525,
+                                    bahuFracDada=0.98,
+                                    pergelanganTepi=0.035,
+                                    lebarLenganAtas=0.105,
+                                    lebarLenganBawah=0.07),
+                    samping=dict(leher=0.185, bahu=0.225, siku=0.42,
+                                 ujung=0.605, torsoBawah=0.545,
+                                 legAtas=0.535, lebarAtas=0.065,
+                                 lebarBawah=0.05)),
     'anak-kampung-2d': dict(nama='Anak Kampung (aset 2D)', sheet='warga',
                             indeks=5,
                             warna=dict(kulit='#eab086', rambut='#241a12',
@@ -255,7 +463,26 @@ KONFIG = {
                             mulut=0.155, leher=0.215, bahu=0.23,
                             pergelanganTangan=0.50, pinggul=0.545,
                             torsoBawah=0.555, legAtas=0.55,
-                            legUpperBawah=0.685, lutut=0.71),
+                            legUpperBawah=0.685, lutut=0.71,
+                            leherSetengah=0.042,
+                            sb=('sb2', 4, 5),
+                            belakang=dict(leher=0.24, bahu=0.285,
+                                          pergelanganTangan=0.57,
+                                          torsoBawah=0.56, legAtas=0.55,
+                                          legUpperBawah=0.72,
+                                    bahuFracDada=0.98,
+                                    pergelanganTepi=0.035,
+                                    lebarLenganAtas=0.105,
+                                    lebarLenganBawah=0.07),
+                            samping=dict(leher=0.23, bahu=0.27, siku=0.47,
+                                         ujung=0.67, torsoBawah=0.575,
+                                         legAtas=0.565,
+                                         legUpperBawah=0.72,
+                                         cxGeser=-0.036, armX=-0.015,
+                                         lebarAtas=0.052,
+                                         lebarBawah=0.04,
+                                         leherSetengah=0.034,
+                                         stubGeser=0.012)),
     'pemuda-kuning': dict(nama='Pemuda Kaos Kuning (aset 2D)', sheet='pemuda',
                           indeks=0,
                           warna=dict(kulit='#d99a68', rambut='#2b2118',
@@ -265,13 +492,16 @@ KONFIG = {
                                      celana='pendek'),
                           pergelanganTangan=0.485, torsoBawah=0.51,
                           legAtas=0.505, legUpperBawah=0.715, lutut=0.735,
-                          pergelanganY=0.935),
+                          pergelanganY=0.935,
+                          samping=dict(bahu=0.21, siku=0.365,
+                                       ujung=0.565, lebarAtas=0.062,
+                                       lebarBawah=0.048)),
 }
 BAWAAN = dict(mulut=0.132, leher=0.185, bahu=0.20, pergelanganTangan=0.47,
               sikuFrac=0.46, pinggul=0.52, torsoBawah=0.53, legAtas=0.50,
               legUpperBawah=None, legLowerAda=True, lutut=0.73,
-              pergelanganY=0.925, feetAtas=None, lebarLenganAtas=0.135,
-              lebarLenganBawah=0.085)
+              pergelanganY=0.925, feetAtas=None, lebarLenganAtas=0.15,
+              lebarLenganBawah=0.085, leherSetengah=0.040)
 
 
 def potong_badan(rgba, kotak, cfg, dir_parts, awalan, k):
@@ -310,54 +540,87 @@ def potong_badan(rgba, kotak, cfg, dir_parts, awalan, k):
 
     pinggul_y = Y(cfg['pinggul'])
     torso_y = pinggul_y + 0.02
-    # ---- kepala (termasuk rambut/peci/kerudung + leher) ----
+    # ---- kepala (termasuk rambut/peci/kerudung + stub leher/kerah) ----
+    # Crop memanjang 0.05h di bawah pivot leher, ditaper jadi kolom
+    # leher/kerah tengah: overlap badan ini yang menutup celah saat
+    # menengok/angguk/geleng (sebelumnya hanya 0.012h -> kepala copot).
     runs_kepala = [r for r in runs_baris(alpha, f(0.09))
                    if r[0] < x1 and r[1] > x0]
     kepala_run = max(runs_kepala, key=lambda r: r[1] - r[0])
     setengah_kepala = (kepala_run[1] - kepala_run[0]) / 2 + 0.012 * h
     kotak_kepala = (cx - setengah_kepala, y0, cx + setengah_kepala,
-                    f(cfg['leher'] + 0.012))
-    kotak_entri('head', kotak_kepala, (cx, f(cfg['leher'])))
+                    f(cfg['leher'] + 0.05))
+    im_kepala, (ka, kb, kc, kd) = crop_kotak(rgba, kotak_kepala)
+    im_kepala = taper_leher(
+        im_kepala, cx - ka, f(cfg['leher'] + 0.008) - kb,
+        cfg['leherSetengah'] * h, cfg['leherSetengah'] * 1.55 * h)
+    simpan('head', im_kepala, ((kc - ka) * k, (kd - kb) * k),
+           (0, ((kb + kd) / 2 - f(cfg['leher'])) * k))
     rig['neck'] = {'anchor': [0, r3(Y(cfg['leher']) - torso_y)]}
     rig['head'] = {'anchor': [0, 0]}
+    # stub leher saja (untuk kepala ekspresi yang terpotong di dagu)
+    stub_setengah = cfg['leherSetengah'] * 1.7 * h
+    im_stub, (sa, sb_, sc, sd) = crop_kotak(
+        rgba, (cx - stub_setengah, f(cfg['leher'] - 0.01),
+               cx + stub_setengah, f(cfg['leher'] + 0.05)))
+    im_stub = taper_leher(im_stub, cx - sa, f(cfg['leher'] + 0.008) - sb_,
+                          cfg['leherSetengah'] * h,
+                          cfg['leherSetengah'] * 1.55 * h)
     info_kepala = dict(lebar_px=kotak_kepala[2] - kotak_kepala[0],
                        tinggi_px=kotak_kepala[3] - kotak_kepala[1],
-                       mulut_y=Y(cfg['mulut']), leher_y=Y(cfg['leher']))
+                       mulut_y=Y(cfg['mulut']), leher_y=Y(cfg['leher']),
+                       stub=im_stub)
 
     # ---- lengan: segmen bahu->siku->ujung jari ----
     setengah_bbox = max(cx - x0, x1 - cx)
     lengan = {}
     for sisi, tanda in (('R', -1), ('L', 1)):  # L karakter = kanan penonton
-        bahu = (cx + tanda * setengah_dada * 0.82, f(cfg['bahu']))
-        pergelangan = (cx + tanda * (setengah_bbox - 0.075 * h),
+        # titik bahu = sendi bahu di dalam lengan (bukan lereng bahu):
+        # pivot di dalam isi potongan, lengan berputar menempel bahu
+        bahu_y = cfg.get('bahuTitikY', cfg['bahu'] + 0.035)
+        bahu = (cx + tanda * setengah_dada * cfg.get('bahuFracDada', 0.78),
+                f(bahu_y))
+        pergelangan = (cx + tanda * (setengah_bbox -
+                                     cfg.get('pergelanganTepi', 0.055) * h),
                        f(cfg['pergelanganTangan']))
-        siku = (bahu[0] + (pergelangan[0] - bahu[0]) * cfg['sikuFrac']
-                - tanda * 0.004 * h,
+        # lengan atas A-pose hampir vertikal; yang diagonal lengan bawah.
+        # Interpolasi bahu->pergelangan membuat garis segmen di luar
+        # lengan dan isi crop bergeser dari pivot (lengan copot saat
+        # diangkat), jadi siku hampir segaris vertikal dari bahu.
+        siku = (bahu[0] + tanda * 0.025 * h,
                 bahu[1] + (pergelangan[1] - bahu[1]) * cfg['sikuFrac'])
         arah = np.array(pergelangan) - np.array(siku)
         ujung = tuple(np.array(pergelangan) +
                       arah / np.hypot(*arah) * 0.058 * h)
         lengan[sisi] = (bahu, siku, pergelangan, ujung)
+        # ekst_a besar = bola bahu/siku overlap, sendi tidak membuka
+        # celah saat lengan diangkat/ditekuk
         lebar_atas = cfg['lebarLenganAtas'] * h
-        geser_atas = -tanda * 0.030 * h
+        geser_atas = -tanda * 0.03 * h
         im, panjang = crop_segmen(rgba, bahu, siku, lebar_atas,
-                                  ekst_a=0.02 * h, ekst_b=0.015 * h,
+                                  ekst_a=0.032 * h, ekst_b=0.015 * h,
                                   geser=geser_atas)
+        im = taper_segmen(lebarkan_atas(ekstensi_atas(im), 0.018 * h),
+                          lebar_atas / 2 - geser_atas, 0.48, 0.50)
+        pivot_x = (pusat_isi_x(im) - im.width / 2) * k
         simpan('armUpper' + sisi, im,
-               (lebar_atas * k, (panjang + 0.035 * h) * k),
-               (-geser_atas * k,
-                ((panjang + 0.035 * h) / 2 - 0.02 * h) * k),
-               anchor=(tanda * setengah_dada * 0.82 * k,
-                       Y(cfg['bahu']) - torso_y))
+               (lebar_atas * k, (panjang + 0.047 * h) * k),
+               (pivot_x,
+                ((panjang + 0.047 * h) / 2 - 0.032 * h) * k),
+               anchor=(tanda * setengah_dada *
+                       cfg.get('bahuFracDada', 0.78) * k +
+                       pivot_x + geser_atas * k,
+                       Y(bahu_y) - torso_y))
         lebar_bawah = cfg['lebarLenganBawah'] * h
-        geser_bawah = -tanda * 0.020 * h
+        geser_bawah = -tanda * 0.02 * h
         im, panjang = crop_segmen(rgba, siku, ujung, lebar_bawah,
-                                  ekst_a=0.015 * h, ekst_b=2,
+                                  ekst_a=0.025 * h, ekst_b=2,
                                   geser=geser_bawah)
+        im = taper_segmen(im, lebar_bawah / 2 - geser_bawah, 0.50, 0.38)
         simpan('armLower' + sisi, im,
-               (lebar_bawah * k, (panjang + 0.015 * h + 2) * k),
-               (-geser_bawah * k,
-                ((panjang + 0.015 * h + 2) / 2 - 0.015 * h) * k))
+               (lebar_bawah * k, (panjang + 0.025 * h + 2) * k),
+               ((pusat_isi_x(im) - im.width / 2) * k,
+                ((panjang + 0.025 * h + 2) / 2 - 0.025 * h) * k))
         rig['armLower' + sisi] = {
             'anchor': [0, r3(-np.hypot(siku[0] - bahu[0],
                                        siku[1] - bahu[1]) * k)]}
@@ -369,20 +632,30 @@ def potong_badan(rgba, kotak, cfg, dir_parts, awalan, k):
     kotak_torso = (cx - setengah_dada * 1.04, f(cfg['leher'] - 0.015),
                    cx + setengah_dada * 1.04, f(cfg['torsoBawah']))
     im_torso, (a, b, c, d) = crop_kotak(rgba, kotak_torso)
+    # sisa dagu/leher statis di tengah atas torso dibuang (milik kepala)
+    im_torso = hapus_dagu(im_torso, cx - a, f(cfg['bahu'] - 0.005) - b,
+                          setengah_kepala * 0.92)
     for sisi in ('R', 'L'):
         bahu, siku, pergelangan, ujung = lengan[sisi]
-        im_torso = hapus_segmen(
-            im_torso, (bahu[0] - a, bahu[1] - b), (siku[0] - a, siku[1] - b),
-            cfg['lebarLenganAtas'] * h * 1.02)
-        im_torso = hapus_segmen(
+        # hapus lengan mulai di bawah bahu + lebih sempit: tutup bahu
+        # torso tetap ada di belakang lengan yang terangkat
+        mulai = tuple(np.array(bahu) +
+                      (np.array(siku) - np.array(bahu)) * 0.25)
+        im_torso = tambal_segmen(
+            im_torso, (mulai[0] - a, mulai[1] - b),
+            (siku[0] - a, siku[1] - b), cfg['lebarLenganAtas'] * h * 0.7)
+        im_torso = tambal_segmen(
             im_torso, (siku[0] - a, siku[1] - b),
-            (ujung[0] - a, ujung[1] - b), cfg['lebarLenganBawah'] * h * 1.0)
+            (ujung[0] - a, ujung[1] - b), cfg['lebarLenganBawah'] * h * 1.45)
     simpan('torso', im_torso, ((c - a) * k, (d - b) * k),
            (0, ((b + d) / 2 - f(cfg['pinggul'])) * k))
 
     # ---- kaki ----
-    runs_paha = [r for r in runs_baris(alpha, f(min(0.62, cfg['legAtas'] + 0.10)))
-                 if r[0] < x1 and r[1] > x0]
+    # baris paha di bawah selangkangan (belakang: hem lebih rendah,
+    # celana masih satu run di 0.62)
+    runs_paha = [r for r in runs_baris(
+        alpha, f(min(0.70, max(0.66, cfg['legAtas'] + 0.10))))
+        if r[0] < x1 and r[1] > x0]
     # dua run terdekat pusat = paha kiri/kanan (atau satu run sarung/dress)
     runs_paha.sort(key=lambda r: abs((r[0] + r[1]) / 2 - cx))
     paha = {}
@@ -398,10 +671,12 @@ def potong_badan(rgba, kotak, cfg, dir_parts, awalan, k):
         r = paha[sisi]
         pusat_kaki = (r[0] + r[1]) / 2
         # legUpper: clip di garis tengah supaya kaki sebelah tidak ikut
-        xa = max(r[0] - 4, cx - 2) if sisi == 'L' else r[0] - 4
-        xb = min(r[1] + 4, cx + 2) if sisi == 'R' else r[1] + 4
+        xa = max(r[0] - 4, cx - 0.04 * h) if sisi == 'L' else r[0] - 4
+        xb = min(r[1] + 4, cx + 0.04 * h) if sisi == 'R' else r[1] + 4
+        # top naik 0.02h ke balik hem torso: pinggul tidak membuka
+        # celah saat kaki melangkah
         kotak_entri('legUpper' + sisi,
-                    (xa, f(cfg['legAtas']), xb, f(leg_upper_bawah)),
+                    (xa, f(cfg['legAtas'] - 0.02), xb, f(leg_upper_bawah)),
                     (pusat_kaki, f(cfg['pinggul'])),
                     anchor=(tanda * abs(pusat_kaki - cx) * k,
                             Y(cfg['pinggul']) - pinggul_y))
@@ -411,10 +686,12 @@ def potong_badan(rgba, kotak, cfg, dir_parts, awalan, k):
                 if rr[0] < x1 and rr[1] > x0]
             betis = min(runs_betis,
                         key=lambda rr: abs((rr[0] + rr[1]) / 2 - pusat_kaki))
-            xa = max(betis[0] - 4, cx - 2) if sisi == 'L' else betis[0] - 4
-            xb = min(betis[1] + 4, cx + 2) if sisi == 'R' else betis[1] + 4
+            xa = max(betis[0] - 4, cx - 0.02 * h) if sisi == 'L' else betis[0] - 4
+            xb = min(betis[1] + 4, cx + 0.02 * h) if sisi == 'R' else betis[1] + 4
+            # top naik melewati sendi lutut: lutut menekuk tanpa celah
             kotak_entri('legLower' + sisi,
-                        (xa, f(leg_upper_bawah - 0.002), xb,
+                        (xa, f(min(leg_upper_bawah - 0.002,
+                                   cfg['lutut'] - 0.025)), xb,
                          f(cfg['pergelanganY'] + 0.01)),
                         ((betis[0] + betis[1]) / 2, f(cfg['lutut'])))
         rig['legLower' + sisi] = {
@@ -426,16 +703,22 @@ def potong_badan(rgba, kotak, cfg, dir_parts, awalan, k):
         kaki = min(runs_kaki,
                    key=lambda rr: abs((rr[0] + rr[1]) / 2 - pusat_kaki))
         kotak_entri('feet' + sisi,
-                    (kaki[0] - 4, f(feet_atas), kaki[1] + 4, y1),
+                    (kaki[0] - 4, f(feet_atas - 0.015), kaki[1] + 4, y1),
                     (pusat_kaki, f(cfg['pergelanganY'])))
         rig['feet' + sisi] = {
             'anchor': [0, r3(-(Y(cfg['lutut']) - Y(cfg['pergelanganY'])))]}
     return bagian, rig, info_kepala, cx
 
 
-def potong_samping_pemuda(rgba, kotak, cfg, dir_parts, k):
-    """Tampak samping pemuda: badan sempit, satu lengan tampak (dipakai
-    dua sisi, sisi jauh di belakang), kaki dekat dipakai dua sisi."""
+def potong_samping(rgba, kotak, cfg, dir_parts, k):
+    """Tampak samping: badan sempit, satu lengan tampak (dipakai dua
+    sisi, sisi jauh di belakang), kaki dekat dipakai dua sisi. Profil
+    di sheet menghadap kiri; disimpan ter-flip menghadap kanan, flip
+    runtime yang menentukan arah jalan. Fraksi khusus samping ada di
+    cfg['samping'] (siku/ujung jari/armX/cxGeser/lebar lengan) + override
+    leher/bahu/torsoBawah/legAtas/legUpperBawah/feetAtas hasil ukur
+    sheet; pinggul/lutut/pergelanganY tetap fraksi rig depan supaya
+    sendi tidak bergeser saat ganti arah."""
     x0, y0, x1, y1 = kotak
     h = y1 - y0
     alpha = np.asarray(rgba)[:, :, 3] > 40
@@ -443,7 +726,7 @@ def potong_samping_pemuda(rgba, kotak, cfg, dir_parts, k):
     Y = lambda frac: (1 - frac) * T         # noqa: E731
     runs = [r for r in runs_baris(alpha, f(0.30)) if r[0] < x1 and r[1] > x0]
     dada = max(runs, key=lambda r: r[1] - r[0])
-    cx = (dada[0] + dada[1]) / 2
+    cx = (dada[0] + dada[1]) / 2 + cfg.get('cxGeser', 0) * h
     torso_y = Y(cfg['pinggul']) + 0.02
     bagian = {}
 
@@ -460,66 +743,90 @@ def potong_samping_pemuda(rgba, kotak, cfg, dir_parts, k):
         simpan(nama_bagian, im, ((c - a) * k, (d - b) * k),
                ((pivot_px[0] - (a + c) / 2) * k,
                 ((b + d) / 2 - pivot_px[1]) * k), anchor)
+        return im, (a, b, c, d)
 
-    # kepala profil: run di baris mata (hidung sampai belakang kepala)
+    # kepala profil + stub leher taper (sama seperti depan/belakang)
     runs_kepala = [r for r in runs_baris(alpha, f(0.10))
                    if r[0] < x1 and r[1] > x0]
     kr = max(runs_kepala, key=lambda r: r[1] - r[0])
-    kotak_entri('head', (kr[0] - 4, y0, kr[1] + 4, f(cfg['leher'] + 0.012)),
-                (cx, f(cfg['leher'])))
-    # lengan tampak: bahu di tengah badan, menggantung tegak
-    bahu = (cx + 0.012 * h, f(0.21))
-    siku = (cx + 0.020 * h, f(0.365))
-    ujung = (cx + 0.016 * h, f(0.565))
+    im_kepala, (ka, kb, kc, kd) = crop_kotak(
+        rgba, (kr[0] - 4, y0, kr[1] + 4, f(cfg['leher'] + 0.05)))
+    im_kepala = taper_leher(
+        im_kepala, cx + cfg.get('stubGeser', 0) * h - ka,
+        f(cfg['leher'] + 0.008) - kb,
+        cfg['leherSetengah'] * 1.1 * h, cfg['leherSetengah'] * 1.6 * h)
+    simpan('head', im_kepala, ((kc - ka) * k, (kd - kb) * k),
+           ((cx - (ka + kc) / 2) * k,
+            ((kb + kd) / 2 - f(cfg['leher'])) * k))
+    # lengan tampak: bahu sedikit ke belakang pusat badan (menghadap kiri)
+    arm_x = cfg.get('armX', 0.012) * h
+    bahu = (cx + arm_x, f(cfg['bahu']))
+    siku = (cx + arm_x + 0.008 * h, f(cfg['siku']))
+    ujung = (cx + arm_x + 0.004 * h, f(cfg['ujung']))
+    lebar_atas = cfg.get('lebarAtas', 0.075) * h
+    lebar_bawah = cfg.get('lebarBawah', 0.055) * h
     for sisi, tanda in (('L', 1), ('R', -1)):
-        lebar = 0.07 * h
-        im, panjang = crop_segmen(rgba, bahu, siku, lebar,
-                                  ekst_a=0.02 * h, ekst_b=0.015 * h)
+        geser = 0.008 * h
+        im, panjang = crop_segmen(rgba, bahu, siku, lebar_atas,
+                                  ekst_a=0.032 * h, ekst_b=0.015 * h,
+                                  geser=geser)
+        im = taper_segmen(lebarkan_atas(ekstensi_atas(im), 0.014 * h),
+                          lebar_atas / 2 - geser, 0.48, 0.50)
         simpan('armUpper' + sisi, im,
-               (lebar * k, (panjang + 0.035 * h) * k),
-               (0, ((panjang + 0.035 * h) / 2 - 0.02 * h) * k),
-               anchor=(tanda * 0.035, Y(0.21) - torso_y))
-        lebar = 0.052 * h
-        im, panjang = crop_segmen(rgba, siku, ujung, lebar,
-                                  ekst_a=0.015 * h, ekst_b=2)
+               (lebar_atas * k, (panjang + 0.047 * h) * k),
+               (-geser * k, ((panjang + 0.047 * h) / 2 - 0.032 * h) * k),
+               anchor=(tanda * 0.035, Y(cfg['bahu']) - torso_y))
+        im, panjang = crop_segmen(rgba, siku, ujung, lebar_bawah,
+                                  ekst_a=0.025 * h, ekst_b=2, geser=geser)
+        im = taper_segmen(im, lebar_bawah / 2 - geser, 0.50, 0.38)
         simpan('armLower' + sisi, im,
-               (lebar * k, (panjang + 0.015 * h + 2) * k),
-               (0, ((panjang + 0.015 * h + 2) / 2 - 0.015 * h) * k))
-    # badan profil (lengan dihapus)
-    kotak_torso = (dada[0] - 0.02 * h, f(cfg['leher'] - 0.015), dada[1] + 0.02 * h,
-                   f(cfg['torsoBawah']))
+               (lebar_bawah * k, (panjang + 0.025 * h + 2) * k),
+               (-geser * k,
+                ((panjang + 0.025 * h + 2) / 2 - 0.025 * h) * k))
+    # badan profil (lengan + sisa dagu dihapus, tutup bahu dipertahankan)
+    kotak_torso = (dada[0] - 0.02 * h, f(cfg['leher'] - 0.015),
+                   dada[1] + 0.02 * h, f(cfg['torsoBawah']))
     im_torso, (a, b, c, d) = crop_kotak(rgba, kotak_torso)
-    im_torso = hapus_segmen(im_torso, (bahu[0] - a, bahu[1] - b),
-                            (ujung[0] - a, ujung[1] - b), 0.058 * h)
+    im_torso = hapus_dagu(im_torso, cx - a, f(cfg['bahu'] - 0.005) - b,
+                          cfg['leherSetengah'] * 1.25 * h)
+    mulai = tuple(np.array(bahu) + (np.array(siku) - np.array(bahu)) * 0.25)
+    im_torso = tambal_segmen(im_torso, (mulai[0] - a, mulai[1] - b),
+                             (ujung[0] - a, ujung[1] - b), lebar_bawah * 0.66)
     simpan('torso', im_torso, ((c - a) * k, (d - b) * k),
            ((cx - (a + c) / 2) * k, ((b + d) / 2 - f(cfg['pinggul'])) * k))
-    # kaki dekat (celana pendek + betis + sandal profil), dipakai dua sisi
-    runs_paha = [r for r in runs_baris(alpha, f(0.60))
+    # kaki dekat dipakai dua sisi
+    leg_upper_bawah = cfg['legUpperBawah'] or (cfg['lutut'] + 0.03)
+    y_paha = min(0.68, max(0.55, cfg['legAtas'] + 0.07))
+    runs_paha = [r for r in runs_baris(alpha, f(y_paha))
                  if r[0] < x1 and r[1] > x0]
     paha = max(runs_paha, key=lambda r: r[1] - r[0])
     for sisi, tanda in (('L', 1), ('R', -1)):
         im, (a, b, c, d) = crop_kotak(
-            rgba, (paha[0] - 3, f(cfg['legAtas']), paha[1] + 3,
-                   f(cfg['legUpperBawah'])))
-        im = hapus_segmen(im, (siku[0] - a, siku[1] - b),
-                          (ujung[0] - a, ujung[1] - b), 0.055 * h)
+            rgba, (paha[0] - 3, f(cfg['legAtas'] - 0.02), paha[1] + 3,
+                   f(leg_upper_bawah)))
+        im = tambal_segmen(im, (siku[0] - a, siku[1] - b),
+                           (ujung[0] - a, ujung[1] - b), lebar_bawah * 0.6)
         simpan('legUpper' + sisi, im, ((c - a) * k, (d - b) * k),
                ((cx - (a + c) / 2) * k,
                 ((b + d) / 2 - f(cfg['pinggul'])) * k),
                anchor=(tanda * 0.04, 0))
-        runs_betis = [r for r in runs_baris(alpha, f(0.83))
-                      if r[0] < x1 and r[1] > x0]
-        betis = max(runs_betis, key=lambda r: r[1] - r[0])
-        kotak_entri('legLower' + sisi,
-                    (betis[0] - 3, f(cfg['legUpperBawah'] - 0.015),
-                     betis[1] + 3, f(cfg['pergelanganY'] + 0.01)),
-                    (cx, f(cfg['lutut'])))
+        if cfg['legLowerAda']:
+            runs_betis = [r for r in runs_baris(
+                alpha, f((leg_upper_bawah + cfg['pergelanganY']) / 2))
+                if r[0] < x1 and r[1] > x0]
+            betis = max(runs_betis, key=lambda r: r[1] - r[0])
+            kotak_entri('legLower' + sisi,
+                        (betis[0] - 3,
+                         f(min(leg_upper_bawah - 0.015,
+                               cfg['lutut'] - 0.025)),
+                         betis[1] + 3, f(cfg['pergelanganY'] + 0.01)),
+                        (cx, f(cfg['lutut'])))
+        feet_atas = cfg['feetAtas'] or (cfg['pergelanganY'] - 0.01)
         runs_kaki = [r for r in runs_baris(alpha, f(0.975))
                      if r[0] < x1 and r[1] > x0]
         kaki = max(runs_kaki, key=lambda r: r[1] - r[0])
         kotak_entri('feet' + sisi,
-                    (kaki[0] - 3, f(cfg['pergelanganY'] - 0.01),
-                     kaki[1] + 3, y1),
+                    (kaki[0] - 3, f(feet_atas - 0.015), kaki[1] + 3, y1),
                     (cx, f(cfg['pergelanganY'])))
     return bagian
 
@@ -598,9 +905,15 @@ def main():
     sheet_warga = sys.argv[2] if len(sys.argv) > 2 else \
         os.path.expanduser('~/workspace/user/media_library/image/'
                            'Gemini_Generated_Image_ivv5krivv5krivv5.jpg')
+    sheet_sb1 = sys.argv[3] if len(sys.argv) > 3 else \
+        os.path.join(AKAR, 'docs', 'aset', 'warga-samping-belakang-1.png')
+    sheet_sb2 = sys.argv[4] if len(sys.argv) > 4 else \
+        os.path.join(AKAR, 'docs', 'aset', 'warga-samping-belakang-2.png')
     lembar = {}
     for nama, path, jenis in (('pemuda', sheet_pemuda, 'abu'),
-                              ('warga', sheet_warga, 'putih')):
+                              ('warga', sheet_warga, 'putih'),
+                              ('sb1', sheet_sb1, 'putih'),
+                              ('sb2', sheet_sb2, 'putih')):
         rgba = matte(path, jenis)
         komps, lab = komponen(rgba, min_area=2500)
         lembar[nama] = (rgba, komps, lab)
@@ -608,10 +921,12 @@ def main():
         for c in komps:
             print('   x %d..%d y %d..%d area %d' % (c[0], c[2], c[1], c[3], c[4]))
 
-    # karakter badan utuh = komponen terbesar per sheet (urutan x)
+    # karakter badan utuh = komponen terbesar per sheet (urutan x);
+    # sheet samping/belakang hanya berisi 6 figur (anak lebih kecil)
     badan = {}
     for nama, (rgba, komps, lab) in lembar.items():
-        besar = sorted([c for c in komps if c[4] > 50000],
+        ambang = 20000 if nama in ('sb1', 'sb2') else 50000
+        besar = sorted([c for c in komps if c[4] > ambang],
                        key=lambda c: c[0])
         badan[nama] = besar
         print(nama, 'badan:', [(c[0], c[1], c[2], c[3]) for c in besar])
@@ -634,23 +949,34 @@ def main():
         # thumbnail badan utuh
         thumb, _ = crop_kotak(bersih, kotak)
         simpan_png(thumb, os.path.join(dir_char, 'thumbnail.png'), maks=512)
-        # pemuda: varian samping + belakang asli dari turnaround
+        # varian samping + belakang asli: pemuda dari turnaround-nya,
+        # 6 warga dari sheet sb1/sb2. Skala per varian T/tinggi figur
+        # supaya tinggi total sama dengan tampak depan.
         if cid == 'pemuda-kuning':
-            for awalan, indeks in (('belakang-', 2),):
-                kotak_v = badan['pemuda'][indeks][:4]
-                bersih_v = hanya_komponen(rgba, lab,
-                                          badan['pemuda'][indeks][5])
-                bv, _, _, _ = potong_badan(bersih_v, kotak_v, cfg,
-                                           dir_parts, awalan, k)
-                for nama_bagian, e in bv.items():
-                    if nama_bagian in bagian:
-                        bagian[nama_bagian]['belakang'] = e
-            kotak_s = badan['pemuda'][1][:4]
-            bersih_s = hanya_komponen(rgba, lab, badan['pemuda'][1][5])
-            bs = potong_samping_pemuda(bersih_s, kotak_s, cfg, dir_parts, k)
-            for nama_bagian, e in bs.items():
+            sumber_varian = [('belakang', 'pemuda', 2, {}),
+                             ('samping', 'pemuda', 1, cfg.get('samping', {}))]
+        else:
+            sheet_sb, idx_samping, idx_belakang = cfg['sb']
+            sumber_varian = [
+                ('belakang', sheet_sb, idx_belakang,
+                 cfg.get('belakang', {})),
+                ('samping', sheet_sb, idx_samping, cfg.get('samping', {}))]
+        for arah, sheet_v, indeks_v, override in sumber_varian:
+            rgba_v, _, lab_v = lembar[sheet_v]
+            comp_v = badan[sheet_v][indeks_v]
+            kotak_v = comp_v[:4]
+            bersih_v = hanya_komponen(rgba_v, lab_v, comp_v[5])
+            cfg_v = dict(cfg)
+            cfg_v.update(override)
+            k_v = T / (kotak_v[3] - kotak_v[1])
+            if arah == 'belakang':
+                bv, _, _, _ = potong_badan(bersih_v, kotak_v, cfg_v,
+                                           dir_parts, 'belakang-', k_v)
+            else:
+                bv = potong_samping(bersih_v, kotak_v, cfg_v, dir_parts, k_v)
+            for nama_bagian, e in bv.items():
                 if nama_bagian in bagian:
-                    bagian[nama_bagian]['samping'] = e
+                    bagian[nama_bagian][arah] = e
         # ekspresi kepala dari potongan user
         ekspresi = {}
         peta_ekspresi = {
@@ -668,14 +994,30 @@ def main():
             comp = cari_komponen(komps_s, CARI[sheet][kunci])
             kepala = hanya_komponen(rgba_s, lab_s, comp[5])
             im, (a, b, c, d) = crop_kotak(kepala, comp[:4])
+            # skala wajah: tinggi ekspresi = kepala badan tanpa stub;
+            # stub leher dari potongan depan ditempel di bawah dagu
+            # (kepala ekspresi warga terpotong di dagu di sheet) supaya
+            # overlap kerah sama seperti kepala netral
+            tinggi_wajah_u = (cfg['leher'] + 0.012) * T
+            lebar_u = tinggi_wajah_u * (c - a) / (d - b)
+            px_per_u = (d - b) / tinggi_wajah_u
+            stub = info_kepala['stub']
+            stub_w = max(2, round(cfg['leherSetengah'] * 2 * 1.7 * T
+                                  * px_per_u))
+            stub_h = max(2, round(0.06 * T * px_per_u))
+            kanvas = Image.new('RGBA', (c - a, (d - b) +
+                                        round(0.038 * T * px_per_u)),
+                               (0, 0, 0, 0))
+            kanvas.paste(stub.resize((stub_w, stub_h), Image.LANCZOS),
+                         ((c - a - stub_w) // 2, kanvas.height - stub_h),
+                         stub.resize((stub_w, stub_h), Image.LANCZOS))
+            kanvas.paste(im, (0, 0), im)
             berkas = 'head-%s.png' % nama_eks
-            simpan_png(im, os.path.join(dir_parts, berkas))
-            # skala: tinggi kepala ekspresi = tinggi kepala badan
-            tinggi_u = info_kepala['tinggi_px'] * k
-            lebar_u = tinggi_u * (c - a) / (d - b)
+            simpan_png(kanvas, os.path.join(dir_parts, berkas))
+            tinggi_u = tinggi_wajah_u + 0.038 * T
             ekspresi[nama_eks] = entri(
                 'assets/characters/%s/parts/%s' % (cid, berkas),
-                (lebar_u, tinggi_u), (0, -tinggi_u / 2 + 0.012 * h * k))
+                (lebar_u, tinggi_u), (0, 0.05 * T - tinggi_u / 2))
         # mulut lip-sync overlay: anchor di mulut gambar asli
         rig['mouth'] = {'anchor': [0, r3(info_kepala['mulut_y'] -
                                          info_kepala['leher_y'])],

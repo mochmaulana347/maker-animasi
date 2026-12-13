@@ -65,13 +65,24 @@ for (const id of PRESET_ASET) {
   cek(id + ' thumbnail ada', srcAda(v.karakter.thumbnail));
 }
 
-console.log('Pemuda directional + ekspresi');
+console.log('Directional samping/belakang + stub leher + ekspresi');
 {
   const p = K.PRESET['pemuda-kuning'];
-  cek('varian samping semua bagian wajib',
-    BAGIAN_WAJIB.every(b => p.asetGambar[b].samping));
-  cek('varian belakang semua bagian wajib',
-    BAGIAN_WAJIB.every(b => p.asetGambar[b].belakang));
+  for (const id of PRESET_ASET) {
+    const a = K.PRESET[id].asetGambar;
+    cek(id + ' varian samping semua bagian wajib',
+      BAGIAN_WAJIB.every(b => a[b].samping));
+    cek(id + ' varian belakang semua bagian wajib',
+      BAGIAN_WAJIB.every(b => a[b].belakang));
+    // stub leher: dasar potongan kepala >=0,1 satuan di bawah pivot
+    // leher (overlap kerah) di semua arah + kepala ekspresi, supaya
+    // menengok/angguk/geleng tidak membuka celah
+    const kepala = [a.head, a.head.samping, a.head.belakang,
+      ...Object.values(K.PRESET[id].asetGambarEkspresi || {})];
+    cek(id + ' stub leher kepala semua arah + ekspresi',
+      kepala.every(e => e.ukuran[1] / 2 + e.pivot[1] >= 0.1),
+      kepala.map(e => (e.ukuran[1] / 2 + e.pivot[1]).toFixed(3)).join(','));
+  }
   for (const eks of ['senang', 'sedih', 'kaget', 'marah'])
     cek('kepala ekspresi ' + eks,
       !!K.pilihKepalaEkspresi(p, eks));

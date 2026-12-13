@@ -1,0 +1,258 @@
+{
+ "versi": 1,
+ "id": "bapak-ronda-2d",
+ "nama": "Bapak Ronda / Linmas (aset 2D)",
+ "proporsi": {
+  "kepala": 1,
+  "lebarBadan": 1,
+  "panjangLengan": 1,
+  "panjangKaki": 1.044
+ },
+ "warna": {
+  "kulit": "#c98d5f",
+  "rambut": "#1d1712",
+  "pakaian": "#5a7a4a",
+  "celana": "#5a7a4a",
+  "aksesori": "#3f5a34",
+  "outline": "#1e2420"
+ },
+ "outline": {
+  "tebal": 3.2,
+  "warna": "#1e2420"
+ },
+ "model": {
+  "mata": "oval",
+  "alis": "lengkung",
+  "mulut": "kecil",
+  "aksesori": "tidak-ada",
+  "rambut": "topi",
+  "pakaian": "kemeja",
+  "celana": "panjang"
+ },
+ "ekspresiBawaan": "netral",
+ "rig": {
+  "neck": {
+   "anchor": [
+    0,
+    0.878
+   ]
+  },
+  "head": {
+   "anchor": [
+    0,
+    0
+   ]
+  },
+  "armLowerR": {
+   "anchor": [
+    0,
+    -0.341
+   ]
+  },
+  "handR": {
+   "anchor": [
+    0,
+    -0.405
+   ]
+  },
+  "armLowerL": {
+   "anchor": [
+    0,
+    -0.341
+   ]
+  },
+  "handL": {
+   "anchor": [
+    0,
+    -0.405
+   ]
+  },
+  "legLowerR": {
+   "anchor": [
+    0,
+    -0.523
+   ]
+  },
+  "feetR": {
+   "anchor": [
+    0,
+    -0.389
+   ]
+  },
+  "legLowerL": {
+   "anchor": [
+    0,
+    -0.523
+   ]
+  },
+  "feetL": {
+   "anchor": [
+    0,
+    -0.389
+   ]
+  },
+  "mouth": {
+   "anchor": [
+    0,
+    0.142
+   ],
+   "ukuran": [
+    0.17,
+    0.11
+   ]
+  }
+ },
+ "asetSVG": {},
+ "asetGambar": {
+  "head": {
+   "src": "assets/characters/bapak-ronda-2d/parts/head.png",
+   "ukuran": [
+    0.442,
+    0.529
+   ],
+   "pivot": [
+    0.0,
+    -0.231
+   ]
+  },
+  "armUpperR": {
+   "src": "assets/characters/bapak-ronda-2d/parts/armUpperR.png",
+   "ukuran": [
+    0.362,
+    0.434
+   ],
+   "pivot": [
+    -0.08,
+    0.164
+   ],
+   "anchor": [
+    -0.341,
+    0.838
+   ]
+  },
+  "armLowerR": {
+   "src": "assets/characters/bapak-ronda-2d/parts/armLowerR.png",
+   "ukuran": [
+    0.228,
+    0.608
+   ],
+   "pivot": [
+    -0.054,
+    0.264
+   ]
+  },
+  "armUpperL": {
+   "src": "assets/characters/bapak-ronda-2d/parts/armUpperL.png",
+   "ukuran": [
+    0.362,
+    0.434
+   ],
+   "pivot": [
+    0.08,
+    0.164
+   ],
+   "anchor": [
+    0.341,
+    0.838
+   ]
+  },
+  "armLowerL": {
+   "src": "assets/characters/bapak-ronda-2d/parts/armLowerL.png",
+   "ukuran": [
+    0.228,
+    0.608
+   ],
+   "pivot": [
+    0.054,
+    0.264
+   ]
+  },
+  "torso": {
+   "src": "assets/characters/bapak-ronda-2d/parts/torso.png",
+   "ukuran": [
+    0.866,
+    0.897
+   ],
+   "pivot": [
+    0.0,
+    -0.49
+   ]
+  },
+  "legUpperR": {
+   "src": "assets/characters/bapak-ronda-2d/parts/legUpperR.png",
+   "ukuran": [
+    0.32,
+    0.654
+   ],
+   "pivot": [
+    0.004,
+    0.275
+   ],
+   "anchor": [
+    -0.151,
+    0.0
+   ]
+  },
+  "legLowerR": {
+   "src": "assets/characters/bapak-ronda-2d/parts/legLowerR.png",
+   "ukuran": [
+    0.287,
+    0.34
+   ],
+   "pivot": [
+    0.0,
+    0.246
+   ]
+  },
+  "feetR": {
+   "src": "assets/characters/bapak-ronda-2d/parts/feetR.png",
+   "ukuran": [
+    0.28,
+    0.415
+   ],
+   "pivot": [
+    0.122,
+    0.168
+   ]
+  },
+  "legUpperL": {
+   "src": "assets/characters/bapak-ronda-2d/parts/legUpperL.png",
+   "ukuran": [
+    0.324,
+    0.654
+   ],
+   "pivot": [
+    -0.003,
+    0.275
+   ],
+   "anchor": [
+    0.151,
+    0.0
+   ]
+  },
+  "legLowerL": {
+   "src": "assets/characters/bapak-ronda-2d/parts/legLowerL.png",
+   "ukuran": [
+    0.287,
+    0.34
+   ],
+   "pivot": [
+    0.0,
+    0.246
+   ]
+  },
+  "feetL": {
+   "src": "assets/characters/bapak-ronda-2d/parts/feetL.png",
+   "ukuran": [
+    0.283,
+    0.415
+   ],
+   "pivot": [
+    -0.124,
+    0.168
+   ]
+  }
+ },
+ "sembunyikanTanpaGambar": true,
+ "thumbnail": "assets/characters/bapak-ronda-2d/thumbnail.png"
+}

@@ -161,7 +161,11 @@
     'naik-motor': 'motor', 'bersepeda': 'sepeda',
     'mendorong-gerobak': 'gerobak',
   };
-  const PROPERTI = [...new Set(Object.values(PROPERTI_GESTURE))];
+  // + properti potongan gambar user (slot tangan/kepala/torso/pinggul/
+  // punggung di properti.js) yang bisa disebut field "properti" naskah
+  const PROPERTI = [...new Set([...Object.values(PROPERTI_GESTURE),
+    'teko', 'tas-pasar', 'helm', 'topi', 'topi-ronda', 'helm-hijau',
+    'jas-hujan', 'sarung', 'peci'])];
   // katalog untuk panel maker (kelompok -> nama gesture/postur)
   const KATALOG = {
     'Keseharian': ['makan', 'minum', 'menyapu', 'mengepel', 'mencuci',

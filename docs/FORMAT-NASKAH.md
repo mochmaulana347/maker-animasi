@@ -889,6 +889,43 @@ Gaya hybrid: karakter kartun 2D (SVG per bagian tubuh) hidup di panggung
 - `"mode2d": "directional"` (bawaan: depan/samping/belakang mengikuti hadap
   vs kamera) atau `"billboard"` (selalu menghadap kamera). `"gaya": "2d"`
   per pemeran mencampur karakter 2D dengan blok/stickman dalam satu naskah.
+
+### Karakter aset potongan gambar (v2.4.0)
+
+Preset potongan sheet gambar asli (PNG transparan per bagian di
+`ui/assets/characters/<id>/parts/`, dipotong `scripts/potong-aset2d.py`):
+
+```json
+"gayaKarakter": "2d",
+"pemeran": [
+  {"id": "pemuda", "skin": "anak-smp", "karakter2d": "pemuda-kuning", "posisi": [-2, 2]},
+  {"id": "pakrt", "skin": "pak-rt", "karakter2d": "pak-rt-2d", "posisi": [0, 2]},
+  {"id": "ibu", "skin": "ibu-kerudung", "karakter2d": "ibu-kampung-2d", "posisi": [2, 2]}
+]
+```
+
+- Preset: `pemuda-kuning` (depan/samping/belakang asli + ekspresi
+  senang/sedih/kaget/marah), `pak-rt-2d` (senang), `ibu-kampung-2d`
+  (kaget), `kakek-kampung-2d` (sedih), `bapak-ronda-2d`, `ojol-2d`
+  (marah), `anak-kampung-2d`. Tanpa `karakter2d`, skin lama
+  `pak-rt`/`ibu-kerudung`/`kakek-sarung`/`bapak-ronda`/`mas-ojol`/
+  `anak-sd`/`anak-smp` otomatis memakai preset aset ini pada gaya 2d.
+- Ekspresi naskah mengganti kepala dengan potongan ekspresi user bila
+  ada (kerabat terdekat dipakai: tertawa→senang, menangis→sedih,
+  takut→kaget, kesal→marah); selain itu kepala bawaan. Dialog memunculkan
+  overlay mulut kecil di posisi mulut gambar (lip-sync).
+- `properti` potongan gambar (di `aksi`): `kentongan`, `senter`, `sapu`,
+  `ember`, `teko`, `cangkir`, `tas-pasar`, `payung` (di tangan);
+  `helm`, `helm-hijau`, `topi`, `topi-ronda`, `peci` (di kepala);
+  `jas-hujan` (badan), `sarung` (pinggul), `tas` (punggung, pindah ke
+  depan saat tampak belakang). Contoh lengkap:
+  `contoh/13-warga-aset-2d.json`.
+- Data sendiri: `karakter2dData` boleh membawa
+  `asetGambar: {"head": {"src": "assets/.../head.png" | "data:image/png;base64,...", "ukuran": [w, h], "pivot": [x, y], "anchor": [x, y], "samping": {...}, "belakang": {...}}, "torso": ..., ...}`,
+  `asetGambarEkspresi: {"happy": {"src": ...}, "sad": ...}` dan
+  `"sembunyikanTanpaGambar": true` (bagian tanpa potongan disembunyikan;
+  wajah/rambut menyatu di potongan kepala). Ukuran/pivot dalam satuan
+  rig (tinggi karakter ±2,68), pivot = titik sendi relatif pusat plane.
 - Animasi prosedural: gait foot-planting anti sliding, IK tangan/kaki,
   weight shift, anticipation/follow-through, secondary motion, blink,
   eye tracking, state machine idle/jalan/lari/bicara/duduk/reach/gesture.

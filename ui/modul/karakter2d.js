@@ -22,7 +22,19 @@
  *     outline:{tebal,warna},
  *     model:{mata,alis,mulut,rambut,aksesori,pakaian,celana},
  *     ekspresiBawaan, rig:{<bagian>:{anchor:[x,y],layer}},
- *     asetSVG:{<bagian>: "<svg ...>...{{kulit}}...</svg>"} }
+ *     asetSVG:{<bagian>: "<svg ...>...{{kulit}}...</svg>"},
+ *     asetGambar:{<bagian>: {src, ukuran:[w,h], pivot:[x,y], anchor:[x,y],
+ *                   samping:{...}, belakang:{...}} | "path/dataURL"},
+ *     asetGambarEkspresi:{happy:{src,ukuran,pivot}, sad:..., ...},
+ *     sembunyikanTanpaGambar: true }
+ * asetGambar adalah jalur aset foto/potongan user: PNG transparan per
+ * bagian (path relatif ui/ atau dataURL), ukuran/pivot plane dalam satuan
+ * rig, anchor sendi opsional, varian samping/belakang untuk directional,
+ * dan kepala ekspresi terpisah (asetGambarEkspresi) yang menggantikan
+ * texture head mengikuti ekspresi. Preset aset potongan sheet user:
+ * pemuda-kuning (depan/samping/belakang + 4 ekspresi), pak-rt-2d,
+ * ibu-kampung-2d, kakek-kampung-2d, bapak-ronda-2d, ojol-2d,
+ * anak-kampung-2d (dibangkitkan scripts/potong-aset2d.py).
  * asetSVG adalah jalur aset user: SVG per bagian dengan placeholder warna
  * {{kulit}} {{rambut}} {{pakaian}} {{celana}} {{aksesori}} {{outline}}
  * yang disubstitusi dari warna karakter. Contoh struktur aset:
@@ -58,7 +70,7 @@
   }
   function slug(teks) {
     return String(teks || 'karakter').toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'karakter';
+      .replace(/[^a-z0-9_-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '') || 'karakter';
   }
 
   const VERSI_SCHEMA = 1;
@@ -175,6 +187,21 @@
     return hasil;
   }
 
+  // Kepala ekspresi dari potongan user: ekspresi persis, atau kerabat
+  // terdekat yang tersedia (tertawa->senang, menangis->sedih, dst).
+  // neutral/tidak ada -> null (kepala bawaan badan dipakai).
+  const CADANGAN_KEPALA = { laughing: 'happy', crying: 'sad',
+    worried: 'sad', scared: 'surprised', embarrassed: 'happy',
+    determined: 'angry', confused: 'surprised', sleepy: 'sad' };
+  function pilihKepalaEkspresi(data, namaEkspresi) {
+    const peta = data && data.asetGambarEkspresi;
+    if (!peta) return null;
+    const kunci = normalisasiEkspresi(namaEkspresi);
+    if (peta[kunci]) return peta[kunci];
+    const cadangan = CADANGAN_KEPALA[kunci];
+    return (cadangan && peta[cadangan]) || null;
+  }
+
   // ================= MULUT (9 bentuk) + model pilihan =================
   const MULUT = ['closed', 'open', 'wide', 'round', 'teeth',
     'smile', 'frown', 'rest', 'small'];
@@ -210,6 +237,15 @@
         rambut: 'helm', aksesori: 'box', pakaian: 'jaket', celana: 'panjang' },
       ekspresiBawaan: 'netral', rig: {}, asetSVG: {},
     },
+    /* MULAI PRESET ASET GAMBAR (dibangkitkan scripts/potong-aset2d.py) */
+    "pak-rt-2d": {"versi": 1, "id": "pak-rt-2d", "nama": "Pak RT (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 1.044}, "warna": {"kulit": "#d99a68", "rambut": "#1d1712", "pakaian": "#8a5a2b", "celana": "#2e2620", "aksesori": "#1d1712", "outline": "#241a12"}, "outline": {"tebal": 3.2, "warna": "#241a12"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "tidak-ada", "rambut": "pendek", "pakaian": "kemeja", "celana": "panjang"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.878]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.34]}, "handR": {"anchor": [0, -0.404]}, "armLowerL": {"anchor": [0, -0.34]}, "handL": {"anchor": [0, -0.404]}, "legLowerR": {"anchor": [0, -0.563]}, "feetR": {"anchor": [0, -0.523]}, "legLowerL": {"anchor": [0, -0.563]}, "feetL": {"anchor": [0, -0.523]}, "mouth": {"anchor": [0, 0.142], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/pak-rt-2d/parts/head.png", "ukuran": [0.453, 0.527], "pivot": [0.0, -0.232]}, "armUpperR": {"src": "assets/characters/pak-rt-2d/parts/armUpperR.png", "ukuran": [0.362, 0.433], "pivot": [-0.08, 0.163], "anchor": [-0.332, 0.838]}, "armLowerR": {"src": "assets/characters/pak-rt-2d/parts/armLowerR.png", "ukuran": [0.228, 0.606], "pivot": [-0.054, 0.263]}, "armUpperL": {"src": "assets/characters/pak-rt-2d/parts/armUpperL.png", "ukuran": [0.362, 0.433], "pivot": [0.08, 0.163], "anchor": [0.332, 0.838]}, "armLowerL": {"src": "assets/characters/pak-rt-2d/parts/armLowerL.png", "ukuran": [0.228, 0.606], "pivot": [0.054, 0.263]}, "torso": {"src": "assets/characters/pak-rt-2d/parts/torso.png", "ukuran": [0.843, 0.991], "pivot": [0.0, -0.441]}, "legUpperR": {"src": "assets/characters/pak-rt-2d/parts/legUpperR.png", "ukuran": [0.316, 0.601], "pivot": [0.002, 0.341], "anchor": [-0.151, 0.0]}, "legLowerR": {"src": "assets/characters/pak-rt-2d/parts/legLowerR.png", "ukuran": [0.252, 0.474], "pivot": [0.0, 0.312]}, "feetR": {"src": "assets/characters/pak-rt-2d/parts/feetR.png", "ukuran": [0.262, 0.228], "pivot": [0.129, 0.087]}, "legUpperL": {"src": "assets/characters/pak-rt-2d/parts/legUpperL.png", "ukuran": [0.316, 0.601], "pivot": [0.0, 0.341], "anchor": [0.149, 0.0]}, "legLowerL": {"src": "assets/characters/pak-rt-2d/parts/legLowerL.png", "ukuran": [0.249, 0.474], "pivot": [0.0, 0.312]}, "feetL": {"src": "assets/characters/pak-rt-2d/parts/feetL.png", "ukuran": [0.262, 0.228], "pivot": [-0.128, 0.087]}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/pak-rt-2d/thumbnail.png", "asetGambarEkspresi": {"happy": {"src": "assets/characters/pak-rt-2d/parts/head-happy.png", "ukuran": [0.405, 0.528], "pivot": [0.0, -0.232]}}},
+    "ibu-kampung-2d": {"versi": 1, "id": "ibu-kampung-2d", "nama": "Ibu Kampung (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 1.044}, "warna": {"kulit": "#e8b088", "rambut": "#d9b8b0", "pakaian": "#9a6a38", "celana": "#9a6a38", "aksesori": "#d9b8b0", "outline": "#241a12"}, "outline": {"tebal": 3.2, "warna": "#241a12"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "tidak-ada", "rambut": "hijab", "pakaian": "kemeja", "celana": "rok"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.811]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.321]}, "handR": {"anchor": [0, -0.383]}, "armLowerL": {"anchor": [0, -0.321]}, "handL": {"anchor": [0, -0.383]}, "legLowerR": {"anchor": [0, -0.911]}, "feetR": {"anchor": [0, -0.214]}, "legLowerL": {"anchor": [0, -0.911]}, "feetL": {"anchor": [0, -0.214]}, "mouth": {"anchor": [0, 0.174], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/ibu-kampung-2d/parts/head.png", "ukuran": [0.499, 0.594], "pivot": [0.0, -0.266]}, "armUpperR": {"src": "assets/characters/ibu-kampung-2d/parts/armUpperR.png", "ukuran": [0.295, 0.415], "pivot": [-0.08, 0.154], "anchor": [-0.317, 0.797]}, "armLowerR": {"src": "assets/characters/ibu-kampung-2d/parts/armLowerR.png", "ukuran": [0.228, 0.585], "pivot": [-0.054, 0.252]}, "armUpperL": {"src": "assets/characters/ibu-kampung-2d/parts/armUpperL.png", "ukuran": [0.295, 0.415], "pivot": [0.08, 0.154], "anchor": [0.317, 0.797]}, "armLowerL": {"src": "assets/characters/ibu-kampung-2d/parts/armLowerL.png", "ukuran": [0.228, 0.585], "pivot": [0.054, 0.252]}, "torso": {"src": "assets/characters/ibu-kampung-2d/parts/torso.png", "ukuran": [0.802, 0.869], "pivot": [0.0, -0.435]}, "legUpperR": {"src": "assets/characters/ibu-kampung-2d/parts/legUpperR.png", "ukuran": [0.366, 1.14], "pivot": [0.004, 0.516], "anchor": [-0.172, 0.0]}, "feetR": {"src": "assets/characters/ibu-kampung-2d/parts/feetR.png", "ukuran": [0.246, 0.2], "pivot": [0.046, 0.061]}, "legUpperL": {"src": "assets/characters/ibu-kampung-2d/parts/legUpperL.png", "ukuran": [0.369, 1.14], "pivot": [-0.004, 0.516], "anchor": [0.174, 0.0]}, "feetL": {"src": "assets/characters/ibu-kampung-2d/parts/feetL.png", "ukuran": [0.246, 0.2], "pivot": [-0.044, 0.061]}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/ibu-kampung-2d/thumbnail.png", "asetGambarEkspresi": {"surprised": {"src": "assets/characters/ibu-kampung-2d/parts/head-surprised.png", "ukuran": [0.452, 0.595], "pivot": [0.0, -0.265]}}},
+    "kakek-kampung-2d": {"versi": 1, "id": "kakek-kampung-2d", "nama": "Kakek Kampung (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 1.044}, "warna": {"kulit": "#d99a68", "rambut": "#e8e2d4", "pakaian": "#d8cbb2", "celana": "#8a6238", "aksesori": "#1d1712", "outline": "#241a12"}, "outline": {"tebal": 3.2, "warna": "#241a12"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "tidak-ada", "rambut": "pendek", "pakaian": "kemeja", "celana": "panjang"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.878]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.34]}, "handR": {"anchor": [0, -0.404]}, "armLowerL": {"anchor": [0, -0.34]}, "handL": {"anchor": [0, -0.404]}, "legLowerR": {"anchor": [0, -0.965]}, "feetR": {"anchor": [0, -0.174]}, "legLowerL": {"anchor": [0, -0.965]}, "feetL": {"anchor": [0, -0.174]}, "mouth": {"anchor": [0, 0.142], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/kakek-kampung-2d/parts/head.png", "ukuran": [0.455, 0.528], "pivot": [0.0, -0.232]}, "armUpperR": {"src": "assets/characters/kakek-kampung-2d/parts/armUpperR.png", "ukuran": [0.362, 0.434], "pivot": [-0.08, 0.163], "anchor": [-0.32, 0.838]}, "armLowerR": {"src": "assets/characters/kakek-kampung-2d/parts/armLowerR.png", "ukuran": [0.228, 0.607], "pivot": [-0.054, 0.263]}, "armUpperL": {"src": "assets/characters/kakek-kampung-2d/parts/armUpperL.png", "ukuran": [0.362, 0.434], "pivot": [0.08, 0.163], "anchor": [0.32, 0.838]}, "armLowerL": {"src": "assets/characters/kakek-kampung-2d/parts/armLowerL.png", "ukuran": [0.228, 0.607], "pivot": [0.054, 0.263]}, "torso": {"src": "assets/characters/kakek-kampung-2d/parts/torso.png", "ukuran": [0.812, 0.993], "pivot": [0.0, -0.442]}, "legUpperR": {"src": "assets/characters/kakek-kampung-2d/parts/legUpperR.png", "ukuran": [0.33, 0.923], "pivot": [0.003, 0.502], "anchor": [-0.154, 0.0]}, "legLowerR": {"src": "assets/characters/kakek-kampung-2d/parts/legLowerR.png", "ukuran": [0.146, 0.205], "pivot": [0.0, 0.098]}, "feetR": {"src": "assets/characters/kakek-kampung-2d/parts/feetR.png", "ukuran": [0.267, 0.187], "pivot": [0.1, 0.054]}, "legUpperL": {"src": "assets/characters/kakek-kampung-2d/parts/legUpperL.png", "ukuran": [0.326, 0.923], "pivot": [-0.004, 0.502], "anchor": [0.154, 0.0]}, "legLowerL": {"src": "assets/characters/kakek-kampung-2d/parts/legLowerL.png", "ukuran": [0.146, 0.205], "pivot": [0.0, 0.098]}, "feetL": {"src": "assets/characters/kakek-kampung-2d/parts/feetL.png", "ukuran": [0.267, 0.187], "pivot": [-0.103, 0.054]}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/kakek-kampung-2d/thumbnail.png", "asetGambarEkspresi": {"sad": {"src": "assets/characters/kakek-kampung-2d/parts/head-sad.png", "ukuran": [0.41, 0.528], "pivot": [0.0, -0.232]}}},
+    "bapak-ronda-2d": {"versi": 1, "id": "bapak-ronda-2d", "nama": "Bapak Ronda / Linmas (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 1.044}, "warna": {"kulit": "#c98d5f", "rambut": "#1d1712", "pakaian": "#5a7a4a", "celana": "#5a7a4a", "aksesori": "#3f5a34", "outline": "#1e2420"}, "outline": {"tebal": 3.2, "warna": "#1e2420"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "tidak-ada", "rambut": "topi", "pakaian": "kemeja", "celana": "panjang"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.878]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.341]}, "handR": {"anchor": [0, -0.405]}, "armLowerL": {"anchor": [0, -0.341]}, "handL": {"anchor": [0, -0.405]}, "legLowerR": {"anchor": [0, -0.523]}, "feetR": {"anchor": [0, -0.389]}, "legLowerL": {"anchor": [0, -0.523]}, "feetL": {"anchor": [0, -0.389]}, "mouth": {"anchor": [0, 0.142], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/bapak-ronda-2d/parts/head.png", "ukuran": [0.442, 0.529], "pivot": [0.0, -0.231]}, "armUpperR": {"src": "assets/characters/bapak-ronda-2d/parts/armUpperR.png", "ukuran": [0.362, 0.434], "pivot": [-0.08, 0.164], "anchor": [-0.341, 0.838]}, "armLowerR": {"src": "assets/characters/bapak-ronda-2d/parts/armLowerR.png", "ukuran": [0.228, 0.608], "pivot": [-0.054, 0.264]}, "armUpperL": {"src": "assets/characters/bapak-ronda-2d/parts/armUpperL.png", "ukuran": [0.362, 0.434], "pivot": [0.08, 0.164], "anchor": [0.341, 0.838]}, "armLowerL": {"src": "assets/characters/bapak-ronda-2d/parts/armLowerL.png", "ukuran": [0.228, 0.608], "pivot": [0.054, 0.264]}, "torso": {"src": "assets/characters/bapak-ronda-2d/parts/torso.png", "ukuran": [0.866, 0.897], "pivot": [0.0, -0.49]}, "legUpperR": {"src": "assets/characters/bapak-ronda-2d/parts/legUpperR.png", "ukuran": [0.32, 0.654], "pivot": [0.004, 0.275], "anchor": [-0.151, 0.0]}, "legLowerR": {"src": "assets/characters/bapak-ronda-2d/parts/legLowerR.png", "ukuran": [0.287, 0.34], "pivot": [0.0, 0.246]}, "feetR": {"src": "assets/characters/bapak-ronda-2d/parts/feetR.png", "ukuran": [0.28, 0.415], "pivot": [0.122, 0.168]}, "legUpperL": {"src": "assets/characters/bapak-ronda-2d/parts/legUpperL.png", "ukuran": [0.324, 0.654], "pivot": [-0.003, 0.275], "anchor": [0.151, 0.0]}, "legLowerL": {"src": "assets/characters/bapak-ronda-2d/parts/legLowerL.png", "ukuran": [0.287, 0.34], "pivot": [0.0, 0.246]}, "feetL": {"src": "assets/characters/bapak-ronda-2d/parts/feetL.png", "ukuran": [0.283, 0.415], "pivot": [-0.124, 0.168]}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/bapak-ronda-2d/thumbnail.png"},
+    "ojol-2d": {"versi": 1, "id": "ojol-2d", "nama": "Pemuda Ojol (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 1.044}, "warna": {"kulit": "#e0a878", "rambut": "#1d1712", "pakaian": "#22b84a", "celana": "#2e3a4a", "aksesori": "#159a38", "outline": "#1e2420"}, "outline": {"tebal": 3.2, "warna": "#1e2420"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "tidak-ada", "rambut": "pendek", "pakaian": "jaket", "celana": "panjang"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.878]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.338]}, "handR": {"anchor": [0, -0.472]}, "armLowerL": {"anchor": [0, -0.338]}, "handL": {"anchor": [0, -0.472]}, "legLowerR": {"anchor": [0, -0.563]}, "feetR": {"anchor": [0, -0.509]}, "legLowerL": {"anchor": [0, -0.563]}, "feetL": {"anchor": [0, -0.509]}, "mouth": {"anchor": [0, 0.142], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/ojol-2d/parts/head.png", "ukuran": [0.453, 0.528], "pivot": [0.0, -0.232]}, "armUpperR": {"src": "assets/characters/ojol-2d/parts/armUpperR.png", "ukuran": [0.322, 0.432], "pivot": [-0.08, 0.162], "anchor": [-0.33, 0.838]}, "armLowerR": {"src": "assets/characters/ojol-2d/parts/armLowerR.png", "ukuran": [0.228, 0.674], "pivot": [-0.054, 0.297]}, "armUpperL": {"src": "assets/characters/ojol-2d/parts/armUpperL.png", "ukuran": [0.322, 0.432], "pivot": [0.08, 0.162], "anchor": [0.33, 0.838]}, "armLowerL": {"src": "assets/characters/ojol-2d/parts/armLowerL.png", "ukuran": [0.228, 0.674], "pivot": [0.054, 0.297]}, "torso": {"src": "assets/characters/ojol-2d/parts/torso.png", "ukuran": [0.839, 0.937], "pivot": [0.0, -0.468]}, "legUpperR": {"src": "assets/characters/ojol-2d/parts/legUpperR.png", "ukuran": [0.288, 0.656], "pivot": [0.0, 0.315], "anchor": [-0.147, 0.0]}, "legLowerR": {"src": "assets/characters/ojol-2d/parts/legLowerR.png", "ukuran": [0.213, 0.464], "pivot": [0.0, 0.306]}, "feetR": {"src": "assets/characters/ojol-2d/parts/feetR.png", "ukuran": [0.271, 0.254], "pivot": [0.13, 0.088]}, "legUpperL": {"src": "assets/characters/ojol-2d/parts/legUpperL.png", "ukuran": [0.291, 0.656], "pivot": [0.0, 0.315], "anchor": [0.149, 0.0]}, "legLowerL": {"src": "assets/characters/ojol-2d/parts/legLowerL.png", "ukuran": [0.217, 0.464], "pivot": [0.0, 0.306]}, "feetL": {"src": "assets/characters/ojol-2d/parts/feetL.png", "ukuran": [0.267, 0.254], "pivot": [-0.134, 0.088]}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/ojol-2d/thumbnail.png", "asetGambarEkspresi": {"angry": {"src": "assets/characters/ojol-2d/parts/head-angry.png", "ukuran": [0.416, 0.528], "pivot": [0.0, -0.232]}}},
+    "anak-kampung-2d": {"versi": 1, "id": "anak-kampung-2d", "nama": "Anak Kampung (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 0.981}, "warna": {"kulit": "#eab086", "rambut": "#241a12", "pakaian": "#f2ead8", "celana": "#7a6a58", "aksesori": "#8a5a3a", "outline": "#241a12"}, "outline": {"tebal": 3.2, "warna": "#241a12"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "ransel", "rambut": "pendek", "pakaian": "kaos", "celana": "pendek"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.864]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.352]}, "handR": {"anchor": [0, -0.421]}, "armLowerL": {"anchor": [0, -0.352]}, "handL": {"anchor": [0, -0.421]}, "legLowerR": {"anchor": [0, -0.442]}, "feetR": {"anchor": [0, -0.576]}, "legLowerL": {"anchor": [0, -0.442]}, "feetL": {"anchor": [0, -0.576]}, "mouth": {"anchor": [0, 0.161], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/anak-kampung-2d/parts/head.png", "ukuran": [0.646, 0.611], "pivot": [0.0, -0.271]}, "armUpperR": {"src": "assets/characters/anak-kampung-2d/parts/armUpperR.png", "ukuran": [0.362, 0.445], "pivot": [-0.08, 0.169], "anchor": [-0.265, 0.824]}, "armLowerR": {"src": "assets/characters/anak-kampung-2d/parts/armLowerR.png", "ukuran": [0.228, 0.626], "pivot": [-0.054, 0.273]}, "armUpperL": {"src": "assets/characters/anak-kampung-2d/parts/armUpperL.png", "ukuran": [0.362, 0.445], "pivot": [0.08, 0.169], "anchor": [0.265, 0.824]}, "armLowerL": {"src": "assets/characters/anak-kampung-2d/parts/armLowerL.png", "ukuran": [0.228, 0.626], "pivot": [0.054, 0.273]}, "torso": {"src": "assets/characters/anak-kampung-2d/parts/torso.png", "ukuran": [0.673, 0.952], "pivot": [0.0, -0.451]}, "legUpperR": {"src": "assets/characters/anak-kampung-2d/parts/legUpperR.png", "ukuran": [0.332, 0.364], "pivot": [0.004, 0.194], "anchor": [-0.153, 0.0]}, "legLowerR": {"src": "assets/characters/anak-kampung-2d/parts/legLowerR.png", "ukuran": [0.206, 0.673], "pivot": [0.0, 0.265]}, "feetR": {"src": "assets/characters/anak-kampung-2d/parts/feetR.png", "ukuran": [0.278, 0.229], "pivot": [0.135, 0.087]}, "legUpperL": {"src": "assets/characters/anak-kampung-2d/parts/legUpperL.png", "ukuran": [0.328, 0.364], "pivot": [-0.004, 0.194], "anchor": [0.15, 0.0]}, "legLowerL": {"src": "assets/characters/anak-kampung-2d/parts/legLowerL.png", "ukuran": [0.206, 0.673], "pivot": [0.0, 0.265]}, "feetL": {"src": "assets/characters/anak-kampung-2d/parts/feetL.png", "ukuran": [0.283, 0.229], "pivot": [-0.135, 0.087]}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/anak-kampung-2d/thumbnail.png"},
+    "pemuda-kuning": {"versi": 1, "id": "pemuda-kuning", "nama": "Pemuda Kaos Kuning (aset 2D)", "proporsi": {"kepala": 1, "lebarBadan": 1, "panjangLengan": 1, "panjangKaki": 1.044}, "warna": {"kulit": "#d99a68", "rambut": "#2b2118", "pakaian": "#d99a2b", "celana": "#33526e", "aksesori": "#3f5a4a", "outline": "#241a12"}, "outline": {"tebal": 3.2, "warna": "#241a12"}, "model": {"mata": "oval", "alis": "lengkung", "mulut": "kecil", "aksesori": "tidak-ada", "rambut": "pendek", "pakaian": "kaos", "celana": "pendek"}, "ekspresiBawaan": "netral", "rig": {"neck": {"anchor": [0, 0.878]}, "head": {"anchor": [0, 0]}, "armLowerR": {"anchor": [0, -0.357]}, "handR": {"anchor": [0, -0.424]}, "armLowerL": {"anchor": [0, -0.357]}, "handL": {"anchor": [0, -0.424]}, "legLowerR": {"anchor": [0, -0.576]}, "feetR": {"anchor": [0, -0.536]}, "legLowerL": {"anchor": [0, -0.576]}, "feetL": {"anchor": [0, -0.536]}, "mouth": {"anchor": [0, 0.142], "ukuran": [0.17, 0.11]}}, "asetSVG": {}, "asetGambar": {"head": {"src": "assets/characters/pemuda-kuning/parts/head.png", "ukuran": [0.478, 0.527], "pivot": [0.0, -0.232], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-head.png", "ukuran": [0.476, 0.527], "pivot": [0.0, -0.231]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-head.png", "ukuran": [0.427, 0.524], "pivot": [-0.009, -0.231]}}, "armUpperR": {"src": "assets/characters/pemuda-kuning/parts/armUpperR.png", "ukuran": [0.362, 0.451], "pivot": [-0.08, 0.172], "anchor": [-0.28, 0.838], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-armUpperR.png", "ukuran": [0.361, 0.449], "pivot": [-0.08, 0.171], "anchor": [-0.279, 0.838]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-armUpperR.png", "ukuran": [0.187, 0.507], "pivot": [0.0, 0.2], "anchor": [-0.035, 0.811]}}, "armLowerR": {"src": "assets/characters/pemuda-kuning/parts/armLowerR.png", "ukuran": [0.228, 0.625], "pivot": [-0.054, 0.272], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-armLowerR.png", "ukuran": [0.227, 0.623], "pivot": [-0.053, 0.271]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-armLowerR.png", "ukuran": [0.139, 0.579], "pivot": [0.0, 0.249]}}, "armUpperL": {"src": "assets/characters/pemuda-kuning/parts/armUpperL.png", "ukuran": [0.362, 0.451], "pivot": [0.08, 0.172], "anchor": [0.28, 0.838], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-armUpperL.png", "ukuran": [0.361, 0.449], "pivot": [0.08, 0.171], "anchor": [0.279, 0.838]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-armUpperL.png", "ukuran": [0.187, 0.507], "pivot": [0.0, 0.2], "anchor": [0.035, 0.811]}}, "armLowerL": {"src": "assets/characters/pemuda-kuning/parts/armLowerL.png", "ukuran": [0.228, 0.625], "pivot": [0.054, 0.272], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-armLowerL.png", "ukuran": [0.227, 0.623], "pivot": [0.053, 0.271]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-armLowerL.png", "ukuran": [0.139, 0.579], "pivot": [0.0, 0.249]}}, "torso": {"src": "assets/characters/pemuda-kuning/parts/torso.png", "ukuran": [0.712, 0.911], "pivot": [0.0, -0.482], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-torso.png", "ukuran": [0.709, 0.909], "pivot": [0.0, -0.482]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-torso.png", "ukuran": [0.456, 0.906], "pivot": [-0.0, -0.481]}}, "legUpperR": {"src": "assets/characters/pemuda-kuning/parts/legUpperR.png", "ukuran": [0.271, 0.564], "pivot": [0.003, 0.241], "anchor": [-0.127, 0.0], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-legUpperR.png", "ukuran": [0.268, 0.561], "pivot": [0.004, 0.241], "anchor": [-0.126, 0.0]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-legUpperR.png", "ukuran": [0.319, 0.558], "pivot": [-0.026, 0.24], "anchor": [-0.04, 0.0]}}, "legLowerR": {"src": "assets/characters/pemuda-kuning/parts/legLowerR.png", "ukuran": [0.162, 0.621], "pivot": [0.0, 0.252], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-legLowerR.png", "ukuran": [0.171, 0.618], "pivot": [0.0, 0.251]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-legLowerR.png", "ukuran": [0.208, 0.655], "pivot": [0.019, 0.234]}}, "feetR": {"src": "assets/characters/pemuda-kuning/parts/feetR.png", "ukuran": [0.236, 0.202], "pivot": [0.111, 0.073], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-feetR.png", "ukuran": [0.245, 0.199], "pivot": [0.075, 0.074]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-feetR.png", "ukuran": [0.41, 0.199], "pivot": [-0.057, 0.074]}}, "legUpperL": {"src": "assets/characters/pemuda-kuning/parts/legUpperL.png", "ukuran": [0.268, 0.564], "pivot": [-0.003, 0.241], "anchor": [0.125, 0.0], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-legUpperL.png", "ukuran": [0.276, 0.561], "pivot": [-0.002, 0.241], "anchor": [0.129, 0.0]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-legUpperL.png", "ukuran": [0.319, 0.558], "pivot": [-0.026, 0.24], "anchor": [0.04, 0.0]}}, "legLowerL": {"src": "assets/characters/pemuda-kuning/parts/legLowerL.png", "ukuran": [0.162, 0.621], "pivot": [0.0, 0.252], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-legLowerL.png", "ukuran": [0.171, 0.618], "pivot": [0.0, 0.251]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-legLowerL.png", "ukuran": [0.208, 0.655], "pivot": [0.019, 0.234]}}, "feetL": {"src": "assets/characters/pemuda-kuning/parts/feetL.png", "ukuran": [0.236, 0.202], "pivot": [-0.11, 0.073], "belakang": {"src": "assets/characters/pemuda-kuning/parts/belakang-feetL.png", "ukuran": [0.242, 0.199], "pivot": [-0.07, 0.074]}, "samping": {"src": "assets/characters/pemuda-kuning/parts/samping-feetL.png", "ukuran": [0.41, 0.199], "pivot": [-0.057, 0.074]}}}, "sembunyikanTanpaGambar": true, "thumbnail": "assets/characters/pemuda-kuning/thumbnail.png", "asetGambarEkspresi": {"happy": {"src": "assets/characters/pemuda-kuning/parts/head-happy.png", "ukuran": [0.383, 0.528], "pivot": [0.0, -0.232]}, "sad": {"src": "assets/characters/pemuda-kuning/parts/head-sad.png", "ukuran": [0.383, 0.528], "pivot": [0.0, -0.232]}, "surprised": {"src": "assets/characters/pemuda-kuning/parts/head-surprised.png", "ukuran": [0.385, 0.528], "pivot": [0.0, -0.232]}, "angry": {"src": "assets/characters/pemuda-kuning/parts/head-angry.png", "ukuran": [0.386, 0.528], "pivot": [0.0, -0.232]}}},
+    /* SELESAI PRESET ASET GAMBAR */
   };
 
   // ================= validasi + migrasi schema =================
@@ -261,6 +297,10 @@
       ekspresiBawaan: ambil('ekspresiBawaan', 'ekspresi', 'expression'),
       rig: obj.rig || {},
       asetSVG: obj.asetSVG || obj.aset || {},
+      asetGambar: obj.asetGambar,
+      asetGambarEkspresi: obj.asetGambarEkspresi,
+      sembunyikanTanpaGambar: obj.sembunyikanTanpaGambar,
+      thumbnail: obj.thumbnail,
     };
   }
   /*
@@ -286,7 +326,8 @@
       outline: { tebal: 3.2, warna: WARNA_BAWAAN.outline },
       model: { mata: 'bulat', alis: 'lengkung', mulut: 'standar',
         rambut: 'pendek', aksesori: 'tidak-ada', pakaian: 'kaos', celana: 'panjang' },
-      ekspresiBawaan: 'netral', rig: {}, asetSVG: {},
+      ekspresiBawaan: 'netral', rig: {}, asetSVG: {}, asetGambar: {},
+      asetGambarEkspresi: {}, sembunyikanTanpaGambar: false,
     };
     if (m.nama !== undefined) {
       if (typeof m.nama === 'string' && m.nama.trim()) k.nama = m.nama.trim();
@@ -370,6 +411,12 @@
             error.push('rig.' + kunci + '.anchor harus [x,y] angka');
           else bersih.anchor = [r.anchor[0], r.anchor[1]];
         }
+        if (r.ukuran !== undefined) {
+          if (!Array.isArray(r.ukuran) || r.ukuran.length !== 2 ||
+              r.ukuran.some(x => typeof x !== 'number' || !isFinite(x) || x <= 0))
+            error.push('rig.' + kunci + '.ukuran harus [w,h] angka positif');
+          else bersih.ukuran = [r.ukuran[0], r.ukuran[1]];
+        }
         if (r.layer !== undefined) {
           if (typeof r.layer !== 'number' || !isFinite(r.layer))
             error.push('rig.' + kunci + '.layer harus angka');
@@ -392,7 +439,61 @@
         else k.asetSVG[kunci] = v;
       }
     }
-    if (typeof m.thumbnail === 'string' && m.thumbnail.length < 300000)
+    // asetGambar: PNG/dataURL per bagian (+ varian samping/belakang)
+    const pasanganAngka = v => Array.isArray(v) && v.length === 2 &&
+      v.every(x => typeof x === 'number' && isFinite(x));
+    const entriGambar = (v, label, bolehArah) => {
+      if (typeof v === 'string' && v.trim()) v = { src: v };
+      if (!v || typeof v !== 'object' || typeof v.src !== 'string' ||
+          !v.src.trim()) {
+        error.push(label + ' harus {src} path/dataURL gambar');
+        return null;
+      }
+      if (v.src.length > 4000000) {
+        error.push(label + '.src terlalu besar (>4MB)');
+        return null;
+      }
+      const e = { src: v.src };
+      for (const kunci of ['ukuran', 'pivot', 'anchor']) {
+        if (v[kunci] === undefined) continue;
+        if (!pasanganAngka(v[kunci]) ||
+            (kunci === 'ukuran' && v[kunci].some(x => x <= 0)))
+          error.push(label + '.' + kunci + ' harus [x,y] angka');
+        else e[kunci] = [v[kunci][0], v[kunci][1]];
+      }
+      if (bolehArah) for (const arah of ['samping', 'belakang']) {
+        if (v[arah] === undefined) continue;
+        const sub = entriGambar(v[arah], label + '.' + arah, false);
+        if (sub) e[arah] = sub;
+      }
+      return e;
+    };
+    if (m.asetGambar !== undefined) {
+      if (!m.asetGambar || typeof m.asetGambar !== 'object' ||
+          Array.isArray(m.asetGambar))
+        error.push('asetGambar harus objek {bagian: {src,ukuran,pivot}}');
+      else for (const kunci of Object.keys(m.asetGambar)) {
+        if (!BAGIAN[kunci]) {
+          error.push('asetGambar.' + kunci + ' bukan bagian dikenal');
+          continue;
+        }
+        const e = entriGambar(m.asetGambar[kunci], 'asetGambar.' + kunci, true);
+        if (e) k.asetGambar[kunci] = e;
+      }
+    }
+    if (m.asetGambarEkspresi !== undefined) {
+      if (!m.asetGambarEkspresi || typeof m.asetGambarEkspresi !== 'object' ||
+          Array.isArray(m.asetGambarEkspresi))
+        error.push('asetGambarEkspresi harus objek {ekspresi: {src,...}}');
+      else for (const kunci of Object.keys(m.asetGambarEkspresi)) {
+        const e = entriGambar(m.asetGambarEkspresi[kunci],
+          'asetGambarEkspresi.' + kunci, false);
+        if (e) k.asetGambarEkspresi[normalisasiEkspresi(kunci)] = e;
+      }
+    }
+    if (m.sembunyikanTanpaGambar !== undefined)
+      k.sembunyikanTanpaGambar = !!m.sembunyikanTanpaGambar;
+    if (typeof m.thumbnail === 'string' && m.thumbnail.length < 4000000)
       k.thumbnail = m.thumbnail; // pratinjau library (creator) ikut tersimpan
     return { sah: error.length === 0, error, karakter: k };
   }
@@ -1339,6 +1440,47 @@
     img.src = url;
     return entri;
   }
+  // Texture dari PNG file/dataURL per bagian; placeholder transparan
+  // (alphaTest menyembunyikan plane sampai gambar termuat).
+  function teksturDariGambar(src, lebarPx, tinggiPx) {
+    const THREE = global.THREE;
+    if (!THREE || typeof document === 'undefined' ||
+        typeof Image === 'undefined')
+      return null;
+    const kunci = 'gambar|' + src + '|' + lebarPx + 'x' + tinggiPx;
+    if (cacheTekstur.has(kunci)) {
+      const ada = cacheTekstur.get(kunci);
+      cacheTekstur.delete(kunci); cacheTekstur.set(kunci, ada);
+      return ada;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = lebarPx; canvas.height = tinggiPx;
+    const ctx = canvas.getContext('2d');
+    const tekstur = new THREE.CanvasTexture(canvas);
+    if (THREE.sRGBEncoding) tekstur.encoding = THREE.sRGBEncoding;
+    tekstur.minFilter = THREE.LinearMipmapLinearFilter;
+    tekstur.magFilter = THREE.LinearFilter;
+    tekstur.anisotropy = 4;
+    const entri = { tekstur, canvas, siap: false };
+    cacheTekstur.set(kunci, entri);
+    while (cacheTekstur.size > MAKS_CACHE_TEKTUR) {
+      const tertua = cacheTekstur.keys().next().value;
+      if (tertua === kunci) break;
+      const lama = cacheTekstur.get(tertua);
+      cacheTekstur.delete(tertua);
+      if (lama && lama.tekstur) lama.tekstur.dispose();
+    }
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, lebarPx, tinggiPx);
+      ctx.drawImage(img, 0, 0, lebarPx, tinggiPx);
+      tekstur.needsUpdate = true;
+      entri.siap = true;
+    };
+    img.onerror = () => { entri.gagal = true; };
+    img.src = src;
+    return entri;
+  }
   const WARNA_DASAR_BAGIAN = {
     head: 'kulit', neck: 'kulit', handL: 'kulit', handR: 'kulit',
     hair: 'rambut', torso: 'pakaian', clothing: 'pakaian',
@@ -1471,6 +1613,10 @@
       this.kontakKiri = true;
       this.kontakKanan = true;
       this.flip = 1; this.flipKini = 1;
+      this.arahKini = 'depan'; // depan|samping|belakang (varian asetGambar)
+      this.kunciKepala = null;
+      this.anchorBahuKini = {};
+      this.propertiSlot = null;
       this.profilKini = 0; this.belakangKini = 0; this.menghadapKini = 1;
       this.kepalaLag = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
       this.rambutLag = { z: 0, v: 0 };
@@ -1487,7 +1633,36 @@
       this.kunciWajah = {};
 
       this.terapkanProporsi();
+      this.terapkanVisibilitasGambar();
       this.segarkanSemuaBagian();
+    }
+
+    // Karakter asetGambar utuh: bagian tanpa potongan (mata/alis/hidung/
+    // rambut/pakaian/tangan) disembunyikan — wajah & rambut sudah menyatu
+    // di potongan kepala. Mulut tetap ada sebagai overlay lip-sync kecil
+    // yang hanya muncul saat bicara.
+    terapkanVisibilitasGambar() {
+      const g = this.data.asetGambar || {};
+      this.punyaGambar = Object.keys(g).length > 0;
+      this.punyaSamping = Object.values(g).some(e => e && e.samping);
+      const sembunyi = this.punyaGambar && this.data.sembunyikanTanpaGambar;
+      for (const nama of DAFTAR_BAGIAN)
+        this.meshBagian[nama].visible =
+          !(sembunyi && !g[nama] && nama !== 'mouth');
+      if (sembunyi) this.meshBagian.mouth.visible = false;
+      const rigMulut = this.data.rig && this.data.rig.mouth;
+      if (rigMulut && rigMulut.ukuran)
+        this.aturGeometriBagian('mouth', rigMulut.ukuran, [0, 0]);
+    }
+    aturGeometriBagian(nama, ukuran, pivot) {
+      const mesh = this.meshBagian[nama];
+      const kunci = ukuran[0] + 'x' + ukuran[1] + '|' + pivot.join(',');
+      if (mesh.userData.geoKunci === kunci) return;
+      mesh.userData.geoKunci = kunci;
+      const geo = new this.THREE.PlaneGeometry(ukuran[0], ukuran[1]);
+      geo.translate(-pivot[0], -pivot[1], 0);
+      mesh.geometry.dispose();
+      mesh.geometry = geo;
     }
 
     // proporsi -> posisi sendi + skala plane (tanpa membuat ulang rig)
@@ -1499,9 +1674,11 @@
       this.skala = this.tinggi / tinggiAlami;
       this.bahuYDunia = (this.pinggulY + DIM.torsoYRel + DIM.bahuYRel) * this.skala;
       S.pinggul.position.y = this.pinggulY;
-      S.kepala.scale.setScalar(p.kepala);
+      const gambarUtuh = this.data.sembunyikanTanpaGambar &&
+        Object.keys(this.data.asetGambar || {}).length > 0;
+      S.kepala.scale.setScalar(gambarUtuh ? 1 : p.kepala);
       for (const nama of ['torso', 'clothing', 'accessory'])
-        this.meshBagian[nama].scale.x = p.lebarBadan;
+        this.meshBagian[nama].scale.x = gambarUtuh ? 1 : p.lebarBadan;
       for (const sisi of ['L', 'R']) {
         const tanda = sisi === 'L' ? 1 : -1;
         S['bahu' + sisi].position.set(tanda * DIM.bahuX * p.lebarBadan,
@@ -1509,22 +1686,31 @@
         S['siku' + sisi].position.set(0, -DIM.lenganAtas * p.panjangLengan, 0);
         S['pergelangan' + sisi].position.set(0,
           -DIM.lenganBawah * p.panjangLengan, 0);
-        this.meshBagian['armUpper' + sisi].scale.y = p.panjangLengan;
-        this.meshBagian['armLower' + sisi].scale.y = p.panjangLengan;
+        this.meshBagian['armUpper' + sisi].scale.y =
+          gambarUtuh ? 1 : p.panjangLengan;
+        this.meshBagian['armLower' + sisi].scale.y =
+          gambarUtuh ? 1 : p.panjangLengan;
         S['pangkal' + sisi].position.set(
           tanda * 0.16 * (0.7 + 0.3 * p.lebarBadan), -0.02, 0);
         S['lutut' + sisi].position.set(0, -DIM.paha * p.panjangKaki, 0);
         S['ankle' + sisi].position.set(0, -DIM.betis * p.panjangKaki, 0);
-        this.meshBagian['legUpper' + sisi].scale.y = p.panjangKaki;
-        this.meshBagian['legLower' + sisi].scale.y = p.panjangKaki;
+        this.meshBagian['legUpper' + sisi].scale.y =
+          gambarUtuh ? 1 : p.panjangKaki;
+        this.meshBagian['legLower' + sisi].scale.y =
+          gambarUtuh ? 1 : p.panjangKaki;
       }
       // override rig dari character.json (anchor/layer per bagian)
       const rig = this.data.rig || {};
       const sendiBagian = {
         armUpperL: S.bahuL, armUpperR: S.bahuR,
+        armLowerL: S.sikuL, armLowerR: S.sikuR,
+        handL: S.pergelanganL, handR: S.pergelanganR,
         legUpperL: S.pangkalL, legUpperR: S.pangkalR,
+        legLowerL: S.lututL, legLowerR: S.lututR,
+        feetL: S.ankleL, feetR: S.ankleR,
         head: S.kepala, neck: S.leher, torso: S.torso,
       };
+      this.sendiBagian = sendiBagian;
       for (const nama of Object.keys(rig)) {
         const r = rig[nama];
         if (r.anchor && sendiBagian[nama])
@@ -1544,13 +1730,56 @@
       return this.kualitas === 'rendah' || this.kualitas === 'low' ? 170
         : this.kualitas === 'tinggi' || this.kualitas === 'high' ? 420 : 300;
     }
-    // segarkan texture satu bagian hanya bila hash SVG berubah
+    // Entri asetGambar aktif untuk bagian ini (ekspresi kepala / arah).
+    entriGambarAktif(nama) {
+      const g = this.data.asetGambar && this.data.asetGambar[nama];
+      if (nama === 'head' && this.arahKini === 'depan') {
+        const kepala = pilihKepalaEkspresi(this.data,
+          this.keadaan && this.keadaan.ekspresi);
+        if (kepala) return kepala;
+      }
+      if (!g) return null;
+      if (this.arahKini !== 'depan' && g[this.arahKini])
+        return g[this.arahKini];
+      return g;
+    }
+    // segarkan texture satu bagian hanya bila hash SVG/gambar berubah
     segarkanBagian(nama, keadaanWajah) {
+      const entriGambar = this.entriGambarAktif(nama);
+      if (entriGambar) {
+        const hash = 'gambar|' + entriGambar.src + '|' + this.skalaPiksel();
+        if (this.hashBagian[nama] === hash) return false;
+        this.hashBagian[nama] = hash;
+        const def = BAGIAN[nama];
+        const ukuran = entriGambar.ukuran || def.ukuran;
+        const pivot = entriGambar.pivot || def.pivot;
+        this.aturGeometriBagian(nama, ukuran, pivot);
+        if (entriGambar.anchor && this.sendiBagian[nama]) {
+          const sendi = this.sendiBagian[nama];
+          sendi.position.set(entriGambar.anchor[0], entriGambar.anchor[1],
+            sendi.position.z);
+          if (nama === 'armUpperL' || nama === 'armUpperR')
+            this.anchorBahuKini[nama.slice(-1)] = entriGambar.anchor;
+        }
+        const sp = this.skalaPiksel();
+        const entri = teksturDariGambar(entriGambar.src,
+          Math.max(32, Math.round(ukuran[0] * sp)),
+          Math.max(32, Math.round(ukuran[1] * sp)));
+        if (!entri) return false;
+        const mesh = this.meshBagian[nama];
+        mesh.material.map = entri.tekstur;
+        mesh.material.emissiveMap = entri.tekstur;
+        mesh.material.needsUpdate = true;
+        mesh.customDepthMaterial.map = entri.tekstur;
+        mesh.customDepthMaterial.needsUpdate = true;
+        return true;
+      }
       const svg = svgBagian(nama, this.data, keadaanWajah || {});
       const hash = hashTeks(svg) + '|' + this.skalaPiksel();
       if (this.hashBagian[nama] === hash) return false;
       this.hashBagian[nama] = hash;
       const u = BAGIAN[nama].ukuran, sp = this.skalaPiksel();
+      this.aturGeometriBagian(nama, u, BAGIAN[nama].pivot);
       const kunciWarna = WARNA_DASAR_BAGIAN[nama];
       const entri = teksturDariSVG(svg,
         Math.max(32, Math.round(u[0] * sp)),
@@ -1579,6 +1808,9 @@
       this.id = this.data.id;
       this.terapkanProporsi();
       this.kunciWajah = {};
+      this.kunciKepala = null;
+      this.anchorBahuKini = {};
+      this.terapkanVisibilitasGambar();
       this.segarkanSemuaBagian(this.wajahSvgKini());
       return true;
     }
@@ -1650,12 +1882,22 @@
           this.propertiObj.parent.remove(this.propertiObj);
         this.propertiObj = null;
       }
+      this.propertiSlot = (nama && global.Properti && global.Properti.SLOT)
+        ? global.Properti.SLOT[nama] || null : null;
       if (nama && global.Properti && global.Properti.buat) {
-        try { this.propertiObj = global.Properti.buat(nama); }
-        catch (e) { this.propertiObj = null; }
+        try {
+          this.propertiObj = global.Properti.buat(nama, { gambar: true });
+        } catch (e) { this.propertiObj = null; }
         if (this.propertiObj) {
           if ((global.Properti.KENDARAAN || []).includes(nama))
             this.group.add(this.propertiObj);
+          else if (this.propertiSlot === 'kepala')
+            this.sendi.kepala.add(this.propertiObj);
+          else if (this.propertiSlot === 'torso' ||
+                   this.propertiSlot === 'punggung')
+            this.sendi.torso.add(this.propertiObj);
+          else if (this.propertiSlot === 'pinggul')
+            this.sendi.pinggul.add(this.propertiObj);
           else this.sendi.pergelanganR.add(this.propertiObj);
         }
       }
@@ -2048,8 +2290,34 @@
         ? halus(jepit((-facing - 0.10) / 0.60, 0, 1)) : 0;
       this.belakangKini = damp(this.belakangKini, belakangTarget, 8, dt);
       const flipTanda = this.flipKini < 0 ? -1 : 1;
+      // varian arah asetGambar (samping/belakang asli) dengan histeresis
+      if (this.punyaGambar) {
+        const arahBaru = this.mode !== 'directional' ? 'depan'
+          : this.profilKini > 0.62 ? 'samping'
+          : belakangTarget > 0.55 ? 'belakang'
+          : (this.profilKini < 0.45 && belakangTarget < 0.40) ? 'depan'
+          : this.arahKini;
+        if (arahBaru !== this.arahKini) {
+          this.arahKini = arahBaru;
+          this.kunciKepala = null;
+          for (const nama of DAFTAR_BAGIAN) {
+            const e = this.data.asetGambar[nama];
+            if (e && (e.samping || e.belakang)) this.segarkanBagian(nama);
+          }
+          if (this.data.asetGambar.head) this.segarkanBagian('head');
+        }
+        // kepala ekspresi potongan user mengikuti ekspresi naskah
+        const kunciKepala = this.arahKini + '|' +
+          normalisasiEkspresi(kd.ekspresi);
+        if (this.kunciKepala !== kunciKepala) {
+          this.kunciKepala = kunciKepala;
+          if (this.data.asetGambarEkspresi &&
+              Object.keys(this.data.asetGambarEkspresi).length)
+            this.segarkanBagian('head');
+        }
+      }
       const kompres = this.mode === 'directional'
-        ? 1 - 0.20 * this.profilKini : 1;
+        ? 1 - 0.20 * this.profilKini * (this.punyaSamping ? 0.2 : 1) : 1;
       this.kompresKini = kompres;
       const skalaX = (this.mode === 'billboard' ? 1 : this.flipKini) *
         kompres * this.skala * (1 + Q.squash * 0.5);
@@ -2058,13 +2326,18 @@
       const wFace = Math.sqrt(Math.max(0, 1 - wSide * wSide));
 
       // wajah sembunyi di belakang; rambut belakang; tas/box ke depan
-      const belakang = this.belakangKini > 0.5;
+      const belakang = this.belakangKini > 0.5 && this.profilKini < 0.75;
       this.sendi.wajah.visible = !belakang;
       if (this.aksenKepala) this.aksenKepala.grup.visible = !belakang;
       const arahRambut = belakang ? 'belakang' : 'depan';
       if (this.arahRambutKini !== arahRambut) {
         this.arahRambutKini = arahRambut;
         this.segarkanBagian('hair', { arah: arahRambut });
+      }
+      if (this.propertiObj && this.propertiSlot === 'punggung') {
+        this.propertiObj.position.z = this.belakangKini * 0.24;
+        const urutan = this.belakangKini > 0.5 ? 15 : 3;
+        this.propertiObj.traverse(o => { o.renderOrder = urutan; });
       }
       const meshAks = this.meshBagian.accessory;
       meshAks.position.z = lerp(BAGIAN.accessory.layer * 0.004, 0.10,
@@ -2112,8 +2385,10 @@
       }
       const rig = this.data.rig || {};
       for (const sisi of ['L', 'R']) {
-        const anchorBahu = rig['armUpper' + sisi] && rig['armUpper' + sisi].anchor
-          ? rig['armUpper' + sisi].anchor[1] : DIM.bahuYRel;
+        const anchorAktif = this.anchorBahuKini[sisi];
+        const anchorBahu = anchorAktif ? anchorAktif[1]
+          : rig['armUpper' + sisi] && rig['armUpper' + sisi].anchor
+            ? rig['armUpper' + sisi].anchor[1] : DIM.bahuYRel;
         S['bahu' + sisi].position.y = anchorBahu - Q.bahuTurun * 0.07;
       }
       // kepala: pegas lag (follow-through, tanpa overshoot lebay)
@@ -2176,6 +2451,9 @@
         : (gesture && global.Gesture && global.Gesture.PROPERTI_GESTURE
           ? global.Gesture.PROPERTI_GESTURE[gesture] || null : null);
       this.setProperti(propMau || null);
+      if (this.propertiObj && this.propertiSlot === 'tangan')
+        this.propertiObj.rotation.x =
+          -(S.bahuR.rotation.x + S.sikuR.rotation.x);
       if (this.aksenKepala) {
         try {
           const aksen = global.Gesture && global.Gesture.normalisasiAksen
@@ -2272,7 +2550,12 @@
         mouth: [wajahSvg.mulutBentuk, wajahSvg.mulutBuka],
         nose: [wajahSvg.rona],
       };
+      if (this.punyaGambar && this.data.sembunyikanTanpaGambar)
+        this.meshBagian.mouth.visible =
+          bicara && this.mulutBukaKini > 0.10 && !belakang;
       for (const nama of BAGIAN_WAJAH) {
+        if (this.punyaGambar && this.data.sembunyikanTanpaGambar &&
+            nama !== 'mouth') continue;
         const kunci = kunciBagian[nama].join('|');
         if (this.kunciWajah[nama] !== kunci) {
           this.kunciWajah[nama] = kunci;
@@ -2337,7 +2620,7 @@
     tambahKeLibrary, perbaruiDiLibrary, hapusDariLibrary, cariDiLibrary,
     daftarLibrary, muatLibrary, simpanLibrary,
     ikDuaSendi2D, panjangLangkah2D, targetKaki2D,
-    svgBagian, substitusiWarna,
+    svgBagian, substitusiWarna, pilihKepalaEkspresi,
     buatKarakter, muat, daftarPreset, Karakter2DKarakter,
     // internal untuk uji/diagnostik
     _cacheTekstur: cacheTekstur, _amplopGesture: amplopGesture,

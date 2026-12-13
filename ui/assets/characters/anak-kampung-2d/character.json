@@ -1,0 +1,258 @@
+{
+ "versi": 1,
+ "id": "anak-kampung-2d",
+ "nama": "Anak Kampung (aset 2D)",
+ "proporsi": {
+  "kepala": 1,
+  "lebarBadan": 1,
+  "panjangLengan": 1,
+  "panjangKaki": 0.981
+ },
+ "warna": {
+  "kulit": "#eab086",
+  "rambut": "#241a12",
+  "pakaian": "#f2ead8",
+  "celana": "#7a6a58",
+  "aksesori": "#8a5a3a",
+  "outline": "#241a12"
+ },
+ "outline": {
+  "tebal": 3.2,
+  "warna": "#241a12"
+ },
+ "model": {
+  "mata": "oval",
+  "alis": "lengkung",
+  "mulut": "kecil",
+  "aksesori": "ransel",
+  "rambut": "pendek",
+  "pakaian": "kaos",
+  "celana": "pendek"
+ },
+ "ekspresiBawaan": "netral",
+ "rig": {
+  "neck": {
+   "anchor": [
+    0,
+    0.864
+   ]
+  },
+  "head": {
+   "anchor": [
+    0,
+    0
+   ]
+  },
+  "armLowerR": {
+   "anchor": [
+    0,
+    -0.352
+   ]
+  },
+  "handR": {
+   "anchor": [
+    0,
+    -0.421
+   ]
+  },
+  "armLowerL": {
+   "anchor": [
+    0,
+    -0.352
+   ]
+  },
+  "handL": {
+   "anchor": [
+    0,
+    -0.421
+   ]
+  },
+  "legLowerR": {
+   "anchor": [
+    0,
+    -0.442
+   ]
+  },
+  "feetR": {
+   "anchor": [
+    0,
+    -0.576
+   ]
+  },
+  "legLowerL": {
+   "anchor": [
+    0,
+    -0.442
+   ]
+  },
+  "feetL": {
+   "anchor": [
+    0,
+    -0.576
+   ]
+  },
+  "mouth": {
+   "anchor": [
+    0,
+    0.161
+   ],
+   "ukuran": [
+    0.17,
+    0.11
+   ]
+  }
+ },
+ "asetSVG": {},
+ "asetGambar": {
+  "head": {
+   "src": "assets/characters/anak-kampung-2d/parts/head.png",
+   "ukuran": [
+    0.646,
+    0.611
+   ],
+   "pivot": [
+    0.0,
+    -0.271
+   ]
+  },
+  "armUpperR": {
+   "src": "assets/characters/anak-kampung-2d/parts/armUpperR.png",
+   "ukuran": [
+    0.362,
+    0.445
+   ],
+   "pivot": [
+    -0.08,
+    0.169
+   ],
+   "anchor": [
+    -0.265,
+    0.824
+   ]
+  },
+  "armLowerR": {
+   "src": "assets/characters/anak-kampung-2d/parts/armLowerR.png",
+   "ukuran": [
+    0.228,
+    0.626
+   ],
+   "pivot": [
+    -0.054,
+    0.273
+   ]
+  },
+  "armUpperL": {
+   "src": "assets/characters/anak-kampung-2d/parts/armUpperL.png",
+   "ukuran": [
+    0.362,
+    0.445
+   ],
+   "pivot": [
+    0.08,
+    0.169
+   ],
+   "anchor": [
+    0.265,
+    0.824
+   ]
+  },
+  "armLowerL": {
+   "src": "assets/characters/anak-kampung-2d/parts/armLowerL.png",
+   "ukuran": [
+    0.228,
+    0.626
+   ],
+   "pivot": [
+    0.054,
+    0.273
+   ]
+  },
+  "torso": {
+   "src": "assets/characters/anak-kampung-2d/parts/torso.png",
+   "ukuran": [
+    0.673,
+    0.952
+   ],
+   "pivot": [
+    0.0,
+    -0.451
+   ]
+  },
+  "legUpperR": {
+   "src": "assets/characters/anak-kampung-2d/parts/legUpperR.png",
+   "ukuran": [
+    0.332,
+    0.364
+   ],
+   "pivot": [
+    0.004,
+    0.194
+   ],
+   "anchor": [
+    -0.153,
+    0.0
+   ]
+  },
+  "legLowerR": {
+   "src": "assets/characters/anak-kampung-2d/parts/legLowerR.png",
+   "ukuran": [
+    0.206,
+    0.673
+   ],
+   "pivot": [
+    0.0,
+    0.265
+   ]
+  },
+  "feetR": {
+   "src": "assets/characters/anak-kampung-2d/parts/feetR.png",
+   "ukuran": [
+    0.278,
+    0.229
+   ],
+   "pivot": [
+    0.135,
+    0.087
+   ]
+  },
+  "legUpperL": {
+   "src": "assets/characters/anak-kampung-2d/parts/legUpperL.png",
+   "ukuran": [
+    0.328,
+    0.364
+   ],
+   "pivot": [
+    -0.004,
+    0.194
+   ],
+   "anchor": [
+    0.15,
+    0.0
+   ]
+  },
+  "legLowerL": {
+   "src": "assets/characters/anak-kampung-2d/parts/legLowerL.png",
+   "ukuran": [
+    0.206,
+    0.673
+   ],
+   "pivot": [
+    0.0,
+    0.265
+   ]
+  },
+  "feetL": {
+   "src": "assets/characters/anak-kampung-2d/parts/feetL.png",
+   "ukuran": [
+    0.283,
+    0.229
+   ],
+   "pivot": [
+    -0.135,
+    0.087
+   ]
+  }
+ },
+ "sembunyikanTanpaGambar": true,
+ "thumbnail": "assets/characters/anak-kampung-2d/thumbnail.png"
+}

@@ -133,6 +133,30 @@ HTML/JS + Three.js, tanpa langkah build npm). CI Windows ada di
 Aset model CC0 (Kenney/KayKit), skin orisinal bebas pakai. Bukan produk Mojang/Microsoft.
 
 
+## v2.4.0 — Karakter aset potongan gambar user (warga kampung 2D)
+
+Sheet karakter gambar user dipotong apa adanya (bukan digambar ulang)
+jadi PNG transparan per bagian rig di `ui/assets/characters/<id>/parts/`
+oleh `scripts/potong-aset2d.py` (matte flood-fill dari tepi, crop segmen
+lengan/kaki dengan pivot sendi, teks label dibuang). Preset baru gaya
+`"2d"`: `pemuda-kuning` (turnaround asli depan/samping/belakang +
+kepala ekspresi senang/sedih/kaget/marah), `pak-rt-2d` (senang),
+`ibu-kampung-2d` (kaget), `kakek-kampung-2d` (sedih), `bapak-ronda-2d`,
+`ojol-2d` (marah), `anak-kampung-2d`. Engine mendukung `asetGambar`
+per bagian (path PNG/dataURL + ukuran/pivot/anchor + varian
+samping/belakang) dan `asetGambarEkspresi` (kepala ekspresi potongan
+mengikuti ekspresi naskah; lip-sync overlay mulut kecil saat bicara).
+Properti potongan sebagai `properti` naskah: kentongan, senter, sapu,
+ember, teko, cangkir, tas-pasar, payung (tangan); helm, helm-hijau,
+topi, topi-ronda, peci (kepala); jas-hujan (torso), sarung (pinggul),
+tas (punggung). Skin lama (`pak-rt`, `mas-ojol`, dst) otomatis memetakan
+ke preset aset ini pada gaya 2d. Contoh: menu contoh "Warga Kampung
+Aset 2D" (`contoh/13-warga-aset-2d.json`). Uji:
+`node scripts/uji-aset2d.js`. Batas jujur: warga selain pemuda hanya
+tampak depan (belakang memakai potongan depan, wajah disembunyikan
+sistem directional), mata menyatu di potongan kepala (tidak berkedip),
+lengan/kaki potongan A-pose dirapikan jadi segmen tegak.
+
 ## v2.3.0 — Karakter 2D modular hybrid + Character Creator
 
 Gaya karakter baru **Kartun 2D modular**: karakter SVG per bagian tubuh

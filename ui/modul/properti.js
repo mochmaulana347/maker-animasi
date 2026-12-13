@@ -1,5 +1,11 @@
 /*
  * Properti tangan sederhana untuk Maker Animasi: cangkir, sapu, HP, buku,
+ * plus properti potongan gambar user (kentongan, senter, sapu, ember,
+ * teko, cangkir, tas-pasar, payung, helm, topi, topi-ronda, helm-hijau,
+ * tas, jas-hujan, sarung, peci) sebagai plane PNG transparan dengan slot
+ * tangan/kepala/torso/pinggul/punggung — dipakai karakter 2D lewat
+ * Properti.buat(nama, {gambar:true}); tanpa opsi itu properti 3D primitif
+ * lama yang dipakai (karakter blok/stickman tidak berubah).
  * bola, kentongan, motor, sepeda, gerobak, dll. Geometri primitif Three.js,
  * warna solid vivid. Muncul otomatis mengikuti gesture (lihat
  * Gesture.PROPERTI_GESTURE) atau diatur field "properti" di naskah.
@@ -185,14 +191,73 @@
     },
   };
 
-  function buat(nama) {
-    const fn = PEMBUAT[nama];
-    if (!fn) return null;
+  /* MULAI REGISTRI GAMBAR (dibangkitkan scripts/potong-aset2d.py) */
+  const GAMBAR = {"kentongan": {"src": "assets/characters/_properti/kentongan.png", "ukuran": [0.502, 0.62], "slot": "tangan", "titik": [0.72, 0.16], "offset": [0.04, -0.1, 0.1], "putar": -0.35}, "senter": {"src": "assets/characters/_properti/senter.png", "ukuran": [0.352, 0.36], "slot": "tangan", "titik": [0.3, 0.72], "offset": [0.05, -0.06, 0.12], "putar": 0.5}, "sapu": {"src": "assets/characters/_properti/sapu.png", "ukuran": [0.989, 1.3], "slot": "tangan", "titik": [0.78, 0.1], "offset": [0.1, -0.55, 0.08], "putar": 0.28}, "ember": {"src": "assets/characters/_properti/ember.png", "ukuran": [0.41, 0.42], "slot": "tangan", "titik": [0.5, 0.06], "offset": [0.02, -0.3, 0.1], "putar": 0}, "teko": {"src": "assets/characters/_properti/teko.png", "ukuran": [0.422, 0.4], "slot": "tangan", "titik": [0.78, 0.3], "offset": [0.1, -0.16, 0.12], "putar": 0}, "cangkir": {"src": "assets/characters/_properti/cangkir.png", "ukuran": [0.171, 0.2], "slot": "tangan", "titik": [0.72, 0.45], "offset": [0.08, -0.08, 0.12], "putar": 0}, "tas-pasar": {"src": "assets/characters/_properti/tas-pasar.png", "ukuran": [0.427, 0.55], "slot": "tangan", "titik": [0.5, 0.05], "offset": [0.02, -0.38, 0.08], "putar": 0}, "payung": {"src": "assets/characters/_properti/payung.png", "ukuran": [0.528, 1.12], "slot": "tangan", "titik": [0.62, 0.1], "offset": [0.06, -0.3, 0.06], "putar": 0.12}, "helm": {"src": "assets/characters/_properti/helm.png", "ukuran": [0.49, 0.5], "slot": "kepala", "titik": [0.5, 0.92], "offset": [0.1, 0.02, 0.15], "putar": 0}, "topi-ronda": {"src": "assets/characters/_properti/topi-ronda.png", "ukuran": [0.463, 0.3], "slot": "kepala", "titik": [0.5, 0.95], "offset": [0, 0.27, 0.15], "putar": 0}, "topi": {"src": "assets/characters/_properti/topi.png", "ukuran": [0.512, 0.34], "slot": "kepala", "titik": [0.52, 0.95], "offset": [0, 0.27, 0.15], "putar": 0}, "helm-hijau": {"src": "assets/characters/_properti/helm-hijau.png", "ukuran": [0.477, 0.5], "slot": "kepala", "titik": [0.5, 0.92], "offset": [0.1, 0.02, 0.15], "putar": 0}, "tas": {"src": "assets/characters/_properti/tas.png", "ukuran": [0.444, 0.6], "slot": "punggung", "titik": [0.5, 0.5], "offset": [0.1, 0.34, -0.1], "putar": 0}, "jas-hujan": {"src": "assets/characters/_properti/jas-hujan.png", "ukuran": [0.796, 1.52], "slot": "torso", "titik": [0.5, 0.5], "offset": [0, 0.44, 0.055], "putar": 0}, "sarung": {"src": "assets/characters/_properti/sarung.png", "ukuran": [0.485, 1.02], "slot": "pinggul", "titik": [0.5, 0.5], "offset": [0, -0.44, 0.08], "putar": 0}, "peci": {"src": "assets/characters/_properti/peci.png", "ukuran": [0.366, 0.28], "slot": "kepala", "titik": [0.5, 0.95], "offset": [0, 0.29, 0.15], "putar": 0}};
+    /* SELESAI REGISTRI GAMBAR */
+  // ---- properti gambar potongan user (plane PNG transparan) ----
+  const cacheGambar = new Map();
+  function teksturGambar(src) {
+    if (cacheGambar.has(src)) return cacheGambar.get(src);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const tekstur = new THREE.CanvasTexture(canvas);
+    if (THREE.sRGBEncoding) tekstur.encoding = THREE.sRGBEncoding;
+    tekstur.minFilter = THREE.LinearMipmapLinearFilter;
+    tekstur.magFilter = THREE.LinearFilter;
+    tekstur.anisotropy = 4;
+    const img = new Image();
+    img.onload = () => {
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      ctx.drawImage(img, 0, 0);
+      tekstur.needsUpdate = true;
+    };
+    img.src = src;
+    cacheGambar.set(src, tekstur);
+    return tekstur;
+  }
+  function buatGambar(nama) {
+    const def = GAMBAR[nama];
+    if (!def || typeof document === 'undefined') return null;
     const g = new THREE.Group();
-    g.name = 'properti-' + nama;
-    fn(g);
+    g.name = 'properti-gambar-' + nama;
+    const w = def.ukuran[0], h = def.ukuran[1];
+    const geo = new THREE.PlaneGeometry(w, h);
+    // titik pegang (fraksi dari kiri-atas gambar) jadi titik asal grup
+    geo.translate(-(def.titik[0] - 0.5) * w, (def.titik[1] - 0.5) * h, 0);
+    const tekstur = teksturGambar(def.src);
+    const bahan = new THREE.MeshLambertMaterial({
+      map: tekstur, emissiveMap: tekstur,
+      emissive: new THREE.Color(0x666666),
+      transparent: false, alphaTest: 0.45, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, bahan);
+    mesh.castShadow = true;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking, alphaTest: 0.45, map: tekstur,
+    });
+    mesh.position.set(def.offset[0], def.offset[1], def.offset[2]);
+    mesh.rotation.z = def.putar || 0;
+    mesh.renderOrder = def.slot === 'punggung' ? 3
+      : def.slot === 'tangan' ? 14 : 16;
+    g.add(mesh);
     return g;
   }
+  const SLOT = {};
+  for (const nama of Object.keys(GAMBAR)) SLOT[nama] = GAMBAR[nama].slot;
 
-  global.Properti = { buat, KENDARAAN, DAFTAR: Object.keys(PEMBUAT) };
+  function buat(nama, opsi) {
+    if (opsi && opsi.gambar && GAMBAR[nama]) return buatGambar(nama);
+    const fn = PEMBUAT[nama];
+    if (fn) {
+      const g = new THREE.Group();
+      g.name = 'properti-' + nama;
+      fn(g);
+      return g;
+    }
+    return buatGambar(nama); // nama khusus gambar (teko, peci, dst)
+  }
+
+  global.Properti = { buat, buatGambar, GAMBAR, SLOT, KENDARAAN,
+    DAFTAR: [...new Set([...Object.keys(PEMBUAT), ...Object.keys(GAMBAR)])] };
 })(typeof window !== 'undefined' ? window : globalThis);

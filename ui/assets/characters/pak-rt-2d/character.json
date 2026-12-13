@@ -1,0 +1,271 @@
+{
+ "versi": 1,
+ "id": "pak-rt-2d",
+ "nama": "Pak RT (aset 2D)",
+ "proporsi": {
+  "kepala": 1,
+  "lebarBadan": 1,
+  "panjangLengan": 1,
+  "panjangKaki": 1.044
+ },
+ "warna": {
+  "kulit": "#d99a68",
+  "rambut": "#1d1712",
+  "pakaian": "#8a5a2b",
+  "celana": "#2e2620",
+  "aksesori": "#1d1712",
+  "outline": "#241a12"
+ },
+ "outline": {
+  "tebal": 3.2,
+  "warna": "#241a12"
+ },
+ "model": {
+  "mata": "oval",
+  "alis": "lengkung",
+  "mulut": "kecil",
+  "aksesori": "tidak-ada",
+  "rambut": "pendek",
+  "pakaian": "kemeja",
+  "celana": "panjang"
+ },
+ "ekspresiBawaan": "netral",
+ "rig": {
+  "neck": {
+   "anchor": [
+    0,
+    0.878
+   ]
+  },
+  "head": {
+   "anchor": [
+    0,
+    0
+   ]
+  },
+  "armLowerR": {
+   "anchor": [
+    0,
+    -0.34
+   ]
+  },
+  "handR": {
+   "anchor": [
+    0,
+    -0.404
+   ]
+  },
+  "armLowerL": {
+   "anchor": [
+    0,
+    -0.34
+   ]
+  },
+  "handL": {
+   "anchor": [
+    0,
+    -0.404
+   ]
+  },
+  "legLowerR": {
+   "anchor": [
+    0,
+    -0.563
+   ]
+  },
+  "feetR": {
+   "anchor": [
+    0,
+    -0.523
+   ]
+  },
+  "legLowerL": {
+   "anchor": [
+    0,
+    -0.563
+   ]
+  },
+  "feetL": {
+   "anchor": [
+    0,
+    -0.523
+   ]
+  },
+  "mouth": {
+   "anchor": [
+    0,
+    0.142
+   ],
+   "ukuran": [
+    0.17,
+    0.11
+   ]
+  }
+ },
+ "asetSVG": {},
+ "asetGambar": {
+  "head": {
+   "src": "assets/characters/pak-rt-2d/parts/head.png",
+   "ukuran": [
+    0.453,
+    0.527
+   ],
+   "pivot": [
+    0.0,
+    -0.232
+   ]
+  },
+  "armUpperR": {
+   "src": "assets/characters/pak-rt-2d/parts/armUpperR.png",
+   "ukuran": [
+    0.362,
+    0.433
+   ],
+   "pivot": [
+    -0.08,
+    0.163
+   ],
+   "anchor": [
+    -0.332,
+    0.838
+   ]
+  },
+  "armLowerR": {
+   "src": "assets/characters/pak-rt-2d/parts/armLowerR.png",
+   "ukuran": [
+    0.228,
+    0.606
+   ],
+   "pivot": [
+    -0.054,
+    0.263
+   ]
+  },
+  "armUpperL": {
+   "src": "assets/characters/pak-rt-2d/parts/armUpperL.png",
+   "ukuran": [
+    0.362,
+    0.433
+   ],
+   "pivot": [
+    0.08,
+    0.163
+   ],
+   "anchor": [
+    0.332,
+    0.838
+   ]
+  },
+  "armLowerL": {
+   "src": "assets/characters/pak-rt-2d/parts/armLowerL.png",
+   "ukuran": [
+    0.228,
+    0.606
+   ],
+   "pivot": [
+    0.054,
+    0.263
+   ]
+  },
+  "torso": {
+   "src": "assets/characters/pak-rt-2d/parts/torso.png",
+   "ukuran": [
+    0.843,
+    0.991
+   ],
+   "pivot": [
+    0.0,
+    -0.441
+   ]
+  },
+  "legUpperR": {
+   "src": "assets/characters/pak-rt-2d/parts/legUpperR.png",
+   "ukuran": [
+    0.316,
+    0.601
+   ],
+   "pivot": [
+    0.002,
+    0.341
+   ],
+   "anchor": [
+    -0.151,
+    0.0
+   ]
+  },
+  "legLowerR": {
+   "src": "assets/characters/pak-rt-2d/parts/legLowerR.png",
+   "ukuran": [
+    0.252,
+    0.474
+   ],
+   "pivot": [
+    0.0,
+    0.312
+   ]
+  },
+  "feetR": {
+   "src": "assets/characters/pak-rt-2d/parts/feetR.png",
+   "ukuran": [
+    0.262,
+    0.228
+   ],
+   "pivot": [
+    0.129,
+    0.087
+   ]
+  },
+  "legUpperL": {
+   "src": "assets/characters/pak-rt-2d/parts/legUpperL.png",
+   "ukuran": [
+    0.316,
+    0.601
+   ],
+   "pivot": [
+    0.0,
+    0.341
+   ],
+   "anchor": [
+    0.149,
+    0.0
+   ]
+  },
+  "legLowerL": {
+   "src": "assets/characters/pak-rt-2d/parts/legLowerL.png",
+   "ukuran": [
+    0.249,
+    0.474
+   ],
+   "pivot": [
+    0.0,
+    0.312
+   ]
+  },
+  "feetL": {
+   "src": "assets/characters/pak-rt-2d/parts/feetL.png",
+   "ukuran": [
+    0.262,
+    0.228
+   ],
+   "pivot": [
+    -0.128,
+    0.087
+   ]
+  }
+ },
+ "sembunyikanTanpaGambar": true,
+ "thumbnail": "assets/characters/pak-rt-2d/thumbnail.png",
+ "asetGambarEkspresi": {
+  "happy": {
+   "src": "assets/characters/pak-rt-2d/parts/head-happy.png",
+   "ukuran": [
+    0.405,
+    0.528
+   ],
+   "pivot": [
+    0.0,
+    -0.232
+   ]
+  }
+ }
+}

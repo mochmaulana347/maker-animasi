@@ -1,0 +1,271 @@
+{
+ "versi": 1,
+ "id": "ojol-2d",
+ "nama": "Pemuda Ojol (aset 2D)",
+ "proporsi": {
+  "kepala": 1,
+  "lebarBadan": 1,
+  "panjangLengan": 1,
+  "panjangKaki": 1.044
+ },
+ "warna": {
+  "kulit": "#e0a878",
+  "rambut": "#1d1712",
+  "pakaian": "#22b84a",
+  "celana": "#2e3a4a",
+  "aksesori": "#159a38",
+  "outline": "#1e2420"
+ },
+ "outline": {
+  "tebal": 3.2,
+  "warna": "#1e2420"
+ },
+ "model": {
+  "mata": "oval",
+  "alis": "lengkung",
+  "mulut": "kecil",
+  "aksesori": "tidak-ada",
+  "rambut": "pendek",
+  "pakaian": "jaket",
+  "celana": "panjang"
+ },
+ "ekspresiBawaan": "netral",
+ "rig": {
+  "neck": {
+   "anchor": [
+    0,
+    0.878
+   ]
+  },
+  "head": {
+   "anchor": [
+    0,
+    0
+   ]
+  },
+  "armLowerR": {
+   "anchor": [
+    0,
+    -0.338
+   ]
+  },
+  "handR": {
+   "anchor": [
+    0,
+    -0.472
+   ]
+  },
+  "armLowerL": {
+   "anchor": [
+    0,
+    -0.338
+   ]
+  },
+  "handL": {
+   "anchor": [
+    0,
+    -0.472
+   ]
+  },
+  "legLowerR": {
+   "anchor": [
+    0,
+    -0.563
+   ]
+  },
+  "feetR": {
+   "anchor": [
+    0,
+    -0.509
+   ]
+  },
+  "legLowerL": {
+   "anchor": [
+    0,
+    -0.563
+   ]
+  },
+  "feetL": {
+   "anchor": [
+    0,
+    -0.509
+   ]
+  },
+  "mouth": {
+   "anchor": [
+    0,
+    0.142
+   ],
+   "ukuran": [
+    0.17,
+    0.11
+   ]
+  }
+ },
+ "asetSVG": {},
+ "asetGambar": {
+  "head": {
+   "src": "assets/characters/ojol-2d/parts/head.png",
+   "ukuran": [
+    0.453,
+    0.528
+   ],
+   "pivot": [
+    0.0,
+    -0.232
+   ]
+  },
+  "armUpperR": {
+   "src": "assets/characters/ojol-2d/parts/armUpperR.png",
+   "ukuran": [
+    0.322,
+    0.432
+   ],
+   "pivot": [
+    -0.08,
+    0.162
+   ],
+   "anchor": [
+    -0.33,
+    0.838
+   ]
+  },
+  "armLowerR": {
+   "src": "assets/characters/ojol-2d/parts/armLowerR.png",
+   "ukuran": [
+    0.228,
+    0.674
+   ],
+   "pivot": [
+    -0.054,
+    0.297
+   ]
+  },
+  "armUpperL": {
+   "src": "assets/characters/ojol-2d/parts/armUpperL.png",
+   "ukuran": [
+    0.322,
+    0.432
+   ],
+   "pivot": [
+    0.08,
+    0.162
+   ],
+   "anchor": [
+    0.33,
+    0.838
+   ]
+  },
+  "armLowerL": {
+   "src": "assets/characters/ojol-2d/parts/armLowerL.png",
+   "ukuran": [
+    0.228,
+    0.674
+   ],
+   "pivot": [
+    0.054,
+    0.297
+   ]
+  },
+  "torso": {
+   "src": "assets/characters/ojol-2d/parts/torso.png",
+   "ukuran": [
+    0.839,
+    0.937
+   ],
+   "pivot": [
+    0.0,
+    -0.468
+   ]
+  },
+  "legUpperR": {
+   "src": "assets/characters/ojol-2d/parts/legUpperR.png",
+   "ukuran": [
+    0.288,
+    0.656
+   ],
+   "pivot": [
+    0.0,
+    0.315
+   ],
+   "anchor": [
+    -0.147,
+    0.0
+   ]
+  },
+  "legLowerR": {
+   "src": "assets/characters/ojol-2d/parts/legLowerR.png",
+   "ukuran": [
+    0.213,
+    0.464
+   ],
+   "pivot": [
+    0.0,
+    0.306
+   ]
+  },
+  "feetR": {
+   "src": "assets/characters/ojol-2d/parts/feetR.png",
+   "ukuran": [
+    0.271,
+    0.254
+   ],
+   "pivot": [
+    0.13,
+    0.088
+   ]
+  },
+  "legUpperL": {
+   "src": "assets/characters/ojol-2d/parts/legUpperL.png",
+   "ukuran": [
+    0.291,
+    0.656
+   ],
+   "pivot": [
+    0.0,
+    0.315
+   ],
+   "anchor": [
+    0.149,
+    0.0
+   ]
+  },
+  "legLowerL": {
+   "src": "assets/characters/ojol-2d/parts/legLowerL.png",
+   "ukuran": [
+    0.217,
+    0.464
+   ],
+   "pivot": [
+    0.0,
+    0.306
+   ]
+  },
+  "feetL": {
+   "src": "assets/characters/ojol-2d/parts/feetL.png",
+   "ukuran": [
+    0.267,
+    0.254
+   ],
+   "pivot": [
+    -0.134,
+    0.088
+   ]
+  }
+ },
+ "sembunyikanTanpaGambar": true,
+ "thumbnail": "assets/characters/ojol-2d/thumbnail.png",
+ "asetGambarEkspresi": {
+  "angry": {
+   "src": "assets/characters/ojol-2d/parts/head-angry.png",
+   "ukuran": [
+    0.416,
+    0.528
+   ],
+   "pivot": [
+    0.0,
+    -0.232
+   ]
+  }
+ }
+}

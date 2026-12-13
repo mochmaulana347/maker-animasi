@@ -157,6 +157,13 @@
     if (typeof d.thumbnail === 'string' && d.thumbnail) {
       out.thumbnail = d.thumbnail;
     }
+    // aset potongan gambar user ikut tersimpan di library creator
+    if (d.asetGambar && typeof d.asetGambar === 'object' &&
+        !Array.isArray(d.asetGambar)) out.asetGambar = d.asetGambar;
+    if (d.asetGambarEkspresi && typeof d.asetGambarEkspresi === 'object' &&
+        !Array.isArray(d.asetGambarEkspresi))
+      out.asetGambarEkspresi = d.asetGambarEkspresi;
+    if (d.sembunyikanTanpaGambar) out.sembunyikanTanpaGambar = true;
     return out;
   }
 
@@ -879,7 +886,39 @@
 
     // Gambar pratinjau ke kanvas tujuan; Promise selesai saat semua SVG
     // termuat & tergambar (dipakai juga untuk thumbnail).
+    // Karakter aset potongan gambar: pratinjau = thumbnail badan utuh
+    // potongan asli (bukan komposisi SVG), supaya creator jujur visual.
+    function gambarPratinjauGambar(kanvasTujuan) {
+      var k = state.karakter;
+      var token = (kanvasTujuan === kanvas) ? ++state.tokenGambar : -1;
+      return new Promise(function (selesai) {
+        var img = new Image();
+        img.onload = function () {
+          if (token !== state.tokenGambar && kanvasTujuan === kanvas)
+            return selesai();
+          var ctx = kanvasTujuan.getContext('2d');
+          var W = kanvasTujuan.width, H = kanvasTujuan.height;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = 'rgba(0,0,0,.28)';
+          ctx.beginPath();
+          ctx.ellipse(W / 2, H - 14 * (H / 352), W * 0.3,
+            9 * (H / 352), 0, 0, Math.PI * 2);
+          ctx.fill();
+          var skala = Math.min(W / img.naturalWidth,
+            (H - 24) / img.naturalHeight);
+          var w = img.naturalWidth * skala, h = img.naturalHeight * skala;
+          ctx.drawImage(img, (W - w) / 2, H - 10 * (H / 352) - h, w, h);
+          selesai();
+        };
+        img.onerror = function () { selesai(); };
+        img.src = k.thumbnail;
+      });
+    }
     function gambarPratinjau(kanvasTujuan, arah) {
+      var k0 = state.karakter;
+      if (k0 && k0.asetGambar && Object.keys(k0.asetGambar).length &&
+          k0.thumbnail)
+        return gambarPratinjauGambar(kanvasTujuan);
       // Hanya gambar ke kanvas utama yang membatalkan gambar sebelumnya;
       // thumbnail tidak boleh membatalkan pratinjau yang sedang dimuat.
       var token = (kanvasTujuan === kanvas) ? ++state.tokenGambar : -1;

@@ -1,0 +1,249 @@
+{
+ "versi": 1,
+ "id": "ibu-kampung-2d",
+ "nama": "Ibu Kampung (aset 2D)",
+ "proporsi": {
+  "kepala": 1,
+  "lebarBadan": 1,
+  "panjangLengan": 1,
+  "panjangKaki": 1.044
+ },
+ "warna": {
+  "kulit": "#e8b088",
+  "rambut": "#d9b8b0",
+  "pakaian": "#9a6a38",
+  "celana": "#9a6a38",
+  "aksesori": "#d9b8b0",
+  "outline": "#241a12"
+ },
+ "outline": {
+  "tebal": 3.2,
+  "warna": "#241a12"
+ },
+ "model": {
+  "mata": "oval",
+  "alis": "lengkung",
+  "mulut": "kecil",
+  "aksesori": "tidak-ada",
+  "rambut": "hijab",
+  "pakaian": "kemeja",
+  "celana": "rok"
+ },
+ "ekspresiBawaan": "netral",
+ "rig": {
+  "neck": {
+   "anchor": [
+    0,
+    0.811
+   ]
+  },
+  "head": {
+   "anchor": [
+    0,
+    0
+   ]
+  },
+  "armLowerR": {
+   "anchor": [
+    0,
+    -0.321
+   ]
+  },
+  "handR": {
+   "anchor": [
+    0,
+    -0.383
+   ]
+  },
+  "armLowerL": {
+   "anchor": [
+    0,
+    -0.321
+   ]
+  },
+  "handL": {
+   "anchor": [
+    0,
+    -0.383
+   ]
+  },
+  "legLowerR": {
+   "anchor": [
+    0,
+    -0.911
+   ]
+  },
+  "feetR": {
+   "anchor": [
+    0,
+    -0.214
+   ]
+  },
+  "legLowerL": {
+   "anchor": [
+    0,
+    -0.911
+   ]
+  },
+  "feetL": {
+   "anchor": [
+    0,
+    -0.214
+   ]
+  },
+  "mouth": {
+   "anchor": [
+    0,
+    0.174
+   ],
+   "ukuran": [
+    0.17,
+    0.11
+   ]
+  }
+ },
+ "asetSVG": {},
+ "asetGambar": {
+  "head": {
+   "src": "assets/characters/ibu-kampung-2d/parts/head.png",
+   "ukuran": [
+    0.499,
+    0.594
+   ],
+   "pivot": [
+    0.0,
+    -0.266
+   ]
+  },
+  "armUpperR": {
+   "src": "assets/characters/ibu-kampung-2d/parts/armUpperR.png",
+   "ukuran": [
+    0.295,
+    0.415
+   ],
+   "pivot": [
+    -0.08,
+    0.154
+   ],
+   "anchor": [
+    -0.317,
+    0.797
+   ]
+  },
+  "armLowerR": {
+   "src": "assets/characters/ibu-kampung-2d/parts/armLowerR.png",
+   "ukuran": [
+    0.228,
+    0.585
+   ],
+   "pivot": [
+    -0.054,
+    0.252
+   ]
+  },
+  "armUpperL": {
+   "src": "assets/characters/ibu-kampung-2d/parts/armUpperL.png",
+   "ukuran": [
+    0.295,
+    0.415
+   ],
+   "pivot": [
+    0.08,
+    0.154
+   ],
+   "anchor": [
+    0.317,
+    0.797
+   ]
+  },
+  "armLowerL": {
+   "src": "assets/characters/ibu-kampung-2d/parts/armLowerL.png",
+   "ukuran": [
+    0.228,
+    0.585
+   ],
+   "pivot": [
+    0.054,
+    0.252
+   ]
+  },
+  "torso": {
+   "src": "assets/characters/ibu-kampung-2d/parts/torso.png",
+   "ukuran": [
+    0.802,
+    0.869
+   ],
+   "pivot": [
+    0.0,
+    -0.435
+   ]
+  },
+  "legUpperR": {
+   "src": "assets/characters/ibu-kampung-2d/parts/legUpperR.png",
+   "ukuran": [
+    0.366,
+    1.14
+   ],
+   "pivot": [
+    0.004,
+    0.516
+   ],
+   "anchor": [
+    -0.172,
+    0.0
+   ]
+  },
+  "feetR": {
+   "src": "assets/characters/ibu-kampung-2d/parts/feetR.png",
+   "ukuran": [
+    0.246,
+    0.2
+   ],
+   "pivot": [
+    0.046,
+    0.061
+   ]
+  },
+  "legUpperL": {
+   "src": "assets/characters/ibu-kampung-2d/parts/legUpperL.png",
+   "ukuran": [
+    0.369,
+    1.14
+   ],
+   "pivot": [
+    -0.004,
+    0.516
+   ],
+   "anchor": [
+    0.174,
+    0.0
+   ]
+  },
+  "feetL": {
+   "src": "assets/characters/ibu-kampung-2d/parts/feetL.png",
+   "ukuran": [
+    0.246,
+    0.2
+   ],
+   "pivot": [
+    -0.044,
+    0.061
+   ]
+  }
+ },
+ "sembunyikanTanpaGambar": true,
+ "thumbnail": "assets/characters/ibu-kampung-2d/thumbnail.png",
+ "asetGambarEkspresi": {
+  "surprised": {
+   "src": "assets/characters/ibu-kampung-2d/parts/head-surprised.png",
+   "ukuran": [
+    0.452,
+    0.595
+   ],
+   "pivot": [
+    0.0,
+    -0.265
+   ]
+  }
+ }
+}

@@ -239,8 +239,12 @@ async function bangunDunia() {
     if (gayaPemeran === '2d' && window.Karakter2D) {
       // Hybrid 2D modular: aset SVG per bagian, rig prosedural,
       // directional/billboard di dunia 3D yang sama.
+      const presetDariSkin = { 'mas-ojol': 'ojol-2d', 'pak-rt': 'pak-rt-2d',
+        'ibu-kerudung': 'ibu-kampung-2d', 'ibu-daster': 'ibu-kampung-2d',
+        'kakek-sarung': 'kakek-kampung-2d', 'bapak-ronda': 'bapak-ronda-2d',
+        'anak-sd': 'anak-kampung-2d', 'anak-smp': 'pemuda-kuning' };
       const data2d = def.karakter2dData || def.karakter2d ||
-        (def.skin === 'mas-ojol' ? 'ojol' : 'anak_sekolah');
+        presetDariSkin[def.skin] || 'anak_sekolah';
       karakter = await window.Karakter2D.muat(data2d, {
         tinggi: def.tinggi || 2.6, mode: def.mode2d || 'directional' });
       if (karakter.setKamera) karakter.setKamera(camera);
